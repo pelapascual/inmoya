@@ -12,9 +12,12 @@ export const metadata: Metadata = {
   description: 'Todas las inmobiliarias de Gran Mendoza en un solo lugar. Cada propiedad una sola vez, con el precio del barrio al lado y sin avisos pagos colados.',
   metadataBase: new URL('https://inmoya.com.ar'),
   openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website' },
+  applicationName: 'inmoya',
+  appleWebApp: { capable: true, title: 'inmoya', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: '#17153B', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#4A1530', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

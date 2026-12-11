@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { InstallButton } from '@/components/pwa/InstallApp';
 
 export function Footer() {
   return (
@@ -13,6 +14,7 @@ export function Footer() {
           <a href="#">Términos</a>
           <a href="#">Privacidad</a>
           <a href="#">Denunciar un aviso</a>
+          <InstallButton className="ftr-app">Instalá la app</InstallButton>
         </div>
         <span>Datos de ejemplo · versión de prueba</span>
       </div>

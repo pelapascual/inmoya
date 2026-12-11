@@ -5,6 +5,7 @@ import { requireBusiness } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import { kindLabel } from '@/lib/plans';
 import { stopImpersonating } from '@/lib/server/actions/panel';
+import { InstallApp } from '@/components/pwa/InstallApp';
 
 export const metadata: Metadata = { title: 'Panel', robots: { index: false } };
 
@@ -47,6 +48,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         />
         <div className="ap-main">{children}</div>
       </div>
+      <InstallApp kind="negocio" />
     </>
   );
 }

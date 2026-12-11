@@ -10,6 +10,7 @@ import { DEFAULT_PLANS, STATUS_LABEL, type Plan } from '@/lib/plans';
 import { fmtC, propSlug, zoneName } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
 import { parseMedia } from '@/lib/media';
+import { AppCard } from '@/components/pwa/InstallApp';
 
 const TABS = [['todas', 'Todas'], ['venta', 'Venta'], ['alquiler', 'Alquiler'], ['otras', 'Pausadas y borradores']] as const;
 const OK: Record<string, string> = {
@@ -58,6 +59,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
         <Link href="/panel/propiedades/nueva" className="btn btn-primary">+ Cargar propiedad</Link>
       </div>
       {sp.ok && OK[sp.ok] && <div className={sp.ok === 'limite' || sp.ok === 'sin-destacados' ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
+      <AppCard />
 
       {doneN < todo.length && (
         <section className="card welcome" aria-label="Primeros pasos">

@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { YaLauncher } from '@/components/ya/YaLauncher';
+import { InstallApp } from '@/components/pwa/InstallApp';
+
+export const metadata: Metadata = {
+  manifest: '/app.webmanifest',
+  icons: { apple: '/icons/apple-app.png' },
+};
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,6 +16,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       {children}
       <Footer />
       <YaLauncher />
+      <InstallApp kind="cliente" />
     </>
   );
 }
