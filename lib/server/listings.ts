@@ -7,7 +7,7 @@ import type { MediaLink, Prop, ZoneId } from '@/lib/types';
 export const PUBLIC_OFFSET = 10000;
 
 export interface ListingRow {
-  id: number; business_id: number; status: string; reject_reason: string | null; op: string; tipo: string; title: string | null;
+  id: number; business_id: number; status: string; paid_until?: number | null; reject_reason: string | null; op: string; tipo: string; title: string | null;
   region: string; zona: string; barrio: string | null; calle: string | null; price: number; currency: string; exp: number;
   m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; feats: string;
   calef: string | null; orient: string | null; piso: number; description: string | null; photos: string; media: string;

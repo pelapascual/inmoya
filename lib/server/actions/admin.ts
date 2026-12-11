@@ -24,7 +24,7 @@ export async function updateBusiness(fd: FormData) {
   const id = Number(fd.get('id'));
   const field = String(fd.get('field'));
   const value = String(fd.get('value'));
-  if (field === 'plan' && ['inicial', 'pro', 'red', 'servicios'].includes(value)) db().prepare('UPDATE businesses SET plan = ? WHERE id = ?').run(value, id);
+  if (field === 'plan' && ['inicial', 'pro', 'red', 'servicios', 'particular'].includes(value)) db().prepare('UPDATE businesses SET plan = ? WHERE id = ?').run(value, id);
   if (field === 'verified') {
     db().prepare('UPDATE businesses SET verified = ? WHERE id = ?').run(value === '1' ? 1 : 0, id);
     // Al verificar, lo que estaba esperando revisión sale publicado.

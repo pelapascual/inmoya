@@ -28,7 +28,7 @@ function limits(biz: { plan: string; verified: number }) {
 }
 
 const liveCount = (bizId: number, except = 0) =>
-  (db().prepare("SELECT COUNT(*) n FROM listings WHERE business_id = ? AND status IN ('activa','revision','reservada') AND id != ?").get(bizId, except) as { n: number }).n;
+  (db().prepare("SELECT COUNT(*) n FROM listings WHERE business_id = ? AND status IN ('activa','revision','reservada') AND id != ? AND (paid_until IS NULL OR paid_until < ?)").get(bizId, except, Date.now()) as { n: number }).n;
 
 function cleanMedia(raw: string): MediaLink[] {
   return parseJSON<MediaLink[]>(raw, [])
@@ -70,7 +70,10 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     if (!photos.length) return { error: 'Subí al menos una foto para publicar.' };
     const { cap, plan } = limits(biz);
     const wasLive = prev && ['activa', 'revision', 'reservada'].includes(prev.status);
-    if (!wasLive && liveCount(biz.id, id) >= cap)
+    const paid = prev?.paid_until && prev.paid_until > Date.now();
+    if (!wasLive && !paid && cap === 0)
+      return { error: 'Guardala y publicala como aviso por 30 días desde "Pagos". Ahí elegís simple o destacado.' };
+    if (!wasLive && !paid && liveCount(biz.id, id) >= cap)
       return { error: biz.verified || plan.limit != null && plan.limit <= cap ? `Llegaste al máximo de tu plan ${plan.name} (${cap}). Pausá alguna o pasate a Pro.` : `Sin verificar podés tener hasta ${cap} publicadas. Verificá tu negocio en "Mi negocio" para publicar más.` };
   }
   let status = prev?.status ?? 'borrador';
@@ -110,7 +113,7 @@ export async function setStatus(fd: FormData) {
     db().prepare('DELETE FROM listings WHERE id = ?').run(id);
     await deletePhotos(parseJSON<string[]>(l.photos, []));
   } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
-    if (to === 'activa' && l.status === 'pausada' && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
+    if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
     db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
   }
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);

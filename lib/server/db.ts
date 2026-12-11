@@ -55,6 +55,16 @@ const MIGRATIONS: string[] = [
      listing_id INTEGER, name TEXT NOT NULL, contact TEXT NOT NULL, message TEXT, status TEXT NOT NULL DEFAULT 'nueva', ts INTEGER NOT NULL);
    CREATE INDEX leads_biz ON leads(business_id, ts);`,
   `ALTER TABLE listings ADD COLUMN ext_photos TEXT;`,
+  `CREATE TABLE charges (
+     id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL, concept TEXT NOT NULL, amount REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pendiente',
+     listing_id INTEGER, period TEXT, meta TEXT, due_at INTEGER, method TEXT, receipt TEXT, note TEXT, reject_reason TEXT,
+     mp_id TEXT, informed_at INTEGER, paid_at INTEGER, created_at INTEGER NOT NULL);
+   CREATE INDEX charges_biz ON charges(business_id, created_at);
+   CREATE INDEX charges_status ON charges(status);
+   CREATE UNIQUE INDEX charges_period ON charges(business_id, kind, period) WHERE period IS NOT NULL;
+   ALTER TABLE listings ADD COLUMN paid_until INTEGER;
+   ALTER TABLE businesses ADD COLUMN plan_until INTEGER;`,
 ];
 
 function seedRegions(db: DatabaseSync) {

@@ -3,7 +3,7 @@ import { SideNav } from '@/components/app/SideNav';
 import { TopBar } from '@/components/app/TopBar';
 import { requireBusiness } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
-import { kindLabel } from '@/lib/plans';
+import { kindLabel, publishesProps } from '@/lib/plans';
 import { stopImpersonating } from '@/lib/server/actions/panel';
 import { InstallApp } from '@/components/pwa/InstallApp';
 
@@ -13,16 +13,18 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const { user, biz, impersonating } = await requireBusiness();
   const c = db().prepare(
     `SELECT (SELECT COUNT(*) FROM listings WHERE business_id = ?) props,
-            (SELECT COUNT(*) FROM leads WHERE business_id = ? AND status = 'nueva') leads`,
-  ).get(biz.id, biz.id) as { props: number; leads: number };
-  const isInmo = biz.kind === 'inmobiliaria';
+            (SELECT COUNT(*) FROM leads WHERE business_id = ? AND status = 'nueva') leads,
+            (SELECT COUNT(*) FROM charges WHERE business_id = ? AND status IN ('pendiente','rechazado')) debt`,
+  ).get(biz.id, biz.id, biz.id) as { props: number; leads: number; debt: number };
+  const isInmo = publishesProps(biz.kind);
   const items = [
     { href: '/panel', label: isInmo ? 'Propiedades' : 'Inicio', count: isInmo ? c.props : 0 },
     { href: '/panel/consultas', label: 'Consultas', count: c.leads },
     { href: '/panel/estadisticas', label: 'Estadísticas' },
-    ...(isInmo ? [{ href: '/panel/importar', label: 'Importar propiedades' }] : []),
+    ...(biz.kind === 'inmobiliaria' ? [{ href: '/panel/importar', label: 'Importar propiedades' }] : []),
     { href: '/panel/redes', label: 'Instagram y videos' },
     { href: '/panel/negocio', label: 'Mi negocio' },
+    { href: '/panel/pagos', label: 'Pagos', count: c.debt },
     { href: '/panel/plan', label: 'Plan' },
   ];
   const initials = biz.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();

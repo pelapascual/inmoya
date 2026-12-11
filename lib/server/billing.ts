@@ -1,0 +1,163 @@
+import 'server-only';
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import { DATA_DIR, db, getSetting, now, tx } from './db';
+import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
+
+// Cobros de inmoya. Hoy: transferencia a un alias (Lemon) con comprobante y aprobación manual.
+// Mercado Pago queda armado (lib/server/mp.ts) y se prende desde el super admin cuando haya credenciales.
+
+export type Charge = {
+  id: number; business_id: number; kind: ChargeKind; concept: string; amount: number; status: ChargeStatus;
+  listing_id: number | null; period: string | null; meta: string | null; due_at: number | null; method: string | null;
+  receipt: string | null; note: string | null; reject_reason: string | null; mp_id: string | null;
+  informed_at: number | null; paid_at: number | null; created_at: number;
+};
+export type ChargeKind = 'plan' | 'aviso' | 'aviso_dest' | 'renov' | 'destacado' | 'publicidad' | 'otro';
+export type ChargeStatus = 'pendiente' | 'informado' | 'pagado' | 'rechazado' | 'anulado';
+
+export const CHARGE_STATUS: Record<ChargeStatus, string> = {
+  pendiente: 'A pagar', informado: 'Comprobante enviado', pagado: 'Pagado', rechazado: 'Comprobante rechazado', anulado: 'Anulado',
+};
+
+export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number };
+export const DEFAULT_PRICES: Prices = { aviso: 9900, aviso_dest: 19900, renov: 7900, destacado: 9900 };
+export const prices = () => ({ ...DEFAULT_PRICES, ...getSetting<Partial<Prices>>('prices', {}) });
+
+export type PayInfo = { alias: string; holder: string; bank: string; cvu: string; cuit: string; mp_on: boolean; due_days: number };
+export const payInfo = (): PayInfo => ({ alias: '', holder: '', bank: 'Lemon', cvu: '', cuit: '', mp_on: false, due_days: 10, ...getSetting<Partial<PayInfo>>('pay', {}) });
+
+const DAY = 864e5;
+const MONTH = 30 * DAY;
+export const money = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR');
+
+export function createCharge(c: { bizId: number; kind: ChargeKind; concept: string; amount: number; listingId?: number | null; period?: string | null; meta?: unknown; dueDays?: number }) {
+  const due = now() + (c.dueDays ?? payInfo().due_days) * DAY;
+  const r = db().prepare(
+    `INSERT INTO charges (business_id, kind, concept, amount, listing_id, period, meta, due_at, created_at) VALUES (?,?,?,?,?,?,?,?,?)
+     ON CONFLICT DO NOTHING`,
+  ).run(c.bizId, c.kind, c.concept.slice(0, 160), Math.max(0, Math.round(c.amount)), c.listingId ?? null, c.period ?? null, c.meta == null ? null : JSON.stringify(c.meta), due, now());
+  return r.changes ? Number(r.lastInsertRowid) : 0;
+}
+
+/** Marca un cobro como pagado y activa lo que se pagó. Se puede llamar dos veces sin duplicar nada. */
+export function approveCharge(id: number, method: string, ref?: string) {
+  return tx(() => {
+    const c = db().prepare('SELECT * FROM charges WHERE id = ?').get(id) as Charge | undefined;
+    if (!c || c.status === 'pagado' || c.status === 'anulado') return false;
+    db().prepare("UPDATE charges SET status = 'pagado', method = ?, mp_id = COALESCE(?, mp_id), paid_at = ?, reject_reason = NULL WHERE id = ?").run(method, ref ?? null, now(), id);
+    applyEffect(c);
+    return true;
+  });
+}
+
+function applyEffect(c: Charge) {
+  const t = now();
+  if ((c.kind === 'aviso' || c.kind === 'aviso_dest' || c.kind === 'renov') && c.listing_id) {
+    const l = db().prepare('SELECT l.status, l.paid_until, b.verified FROM listings l JOIN businesses b ON b.id = l.business_id WHERE l.id = ?').get(c.listing_id) as { status: string; paid_until: number | null; verified: number } | undefined;
+    if (!l) return;
+    const until = Math.max(t, l.paid_until ?? 0) + MONTH;
+    const live = ['activa', 'reservada'].includes(l.status);
+    const status = live ? l.status : l.verified ? 'activa' : 'revision';
+    db().prepare('UPDATE listings SET paid_until = ?, status = ?, published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ?').run(until, status, t, t, c.listing_id);
+    if (c.kind === 'aviso_dest') db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, c.listing_id);
+  }
+  if (c.kind === 'destacado' && c.listing_id) {
+    const l = db().prepare('SELECT featured_until FROM listings WHERE id = ?').get(c.listing_id) as { featured_until: number | null } | undefined;
+    if (l) db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(Math.max(t, l.featured_until ?? 0) + MONTH, c.listing_id);
+  }
+  if (c.kind === 'plan') {
+    const meta = c.meta ? (JSON.parse(c.meta) as { plan?: string }) : {};
+    const b = db().prepare('SELECT plan_until FROM businesses WHERE id = ?').get(c.business_id) as { plan_until: number | null };
+    const until = Math.max(t, b.plan_until ?? 0) + MONTH;
+    if (meta.plan) db().prepare('UPDATE businesses SET plan = ?, plan_until = ? WHERE id = ?').run(meta.plan, until, c.business_id);
+    else db().prepare('UPDATE businesses SET plan_until = ? WHERE id = ?').run(until, c.business_id);
+  }
+}
+
+/** Avisos pagos que pasaron los 30 días: quedan "vencidos" hasta que renueven. */
+export function expireListings() {
+  return db().prepare("UPDATE listings SET status = 'vencida', updated_at = ? WHERE paid_until IS NOT NULL AND paid_until < ? AND status IN ('activa','reservada','revision')").run(now(), now()).changes;
+}
+
+/** Cuota mensual de cada negocio con plan pago (una sola por mes, aunque se toque dos veces). */
+export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)) {
+  const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
+  const free = getSetting<string[]>('free_plans', []);
+  const bizs = db().prepare("SELECT id, plan FROM businesses WHERE status = 'activo'").all() as { id: number; plan: string }[];
+  const [y, m] = period.split('-').map(Number);
+  const label = new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  let n = 0;
+  for (const b of bizs) {
+    const p = plans.find((x) => x.id === b.plan);
+    if (!p || !p.price || free.includes(p.id)) continue;
+    if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}`, amount: p.price, period, meta: { plan: p.id } })) n++;
+  }
+  return n;
+}
+
+export function statement(bizId: number) {
+  const rows = db().prepare("SELECT * FROM charges WHERE business_id = ? AND status != 'anulado' ORDER BY created_at DESC LIMIT 100").all(bizId) as unknown as Charge[];
+  const owed = rows.filter((r) => r.status === 'pendiente' || r.status === 'rechazado' || r.status === 'informado');
+  const debt = owed.reduce((a, r) => a + r.amount, 0);
+  const overdue = owed.filter((r) => r.status !== 'informado' && r.due_at && r.due_at < now()).reduce((a, r) => a + r.amount, 0);
+  const paid = rows.filter((r) => r.status === 'pagado').reduce((a, r) => a + r.amount, 0);
+  return { rows, owed, debt, overdue, paid };
+}
+
+/** Número argentino a formato de WhatsApp (549 + característica + número). */
+export function waNumber(raw: string | null) {
+  let d = (raw ?? '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = d.slice(1);
+  if (!d.startsWith('54')) d = '54' + d;
+  if (!d.startsWith('549')) d = '549' + d.slice(2).replace(/^(\d{2,4})15/, '$1');
+  return d;
+}
+
+export function statementText(biz: { id: number; name: string }, site = process.env.SITE_URL || 'https://inmoya.com.ar') {
+  const s = statement(biz.id);
+  const p = payInfo();
+  const fecha = new Date().toLocaleDateString('es-AR');
+  const lines = s.owed.map((r) => `• ${r.concept}: ${money(r.amount)}${r.status === 'informado' ? ' (comprobante en revisión)' : r.due_at && r.due_at < now() ? ' (vencido)' : ''}`);
+  if (!lines.length) return `¡Hola ${biz.name}! Al ${fecha} tu cuenta en inmoya está al día. ¡Gracias!`;
+  return [
+    `¡Hola ${biz.name}! Te paso tu estado de cuenta de inmoya al ${fecha}:`,
+    '',
+    ...lines,
+    '',
+    `Total a pagar: ${money(s.debt)}`,
+    p.alias ? `Podés transferir al alias *${p.alias}*${p.holder ? ` (${p.holder}${p.bank ? ', ' + p.bank : ''})` : ''}.` : '',
+    `Después subí el comprobante en ${site.replace(/\/$/, '')}/panel/pagos y listo.`,
+    '¡Gracias!',
+  ].filter((l, i, a) => l || a[i - 1]).join('\n');
+}
+
+export function waLink(phone: string | null, text: string) {
+  const n = waNumber(phone);
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+}
+
+// ——— Comprobantes (privados: nunca se sirven por /media) ———
+const RECEIPTS = path.join(DATA_DIR, 'privado', 'comprobantes');
+
+export async function saveReceipt(bizId: number, chargeId: number, buf: Buffer) {
+  const dir = path.join(RECEIPTS, String(bizId));
+  fs.mkdirSync(dir, { recursive: true });
+  if (buf.subarray(0, 5).toString() === '%PDF-') {
+    const f = `${chargeId}-${Date.now()}.pdf`;
+    fs.writeFileSync(path.join(dir, f), buf);
+    return `${bizId}/${f}`;
+  }
+  const f = `${chargeId}-${Date.now()}.webp`;
+  await sharp(buf, { failOn: 'error' }).rotate().resize({ width: 1600, height: 2400, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(dir, f));
+  return `${bizId}/${f}`;
+}
+
+export function readReceipt(rel: string) {
+  if (!/^\d+\/\d+-\d+\.(webp|pdf)$/.test(rel)) return null;
+  const p = path.join(RECEIPTS, rel);
+  return fs.existsSync(p) ? { buf: fs.readFileSync(p), type: rel.endsWith('.pdf') ? 'application/pdf' : 'image/webp' } : null;
+}

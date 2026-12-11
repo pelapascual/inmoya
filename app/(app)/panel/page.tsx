@@ -19,7 +19,7 @@ const OK: Record<string, string> = {
   guardada: 'Guardada como borrador.',
   destacada: 'Destacada por 7 días en la franja de destacados de su zona.',
   'sin-destacados': 'Ya usaste los destacados de tu plan este mes.',
-  limite: 'Llegaste al máximo de publicadas de tu plan. Pausá otra o pasate a Pro.',
+  limite: 'Llegaste al máximo de publicadas de tu plan. Pausá otra, pasate a Pro o publicala como aviso suelto en Pagos.',
 };
 const pillCls = (s: string) => (s === 'activa' ? 'pill' : s === 'revision' || s === 'reservada' ? 'pill w' : s === 'rechazada' ? 'pill b' : 'pill n');
 

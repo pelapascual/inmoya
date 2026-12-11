@@ -10,13 +10,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const u = await requireAdmin();
   const c = db().prepare(
     `SELECT (SELECT COUNT(*) FROM listings WHERE status = 'revision') mod,
-            (SELECT COUNT(*) FROM businesses WHERE verified = 0 AND cuit IS NOT NULL) ver`,
-  ).get() as { mod: number; ver: number };
+            (SELECT COUNT(*) FROM businesses WHERE verified = 0 AND cuit IS NOT NULL) ver,
+            (SELECT COUNT(*) FROM charges WHERE status = 'informado') pay`,
+  ).get() as { mod: number; ver: number; pay: number };
   const items = [
     { href: '/admin', label: 'Métricas' },
     { href: '/admin/analitica', label: 'Analítica del sitio' },
     { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver },
     { href: '/admin/negocios', label: 'Negocios' },
+    { href: '/admin/cobros', label: 'Cobros', count: c.pay },
     { href: '/admin/portada', label: 'Portada y textos' },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/push', label: 'Notificaciones push' },

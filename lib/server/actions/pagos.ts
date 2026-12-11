@@ -1,0 +1,85 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { db, setSetting } from '../db';
+import { requireAdmin, requireBusiness } from '../auth';
+import { approveCharge, createCharge, monthlyPlanCharges, prices, type Charge, type ChargeKind, type PayInfo, type Prices } from '../billing';
+import { mpCheckoutUrl, mpEnabled } from '../mp';
+
+const LABEL: Record<string, string> = { aviso: 'Aviso 30 días', aviso_dest: 'Aviso destacado 30 días', renov: 'Renovación 30 días', destacado: 'Destacar 30 días' };
+
+/** El negocio compra un aviso suelto, una renovación o un destacado para una propiedad. */
+export async function buyForListing(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const id = Number(fd.get('id'));
+  const kind = String(fd.get('kind')) as ChargeKind;
+  if (!['aviso', 'aviso_dest', 'renov', 'destacado'].includes(kind)) return;
+  const l = db().prepare('SELECT id, title, tipo, barrio, zona, price, photos FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { id: number; title: string | null; tipo: string; barrio: string | null; zona: string; price: number; photos: string } | undefined;
+  if (!l) return;
+  if (kind !== 'destacado' && (!l.price || l.photos === '[]')) redirect(`/panel/propiedades/${id}?ok=faltan-datos`);
+  const open = db().prepare("SELECT id FROM charges WHERE business_id = ? AND listing_id = ? AND kind = ? AND status IN ('pendiente','rechazado','informado')").get(biz.id, id, kind) as { id: number } | undefined;
+  const p = prices() as Prices;
+  const amount = p[kind as keyof Prices];
+  const name = l.title || `${l.tipo}${l.barrio ? ' en ' + l.barrio : ''}`;
+  const cid = open?.id ?? createCharge({ bizId: biz.id, kind, concept: `${LABEL[kind]} · ${name}`, amount, listingId: id, dueDays: 3 });
+  redirect(`/panel/pagos?c=${cid}`);
+}
+
+export async function payWithMP(fd: FormData) {
+  const { biz } = await requireBusiness();
+  if (!mpEnabled()) redirect('/panel/pagos');
+  const c = db().prepare("SELECT * FROM charges WHERE id = ? AND business_id = ? AND status IN ('pendiente','rechazado')").get(Number(fd.get('id')), biz.id) as Charge | undefined;
+  if (!c) redirect('/panel/pagos');
+  let url = '';
+  try {
+    url = await mpCheckoutUrl(c);
+  } catch {
+    redirect('/panel/pagos?ok=mp-error');
+  }
+  redirect(url);
+}
+
+// ——— Super admin ———
+export async function reviewCharge(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const op = String(fd.get('op'));
+  if (op === 'ok') approveCharge(id, String(fd.get('method') || 'transferencia'));
+  if (op === 'no') db().prepare("UPDATE charges SET status = 'rechazado', reject_reason = ? WHERE id = ? AND status = 'informado'").run(String(fd.get('reason') || 'No encontramos la transferencia.').slice(0, 200), id);
+  if (op === 'anular') db().prepare("UPDATE charges SET status = 'anulado' WHERE id = ? AND status != 'pagado'").run(id);
+  revalidatePath('/admin/cobros');
+}
+
+export async function addCharge(fd: FormData) {
+  await requireAdmin();
+  const bizId = Number(fd.get('biz'));
+  const amount = Number(String(fd.get('amount')).replace(/\D/g, ''));
+  const concept = String(fd.get('concept') || '').trim();
+  const kind = (['publicidad', 'otro', 'plan'].includes(String(fd.get('kind'))) ? String(fd.get('kind')) : 'otro') as ChargeKind;
+  if (!bizId || !amount || !concept) redirect('/admin/cobros?ok=faltan');
+  createCharge({ bizId, kind, concept, amount });
+  revalidatePath('/admin/cobros');
+  redirect('/admin/cobros?ok=creado');
+}
+
+export async function genMonthly() {
+  await requireAdmin();
+  const n = monthlyPlanCharges();
+  redirect(`/admin/cobros?ok=cuotas-${n}`);
+}
+
+export async function savePayment(fd: FormData) {
+  await requireAdmin();
+  const t = (k: string, max = 80) => String(fd.get(k) || '').trim().slice(0, max);
+  const pay: PayInfo = {
+    alias: t('alias', 40), holder: t('holder'), bank: t('bank', 40) || 'Lemon', cvu: t('cvu', 22).replace(/\D/g, ''), cuit: t('cuit', 13),
+    mp_on: fd.get('mp_on') === 'on', due_days: Math.max(1, Math.min(60, Number(fd.get('due_days')) || 10)),
+  };
+  setSetting('pay', pay);
+  const n = (k: string, d: number) => Math.max(0, Number(String(fd.get(k) ?? '').replace(/\D/g, '')) || d);
+  const p = prices();
+  setSetting('prices', { aviso: n('p_aviso', p.aviso), aviso_dest: n('p_aviso_dest', p.aviso_dest), renov: n('p_renov', p.renov), destacado: n('p_destacado', p.destacado) });
+  setSetting('free_plans', fd.getAll('free_plans').map(String));
+  revalidatePath('/admin/cobros');
+  redirect('/admin/cobros?ok=guardado');
+}

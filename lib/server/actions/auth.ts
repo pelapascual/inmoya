@@ -68,7 +68,7 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
     db().prepare(
       `INSERT INTO businesses (owner_id, name, slug, kind, country, province, region, zones, whatsapp, email, plan, created_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(uid, name, slug, kind, country, province, region, JSON.stringify(zones), whatsapp || null, me?.email ?? email, kind === 'inmobiliaria' ? 'inicial' : 'servicios', now());
+    ).run(uid, name, slug, kind, country, province, region, JSON.stringify(zones), whatsapp || null, me?.email ?? email, kind === 'inmobiliaria' ? 'inicial' : kind === 'particular' ? 'particular' : 'servicios', now());
     return uid;
   });
   if (!me) await startSession(userId);
