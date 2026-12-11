@@ -1,0 +1,28 @@
+# inmoya + Caddy (HTTPS automático con Let's Encrypt).
+# Uso: en el server, dentro de la carpeta del repo:
+#   DOMINIO=inmoya.com.ar docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  web:
+    build: ..
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    expose:
+      - '3000'
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      - DOMINIO=${DOMINIO:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+volumes:
+  caddy_data:
+  caddy_config:

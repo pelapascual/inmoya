@@ -12,11 +12,20 @@ export async function POST(req: NextRequest) {
   if (!Array.isArray(body.events) || body.events.length > 200) return new Response(null, { status: 400 });
 
   const h = req.headers;
-  // En Vercel estos encabezados traen la ubicación aproximada del visitante. No guardamos la IP.
+  // Ubicación aproximada del visitante, sin guardar la IP. Se toma de los encabezados que agrega
+  // Cloudflare (activar "Add visitor location headers" en Rules > Managed Transforms, gratis),
+  // o de Vercel si algún día se usa, o del proxy propio (X-Geo-*).
+  const pick = (...ks: string[]) => {
+    for (const k of ks) {
+      const v = h.get(k);
+      if (v) return decodeURIComponent(v);
+    }
+    return null;
+  };
   const geo = {
-    country: h.get('x-vercel-ip-country'),
-    region: h.get('x-vercel-ip-country-region'),
-    city: h.get('x-vercel-ip-city') ? decodeURIComponent(h.get('x-vercel-ip-city')!) : null,
+    country: pick('cf-ipcountry', 'x-vercel-ip-country', 'x-geo-country'),
+    region: pick('cf-region', 'x-vercel-ip-country-region', 'x-geo-region'),
+    city: pick('cf-ipcity', 'x-vercel-ip-city', 'x-geo-city'),
   };
   const ua = h.get('user-agent') ?? '';
   const device = /mobile|android|iphone/i.test(ua) ? 'celular' : /ipad|tablet/i.test(ua) ? 'tablet' : 'compu';

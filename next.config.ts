@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Genera un servidor Node autónomo (.next/standalone) para correr en servidor propio o Docker.
+  output: 'standalone',
   poweredByHeader: false,
   images: {
     // Las fotos de las inmobiliarias se sirven en AVIF (o WebP si el navegador no lo soporta),
@@ -11,8 +13,9 @@ const nextConfig: NextConfig = {
     imageSizes: [64, 128, 256, 384],
     minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
-      // Acá se suma el dominio del almacenamiento de fotos cuando lo conectemos (ej. Supabase Storage).
+      // Acá se suma el dominio donde se guarden las fotos (por ejemplo el propio server o un bucket S3/R2).
       { protocol: 'https', hostname: '*.supabase.co' },
+      { protocol: 'https', hostname: '*.r2.dev' },
     ],
   },
   async headers() {
