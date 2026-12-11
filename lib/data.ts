@@ -5,13 +5,13 @@ import { RAW_PROPS } from './props-data';
 export const DOLAR = 1450;
 
 export const ZONES: Zone[] = [
-  { id: 'ciudad', name: 'Ciudad', x: 300, y: 175, barrios: ['3ª Sección', '4ª Sección', '5ª Sección', '6ª Sección', 'Barrio Cívico'], blurb: 'Parque, Arístides y todo a mano.' },
-  { id: 'gc', name: 'Godoy Cruz', x: 280, y: 278, barrios: ['Bº Bombal', 'Centro de Godoy Cruz', 'Villa Hipódromo', 'Palmares', 'Trapiche'], blurb: 'Barrios de casas bajas y Palmares.' },
-  { id: 'guay', name: 'Guaymallén', x: 445, y: 185, barrios: ['Dorrego', 'Villa Nueva', 'San José', 'Bermejo'], blurb: 'Mercado, ferias y buen precio.' },
-  { id: 'lasheras', name: 'Las Heras', x: 290, y: 70, barrios: ['El Challao', 'El Plumerillo', 'Bº Dalvian', 'Panquehua'], blurb: 'Piedemonte y vistas al cerro.' },
-  { id: 'maipu', name: 'Maipú', x: 450, y: 318, barrios: ['Russell', 'Ciudad de Maipú', 'Coquimbito', 'Luzuriaga'], blurb: 'Viñedos, bodegas y lotes grandes.' },
-  { id: 'chacras', name: 'Chacras', x: 170, y: 345, barrios: ['Chacras de Coria'], blurb: 'Arboleda, casas quinta y calma.' },
-  { id: 'lujan', name: 'Luján', x: 320, y: 385, barrios: ['Vistalba', 'Mayor Drummond', 'Carrodilla', 'Perdriel'], blurb: 'Cordillera de frente y aire libre.' },
+  { region: 'gran-mendoza', id: 'ciudad', name: 'Ciudad', x: 300, y: 175, barrios: ['3ª Sección', '4ª Sección', '5ª Sección', '6ª Sección', 'Barrio Cívico'], blurb: 'Parque, Arístides y todo a mano.' },
+  { region: 'gran-mendoza', id: 'gc', name: 'Godoy Cruz', x: 280, y: 278, barrios: ['Bº Bombal', 'Centro de Godoy Cruz', 'Villa Hipódromo', 'Palmares', 'Trapiche'], blurb: 'Barrios de casas bajas y Palmares.' },
+  { region: 'gran-mendoza', id: 'guay', name: 'Guaymallén', x: 445, y: 185, barrios: ['Dorrego', 'Villa Nueva', 'San José', 'Bermejo'], blurb: 'Mercado, ferias y buen precio.' },
+  { region: 'gran-mendoza', id: 'lasheras', name: 'Las Heras', x: 290, y: 70, barrios: ['El Challao', 'El Plumerillo', 'Bº Dalvian', 'Panquehua'], blurb: 'Piedemonte y vistas al cerro.' },
+  { region: 'gran-mendoza', id: 'maipu', name: 'Maipú', x: 450, y: 318, barrios: ['Russell', 'Ciudad de Maipú', 'Coquimbito', 'Luzuriaga'], blurb: 'Viñedos, bodegas y lotes grandes.' },
+  { region: 'gran-mendoza', id: 'chacras', name: 'Chacras', x: 170, y: 345, barrios: ['Chacras de Coria'], blurb: 'Arboleda, casas quinta y calma.' },
+  { region: 'gran-mendoza', id: 'lujan', name: 'Luján', x: 320, y: 385, barrios: ['Vistalba', 'Mayor Drummond', 'Carrodilla', 'Perdriel'], blurb: 'Cordillera de frente y aire libre.' },
 ];
 
 export const zoneById = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
@@ -36,6 +36,9 @@ const base = RAW_PROPS.map((p) => {
   const d = 14 + ((p.id * 7) % 30);
   return {
     ...p,
+    country: 'ar',
+    province: 'mendoza',
+    region: zoneById(p.zona).region,
     src: p.inmos.length,
     x: Math.round(z.x + Math.cos(a) * d),
     y: Math.round(z.y + Math.sin(a) * d),

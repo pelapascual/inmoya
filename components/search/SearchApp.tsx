@@ -42,7 +42,7 @@ export function SearchApp() {
   const f = useMemo(() => filtersFromParams(sp), [sp]);
   const fichaId = Number(sp.get('p')) || null;
   const [shown, setShown] = useState(PER);
-  const [collapsed, setCollapsed] = useState(true);
+  const [drawer, setDrawer] = useState(false);
   const openedHere = useRef(false);
 
   const set = useCallback(
@@ -90,6 +90,16 @@ export function SearchApp() {
     };
   }, [fichaId, closeFicha]);
   const ficha = fichaId ? propById(fichaId) : undefined;
+  useEffect(() => {
+    if (!drawer) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
+    window.addEventListener('keydown', esc);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', esc);
+      document.body.style.overflow = '';
+    };
+  }, [drawer]);
 
   // ——— Zonas ———
   const toggleZone = (id: ZoneId) => {
@@ -126,6 +136,7 @@ export function SearchApp() {
   if (f.pmax != null) active.push({ label: 'Hasta ' + fmtC(f.pmax, cur), remove: { pmax: null } });
   f.extras.forEach((k) => active.push({ label: EXTRAS.find((e) => e[0] === k)![1], remove: { extras: f.extras.filter((x) => x !== k) } }));
   if (f.q) active.push({ label: `“${f.q}”`, remove: { q: '' } });
+  const nActive = active.filter((a) => !('zonas' in a.remove)).length;
 
   const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : 'Gran Mendoza');
   const tipoTxt = f.tipo === 'Casa' ? 'casas' : f.tipo === 'Depto' ? 'departamentos' : f.tipo === 'PH' ? 'PH' : 'propiedades';
@@ -135,31 +146,64 @@ export function SearchApp() {
 
   return (
     <>
-      <section aria-label="Filtros" className={'filters' + (collapsed ? ' collapsed' : '')}>
-        <div className="wrap filters-in">
-          <div className="always" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
-              <button className="btn btn-line mobile-filter-btn" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>
-                <IconFilter size={18} /> {collapsed ? 'Más filtros' : 'Ocultar filtros'}
-              </button>
+      <section aria-label="Buscar" className="sbar">
+        <div className="wrap sbar-in">
+          <form
+            className="sbar-ya"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const t = (e.currentTarget.elements.namedItem('yaq') as HTMLInputElement).value;
+              window.dispatchEvent(new CustomEvent('ya:ask', { detail: { text: t } }));
+              (e.currentTarget.elements.namedItem('yaq') as HTMLInputElement).value = '';
+            }}
+          >
+            <span className="ya-av" aria-hidden="true">ya</span>
+            <label htmlFor="yaq" className="sr-only">Contale a Ya qué buscás</label>
+            <input id="yaq" name="yaq" placeholder="Contale a Ya qué buscás: “casa con patio cerca del Parque”" autoComplete="off" />
+            <button className="btn btn-primary" type="submit">Preguntar</button>
+          </form>
+          <div className="sbar-row">
+            <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
+            <div className="sbar-zones">
+              {ZONES.map((z) => (
+                <button key={z.id} className="chip" aria-pressed={f.zonas.includes(z.id)} onClick={() => toggleZone(z.id)}>
+                  <span className="zdot" style={{ background: ZONE_ART[z.id].bg }} />
+                  {z.name}
+                </button>
+              ))}
             </div>
+            <button className="btn btn-dark" onClick={() => { setDrawer(true); track('filters_open'); }} aria-expanded={drawer}>
+              <IconFilter size={18} /> Filtros{nActive ? ` · ${nActive}` : ''}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {drawer && (
+        <div className="scrim drawer-scrim" onClick={(e) => e.target === e.currentTarget && setDrawer(false)}>
+          <aside className="drawer" role="dialog" aria-modal="true" aria-label="Filtros">
+            <div className="drawer-head">
+              <strong className="display" style={{ fontSize: 22 }}>Filtros</strong>
+              <button className="close-x" style={{ position: 'static' }} onClick={() => setDrawer(false)} aria-label="Cerrar filtros">×</button>
+            </div>
+            <div className="drawer-body">
+          <div className="always" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="mapbox">
               <svg viewBox="80 0 460 440" aria-hidden="true" style={{ width: '100%', height: 'auto' }}>
-                <path d="M 95 40 C 140 120 150 250 120 430" stroke="#D5DCE1" strokeWidth="18" fill="none" strokeLinecap="round" />
+                <path d="M 95 40 C 140 120 150 250 120 430" stroke="#E2D8C9" strokeWidth="18" fill="none" strokeLinecap="round" />
                 {ZONES.map((z) => {
                   const picked = f.zonas.includes(z.id);
                   const on = !f.zonas.length || picked;
                   return (
                     <g key={z.id} style={{ opacity: on ? 1 : 0.4, transition: 'opacity .3s' }}>
-                      <circle cx={z.x} cy={z.y} r={60} fill={ZONE_ART[z.id].bg} stroke={picked ? '#13212C' : '#fff'} strokeWidth={picked ? 3 : 2} />
+                      <circle cx={z.x} cy={z.y} r={60} fill={ZONE_ART[z.id].bg} stroke={picked ? '#17153B' : '#fff'} strokeWidth={picked ? 3 : 2} />
                       <ZoneShapes id={z.id} x={z.x} y={z.y - 8} />
                     </g>
                   );
                 })}
                 {base.map((p) => {
                   const ok = listIds.has(p.id);
-                  return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={ok ? 6 : 3.5} fill={ok ? '#0B7A5E' : '#B3BEC6'} stroke="#fff" strokeWidth={2} />;
+                  return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={ok ? 6 : 3.5} fill={ok ? '#FF5B36' : '#CFC5B6'} stroke="#fff" strokeWidth={2} />;
                 })}
               </svg>
               {ZONES.map((z) => (
@@ -228,7 +272,7 @@ export function SearchApp() {
                   return (
                     <button
                       key={i}
-                      style={{ height: `${Math.round(8 + (c / maxC) * 92)}%`, background: c === 0 ? '#E3E8EC' : inR ? '#0B7A5E' : '#B3BEC6' }}
+                      style={{ height: `${Math.round(8 + (c / maxC) * 92)}%`, background: c === 0 ? '#EDE5D9' : inR ? '#FF5B36' : '#CFC5B6' }}
                       aria-label={`${c} propiedades entre ${shortC(a, cur)} y ${shortC(b, cur)}`}
                       title={`${c} entre ${shortC(a, cur)} y ${shortC(b, cur)}`}
                       onClick={() => set({ pmin: roundTo(a), pmax: roundTo(b) })}
@@ -259,20 +303,26 @@ export function SearchApp() {
                   </button>
                 );
               })}
-              <button onClick={() => set(freshFilters(f.op))} style={{ border: 'none', background: 'none', color: 'var(--green-d)', fontWeight: 600, textDecoration: 'underline', minHeight: 40 }}>
-                Limpiar filtros
-              </button>
+              
             </div>
           </div>
+            </div>
+            <div className="drawer-foot">
+              <button className="btn btn-line" onClick={() => set(freshFilters(f.op))}>Limpiar</button>
+              <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setDrawer(false)}>
+                Ver {list.length} {list.length === 1 ? 'propiedad' : 'propiedades'}
+              </button>
+            </div>
+          </aside>
         </div>
-      </section>
+      )}
 
       <div className="wrap results-layout">
         <section aria-label="Resultados" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <div>
               <h1 className="display" style={{ margin: 0, fontSize: 28 }} aria-live="polite">
-                <span className="counter">{count}</span> {tipoTxt} {isV ? 'en venta' : 'en alquiler'} en {where}
+                <span className="counter">{count}</span> {list.length === 1 ? (f.tipo === 'Casa' ? 'casa' : f.tipo === 'Depto' ? 'departamento' : f.tipo === 'PH' ? 'PH' : 'propiedad') : tipoTxt} {isV ? 'en venta' : 'en alquiler'} en {where}
               </h1>
               <p className="small" style={{ margin: '4px 0 0' }}>Cada propiedad aparece una sola vez, aunque la publiquen varias inmobiliarias.</p>
             </div>
@@ -300,7 +350,7 @@ export function SearchApp() {
           )}
 
           {list.length === 0 ? (
-            <div style={{ background: '#fff', border: '1px dashed #B8C3CB', borderRadius: 18, padding: 28, color: 'var(--muted)' }}>
+            <div style={{ background: '#fff', border: '1px dashed #D3C8B8', borderRadius: 18, padding: 28, color: 'var(--muted)' }}>
               No encontramos propiedades con estos filtros. Probá sacar un barrio o ampliar el precio.{' '}
               <button onClick={() => set(freshFilters(f.op))} style={{ border: 'none', background: 'none', color: 'var(--green-d)', fontWeight: 600, textDecoration: 'underline', padding: 0 }}>
                 Limpiar filtros

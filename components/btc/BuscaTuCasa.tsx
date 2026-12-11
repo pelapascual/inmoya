@@ -222,18 +222,18 @@ export function BuscaTuCasa() {
               <h2 className="h2" style={{ fontSize: 22 }}>Tu semana en el mapa</h2>
               <span className="small">Anillo verde más grueso = mejor zona para vos</span>
             </div>
-            <svg viewBox="80 0 480 440" role="img" aria-label="Mapa de zonas coloreadas según el match con tu semana" style={{ width: '100%', height: 'auto', marginTop: 10, background: '#EEF2F4', borderRadius: 14 }}>
-              <path d="M 95 40 C 140 120 150 250 120 430" stroke="#D5DCE1" strokeWidth="22" fill="none" strokeLinecap="round" />
-              <text x="100" y="425" fill="#7A8993" fontSize="12">Precordillera</text>
+            <svg viewBox="80 0 480 440" role="img" aria-label="Mapa de zonas coloreadas según el match con tu semana" style={{ width: '100%', height: 'auto', marginTop: 10, background: '#EFE8DC', borderRadius: 14 }}>
+              <path d="M 95 40 C 140 120 150 250 120 430" stroke="#E2D8C9" strokeWidth="22" fill="none" strokeLinecap="round" />
+              <text x="100" y="425" fill="#8A84A0" fontSize="12">Precordillera</text>
               {zoneEval.map(({ z, e }) => (
                 <g key={z.id}>
-                  <circle cx={z.x} cy={z.y} r={62} fill={ZONE_ART[z.id].bg} stroke="#0B7A5E" strokeOpacity={0.15 + Math.pow(e.match / 100, 2) * 0.85} strokeWidth={Math.round(2 + Math.pow(e.match / 100, 3) * 12)} style={{ transition: 'stroke-width .6s cubic-bezier(.34,1.56,.64,1), stroke-opacity .4s' }} />
+                  <circle cx={z.x} cy={z.y} r={62} fill={ZONE_ART[z.id].bg} stroke="#FF5B36" strokeOpacity={0.15 + Math.pow(e.match / 100, 2) * 0.85} strokeWidth={Math.round(2 + Math.pow(e.match / 100, 3) * 12)} style={{ transition: 'stroke-width .6s cubic-bezier(.34,1.56,.64,1), stroke-opacity .4s' }} />
                   <ZoneShapes id={z.id} x={z.x} y={z.y - 12} scale={0.8} />
                 </g>
               ))}
               {pool.map((p) => {
                 const on = p.id === sel?.p.id;
-                return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={on ? 10 : fitIds.has(p.id) ? 6 : 3.5} fill={on ? '#13212C' : fitIds.has(p.id) ? '#0B7A5E' : '#A7B3BC'} stroke="#fff" strokeWidth={2} />;
+                return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={on ? 10 : fitIds.has(p.id) ? 6 : 3.5} fill={on ? '#17153B' : fitIds.has(p.id) ? '#FF5B36' : '#CFC5B6'} stroke="#fff" strokeWidth={2} />;
               })}
               {pins.map((p, i) => (
                 <g key={i} style={{ animation: 'pop .5s var(--spring) backwards', animationDelay: `${i * 80}ms`, transformBox: 'fill-box', transformOrigin: 'center' }}>
@@ -245,7 +245,7 @@ export function BuscaTuCasa() {
               {zoneEval.map(({ z, e }) => (
                 <g key={'l' + z.id}>
                   <rect x={z.x - 48} y={z.y + 18} width={96} height={34} rx={10} fill="#fff" fillOpacity={0.96} />
-                  <text x={z.x} y={z.y + 32} textAnchor="middle" fill="#13212C" fontSize="12" fontWeight={600}>{z.name}</text>
+                  <text x={z.x} y={z.y + 32} textAnchor="middle" fill="#17153B" fontSize="12" fontWeight={600}>{z.name}</text>
                   <text x={z.x} y={z.y + 47} textAnchor="middle" fill="#0B6B53" fontSize="12" fontWeight={700}>{e.match}% match</text>
                 </g>
               ))}
@@ -282,7 +282,7 @@ export function BuscaTuCasa() {
             <span className="small">Ordenadas por match · {pool.length - ranked.length} descartadas por presupuesto, tamaño o mascotas</span>
           </div>
           {ranked.length === 0 && (
-            <div style={{ background: '#fff', border: '1px dashed #B8C3CB', borderRadius: 18, padding: 24, color: 'var(--muted)' }}>
+            <div style={{ background: '#fff', border: '1px dashed #D3C8B8', borderRadius: 18, padding: 24, color: 'var(--muted)' }}>
               No hay propiedades con estos filtros. Probá subir el presupuesto o bajar la cantidad de personas.
             </div>
           )}

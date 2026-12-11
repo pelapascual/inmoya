@@ -9,13 +9,16 @@ const YaPanel = dynamic(() => import('./YaPanel'), { ssr: false });
 export function YaLauncher() {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [ask, setAsk] = useState<{ text: string; n: number } | null>(null);
   useEffect(() => {
-    const h = () => {
+    const h = (e: Event) => {
+      const text = (e as CustomEvent<{ text?: string }>).detail?.text ?? '';
       setLoaded(true);
       setOpen(true);
+      if (text) setAsk((a) => ({ text, n: (a?.n ?? 0) + 1 }));
     };
-    window.addEventListener('ya:open', h);
-    return () => window.removeEventListener('ya:open', h);
+    window.addEventListener('ya:ask', h);
+    return () => window.removeEventListener('ya:ask', h);
   }, []);
   return (
     <>
@@ -30,10 +33,10 @@ export function YaLauncher() {
           }}
         >
           <span className="ya-av">ya</span>
-          Preguntale a Ya
+          <span className="ya-fab-txt">Preguntale a Ya</span>
         </button>
       )}
-      {loaded && <YaPanel open={open} onClose={() => setOpen(false)} />}
+      {loaded && <YaPanel open={open} ask={ask} onClose={() => setOpen(false)} />}
     </>
   );
 }

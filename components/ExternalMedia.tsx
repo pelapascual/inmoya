@@ -10,7 +10,7 @@ import { ZoneArt } from './ZoneArt';
 
 // "Fachada": mostramos una tarjeta liviana y el reproductor externo (YouTube, Instagram, etc.)
 // se carga solo cuando la persona lo toca. Así la ficha abre al instante y no usamos almacenamiento propio.
-function MediaCard({ link, zone, propId }: { link: MediaLink; zone: ZoneId; propId: number }) {
+export function MediaCard({ link, zone, propId }: { link: MediaLink; zone: ZoneId; propId: number }) {
   const m = parseMedia(link.url);
   const [on, setOn] = useState(false);
   const Icon = m.kind === 'instagram' ? IconInstagram : m.kind === 'tour360' ? Icon360 : IconVideo;

@@ -17,11 +17,14 @@ export const metadata: Metadata = {
   openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website' },
 };
 
-export const viewport: Viewport = { themeColor: '#13212C', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#17153B', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-AR" className={`${body.variable} ${display.variable}`}>
+    <html lang="es-AR" className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
       <body>
         <Header />
         {children}

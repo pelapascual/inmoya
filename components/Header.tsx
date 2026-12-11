@@ -5,7 +5,6 @@ import { Suspense, useEffect, useState } from 'react';
 import { IconClose, IconMenu } from './Icons';
 
 const LINKS = [
-  { href: '/', label: 'Inicio' },
   { href: '/busca-tu-casa', label: 'Buscá tu casa' },
   { href: '/buscar', label: 'Comprar' },
   { href: '/buscar?op=alquiler', label: 'Alquilar' },
@@ -50,6 +49,9 @@ export function Header() {
           <Link href="/" className="logo" aria-label="inmoya, inicio">
             inmo<b>ya</b>
           </Link>
+          <Link href="/#regiones" className="hdr-region" data-track="hdr_region">
+            <span className="dotlive" aria-hidden="true" /> Gran Mendoza
+          </Link>
           <nav className="nav" aria-label="Principal">
             <Suspense>
               <NavLinks />
@@ -71,6 +73,7 @@ export function Header() {
           <Suspense>
             <NavLinks onClick={() => setOpen(false)} />
           </Suspense>
+          <Link href="/#inmobiliarias" className="btn btn-mint" style={{ marginTop: 20 }} onClick={() => setOpen(false)}>Publicá gratis</Link>
         </nav>
       )}
     </>

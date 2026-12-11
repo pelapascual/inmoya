@@ -42,6 +42,9 @@ export interface RawProp {
 }
 
 export interface Prop extends RawProp {
+  country: string;
+  province: string;
+  region: string;
   /** Posición en el mapa esquemático (viewBox 80 0 460 440). */
   x: number;
   y: number;
@@ -58,6 +61,8 @@ export interface Prop extends RawProp {
 
 export interface Zone {
   id: ZoneId;
+  /** Slug de la región (ver lib/geo.ts). */
+  region: string;
   name: string;
   x: number;
   y: number;

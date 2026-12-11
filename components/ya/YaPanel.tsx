@@ -12,7 +12,7 @@ type Msg = { from: 'bot' | 'me'; text: string; ids?: number[] };
 const STEPS = ['op', 'tipo', 'dorm', 'zona', 'precio', 'extras', 'done'] as const;
 type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: boolean; close?: boolean; btc?: boolean }];
 
-function ask(step: number, f: Filters) {
+function question(step: number, f: Filters) {
   switch (STEPS[step]) {
     case 'op': return '¿Querés comprar o alquilar?';
     case 'tipo': return '¿Buscás casa, departamento o PH?';
@@ -42,7 +42,7 @@ function options(step: number, f: Filters): Opt[] {
 
 const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Ya. Te hago unas preguntas rápidas y te busco entre todas las propiedades del sitio.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n¿Querés comprar o alquilar?' };
 
-export default function YaPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose: () => void; ask: { text: string; n: number } | null }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -66,10 +66,11 @@ export default function YaPanel({ open, onClose }: { open: boolean; onClose: () 
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
 
-  const apply = (next: Filters) => {
+  const apply = (next: Filters, navigate = false) => {
     setF(next);
-    // Si estás en el buscador, el listado se filtra en vivo detrás del chat.
+    // En el buscador, el listado se filtra en vivo detrás del chat. Desde otra página, Ya te lleva al listado.
     if (path === '/buscar') router.replace('/buscar' + filtersToQuery(next), { scroll: false });
+    else if (navigate) router.push('/buscar' + filtersToQuery(next));
   };
 
   const botSay = (m: Msg) => {
@@ -124,13 +125,13 @@ export default function YaPanel({ open, onClose }: { open: boolean; onClose: () 
     const s = Math.min(STEPS.length - 1, step + 1);
     setStep(s);
     if (STEPS[s] === 'done') botSay(results(next, ''));
-    else botSay({ from: 'bot', text: `Van ${search(next).length} opciones. ${ask(s, next)}` });
+    else botSay({ from: 'bot', text: `Van ${search(next).length} opciones. ${question(s, next)}` });
   };
 
-  const send = () => {
-    const text = draft.trim();
+  const send = (raw?: string) => {
+    const text = (raw ?? draft).trim();
     if (!text) return;
-    setDraft('');
+    if (raw === undefined) setDraft('');
     setMsgs((xs) => [...xs, { from: 'me', text }]);
     const { next, got } = parseNatural(text, f);
     track('ya_text', { text, understood: got });
@@ -138,10 +139,27 @@ export default function YaPanel({ open, onClose }: { open: boolean; onClose: () 
       botSay({ from: 'bot', text: 'No te entendí del todo. Probá con algo como "depto 2 dorm en Ciudad hasta 900 mil pesos", o usá los botones.' });
       return;
     }
-    apply(next);
-    setStep(STEPS.length - 1);
-    botSay(results(next, 'Entendí: ' + got.join(' · ') + '.'));
+    apply(next, true);
+    // Si faltan datos, Ya sigue preguntando; si no, muestra resultados.
+    const missing = STEPS.findIndex((k) => (k === 'tipo' && next.tipo === 'all') || (k === 'zona' && !next.zonas.length) || (k === 'precio' && next.pmax == null));
+    const n = search(next).length;
+    if (missing > 0 && n > 3) {
+      setStep(missing);
+      botSay({ from: 'bot', text: `Entendí: ${got.join(' · ')}. Ya te filtré ${n} opciones en el listado.\n${question(missing, next)}` });
+    } else {
+      setStep(STEPS.length - 1);
+      botSay(results(next, 'Entendí: ' + got.join(' · ') + '.'));
+    }
   };
+
+  const lastAsk = useRef(0);
+  useEffect(() => {
+    if (ask && ask.n !== lastAsk.current) {
+      lastAsk.current = ask.n;
+      send(ask.text);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask]);
 
   if (!open) return null;
   const opts = typing ? [] : options(step, f);
@@ -153,7 +171,7 @@ export default function YaPanel({ open, onClose }: { open: boolean; onClose: () 
           <div style={{ fontWeight: 700 }}>Ya, tu asistente</div>
           <div style={{ fontSize: 12, color: 'var(--soft)' }}>{path === '/buscar' ? 'Filtra el listado mientras charlamos' : 'Busca entre todas las propiedades del sitio'}</div>
         </div>
-        <button onClick={() => pick('Empezar de nuevo', { restart: true })} style={{ minHeight: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #3A4C59', background: 'transparent', color: '#fff', fontSize: 12 }}>
+        <button onClick={() => pick('Empezar de nuevo', { restart: true })} style={{ minHeight: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #322E6B', background: 'transparent', color: '#fff', fontSize: 12 }}>
           Reiniciar
         </button>
         <button onClick={onClose} aria-label="Cerrar asistente" style={{ width: 36, height: 36, borderRadius: 8, border: 'none', background: 'transparent', color: '#fff', fontSize: 22 }}>
