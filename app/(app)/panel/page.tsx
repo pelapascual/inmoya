@@ -1,0 +1,169 @@
+import Link from 'next/link';
+import { requireBusiness } from '@/lib/server/auth';
+import { db, getSetting, now } from '@/lib/server/db';
+import { PUBLIC_OFFSET, parseJSON, quality, type ListingRow } from '@/lib/server/listings';
+import { kpis, perListing } from '@/lib/server/stats';
+import { featureListing, setStatus } from '@/lib/server/actions/panel';
+import { Kpi, delta } from '@/components/app/Charts';
+import { Thumb } from '@/components/app/Thumb';
+import { DEFAULT_PLANS, STATUS_LABEL, type Plan } from '@/lib/plans';
+import { fmtC, propSlug, zoneName } from '@/lib/data';
+import type { MediaLink, Prop, ZoneId } from '@/lib/types';
+import { parseMedia } from '@/lib/media';
+
+const TABS = [['todas', 'Todas'], ['venta', 'Venta'], ['alquiler', 'Alquiler'], ['otras', 'Pausadas y borradores']] as const;
+const OK: Record<string, string> = {
+  publicada: '¡Publicada! Ya aparece en el buscador.',
+  revision: 'Enviada a revisión. El equipo de inmoya la aprueba en el día; si verificás tu negocio, las próximas salen al instante.',
+  guardada: 'Guardada como borrador.',
+  destacada: 'Destacada por 7 días en la franja de destacados de su zona.',
+  'sin-destacados': 'Ya usaste los destacados de tu plan este mes.',
+  limite: 'Llegaste al máximo de publicadas de tu plan. Pausá otra o pasate a Pro.',
+};
+const pillCls = (s: string) => (s === 'activa' ? 'pill' : s === 'revision' || s === 'reservada' ? 'pill w' : s === 'rechazada' ? 'pill b' : 'pill n');
+
+export default async function PanelHome({ searchParams }: { searchParams: Promise<{ f?: string; ok?: string; bienvenida?: string }> }) {
+  const sp = await searchParams;
+  const { biz } = await requireBusiness();
+  const all = db().prepare('SELECT * FROM listings WHERE business_id = ? ORDER BY updated_at DESC').all(biz.id) as unknown as ListingRow[];
+  const f = sp.f ?? 'todas';
+  const list = all.filter((l) => (f === 'todas' ? true : f === 'otras' ? !['activa', 'reservada'].includes(l.status) : l.op === f));
+  const k7 = kpis({ biz: biz.id, days: 7 });
+  const views = perListing(biz.id, 30);
+  const leadsBy = new Map(
+    (db().prepare('SELECT listing_id, COUNT(*) n FROM leads WHERE business_id = ? GROUP BY listing_id').all(biz.id) as { listing_id: number; n: number }[]).map((r) => [r.listing_id, r.n]),
+  );
+  const newLeads = (db().prepare("SELECT COUNT(*) n FROM leads WHERE business_id = ? AND status = 'nueva'").get(biz.id) as { n: number }).n;
+  const plan = getSetting<Plan[]>('plans', DEFAULT_PLANS).find((p) => p.id === biz.plan) ?? DEFAULT_PLANS[0];
+  const month = new Date().toISOString().slice(0, 7);
+  const st = parseJSON<{ featMonth?: string; featUsed?: number }>(biz.settings, {});
+  const featUsed = st.featMonth === month ? st.featUsed ?? 0 : 0;
+  const active = all.filter((l) => l.status === 'activa').length;
+  const todo = [
+    { done: all.length > 0, t: 'Cargá tu primera propiedad', d: 'Con fotos y precio. Tarda 2 minutos.', href: '/panel/propiedades/nueva' },
+    { done: !!biz.whatsapp, t: 'Poné tu WhatsApp', d: 'Ahí te escriben los interesados.', href: '/panel/negocio' },
+    { done: !!biz.cuit, t: 'Verificá tu negocio', d: 'CUIT y matrícula: te da el sello y saca el límite de 5 avisos.', href: '/panel/negocio' },
+    { done: all.some((l) => l.source !== 'manual'), t: 'Traé tus propiedades', d: 'Desde una planilla, tu sistema o el link de otro portal.', href: '/panel/importar' },
+    { done: !!biz.instagram, t: 'Vinculá Instagram', d: 'Aparece en tus fichas y suma visitas.', href: '/panel/redes' },
+  ];
+  const doneN = todo.filter((t) => t.done).length;
+
+  return (
+    <>
+      <div className="ap-head">
+        <div>
+          <h1>{sp.bienvenida ? `¡Listo, ${biz.name}! Ya podés publicar.` : 'Tus propiedades'}</h1>
+          <p>Cargá, editá, pausá y destacá. Todo lo que publicás aparece al instante en el buscador.</p>
+        </div>
+        <Link href="/panel/propiedades/nueva" className="btn btn-primary">+ Cargar propiedad</Link>
+      </div>
+      {sp.ok && OK[sp.ok] && <div className={sp.ok === 'limite' || sp.ok === 'sin-destacados' ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
+
+      {doneN < todo.length && (
+        <section className="card welcome" aria-label="Primeros pasos">
+          <div className="row sb"><h2>Completá cuando quieras</h2><span className="small muted">{doneN} de {todo.length}</span></div>
+          <div className="bar"><i style={{ width: `${(doneN / todo.length) * 100}%` }} /></div>
+          <div>
+            {todo.map((t) => (
+              <div className="tg" key={t.t}>
+                <span><b>{t.t}</b><br /><span className="small muted">{t.d}</span></span>
+                {t.done ? <span className="pill">Hecho</span> : <Link href={t.href} className="btn sm btn-mint">Hacer</Link>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="kpis">
+        <Kpi k="Publicadas" n={active}><span className="small muted">{plan.limit == null ? `Ilimitadas en ${plan.name}` : `de ${biz.verified ? plan.limit : Math.min(plan.limit, 5)} en tu plan`}</span></Kpi>
+        <Kpi k="Visitas a tus fichas, 7 días" n={k7.views} d={delta(k7.views, k7.prevViews)} />
+        <Kpi k="Consultas nuevas" n={newLeads}><Link href="/panel/consultas" className="small">Ver bandeja</Link></Kpi>
+        <Kpi k="Destacados del mes" n={<>{featUsed} <span className="small muted">/ {plan.featured}</span></>}>
+          <div className="bar"><i style={{ width: `${plan.featured ? (featUsed / plan.featured) * 100 : 0}%` }} /></div>
+        </Kpi>
+      </div>
+
+      <section className="card">
+        <div className="row" role="group" aria-label="Filtrar">
+          {TABS.map(([id, l]) => (
+            <Link key={id} href={id === 'todas' ? '/panel' : `/panel?f=${id}`} className="chip" aria-pressed={f === id} style={{ textDecoration: 'none' }}>{l}</Link>
+          ))}
+        </div>
+        {list.length === 0 ? (
+          <div className="empty">
+            <strong>{all.length ? 'Nada por acá' : 'Todavía no cargaste propiedades'}</strong>
+            <span>Cargala a mano o traelas todas juntas desde una planilla o tu sistema.</span>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <Link href="/panel/propiedades/nueva" className="btn btn-primary">Cargar propiedad</Link>
+              <Link href="/panel/importar" className="btn btn-line">Importar</Link>
+            </div>
+          </div>
+        ) : (
+          <div className="tbl-wrap">
+            <table className="tbl">
+              <thead><tr><th>Propiedad</th><th>Precio</th><th>Estado</th><th>Calidad</th><th>Visitas 30 d</th><th>Consultas</th><th>Acciones</th></tr></thead>
+              <tbody>
+                {list.map((l) => {
+                  const photos = parseJSON<string[]>(l.photos, []);
+                  const media = parseJSON<MediaLink[]>(l.media, []);
+                  const q = quality(l);
+                  const feat = l.featured_until && l.featured_until > now();
+                  const slug = propSlug({ id: PUBLIC_OFFSET + l.id, tipo: l.tipo, dorms: l.dorms, barrio: l.barrio || zoneName(l.zona as ZoneId) } as Prop);
+                  return (
+                    <tr key={l.id}>
+                      <td>
+                        <div className="row" style={{ flexWrap: 'nowrap', gap: 10 }}>
+                          <Thumb photo={photos[0]} zona={l.zona} />
+                          <div style={{ minWidth: 0 }}>
+                            <Link href={`/panel/propiedades/${l.id}`} style={{ color: 'var(--ink)', fontWeight: 700, textDecoration: 'none' }}>
+                              {l.title || `${l.tipo === 'Depto' ? 'Departamento' : l.tipo} de ${l.dorms} dorm.`}
+                            </Link>
+                            <div className="small muted">{l.op === 'venta' ? 'Venta' : 'Alquiler'} · {l.barrio || zoneName(l.zona as ZoneId)}</div>
+                            <div className="row" style={{ gap: 4, marginTop: 3 }}>
+                              {feat && <span className="pill m">Destacada</span>}
+                              {media.map((m, i) => <span key={i} className="pill n" style={{ fontSize: 11 }}>{parseMedia(m.url).label}</span>)}
+                              {l.instagram && <span className="pill n" style={{ fontSize: 11 }}>Instagram</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS') + (l.op === 'alquiler' ? '/mes' : '') : '—'}</td>
+                      <td>
+                        <span className={pillCls(l.status)}>{STATUS_LABEL[l.status] ?? l.status}</span>
+                        {l.reject_reason && <div className="tiny" style={{ color: 'var(--sun-d)', maxWidth: 180 }}>{l.reject_reason}</div>}
+                      </td>
+                      <td><div className="score" style={{ minWidth: 90 }}><div className="bar"><i style={{ width: q + '%', background: q > 75 ? 'var(--green)' : q > 50 ? 'var(--gold)' : 'var(--sun)' }} /></div><b className="small">{q}</b></div></td>
+                      <td>{(views.get(l.id) ?? 0).toLocaleString('es-AR')}</td>
+                      <td>{leadsBy.get(l.id) ?? 0}</td>
+                      <td>
+                        <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                          <Link href={`/panel/propiedades/${l.id}`} className="btn sm btn-line">Editar</Link>
+                          {l.status === 'activa' && !feat && plan.featured > featUsed && (
+                            <form action={featureListing}><input type="hidden" name="id" value={l.id} /><button className="btn sm btn-mint">Destacar</button></form>
+                          )}
+                          {['activa', 'reservada'].includes(l.status) && <a className="btn sm btn-line" href={`/propiedad/${slug}`} target="_blank" rel="noopener">Ver</a>}
+                          <form action={setStatus} className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                            <input type="hidden" name="id" value={l.id} />
+                            <select name="to" className="inp" aria-label="Cambiar estado" style={{ minHeight: 36, padding: '4px 8px', fontSize: 13, width: 'auto' }} defaultValue="">
+                              <option value="" disabled>Más…</option>
+                              {l.status === 'activa' && <option value="pausada">Pausar</option>}
+                              {l.status === 'activa' && <option value="reservada">Marcar reservada</option>}
+                              {['pausada', 'reservada'].includes(l.status) && <option value="activa">Volver a publicar</option>}
+                              {['activa', 'reservada', 'pausada'].includes(l.status) && <option value="vendida">Vendida o alquilada</option>}
+                              <option value="borrar">Borrar</option>
+                            </select>
+                            <button className="btn sm btn-line" aria-label="Aplicar">OK</button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

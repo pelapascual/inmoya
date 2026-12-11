@@ -1,0 +1,229 @@
+import 'server-only';
+import { ZONES } from '@/lib/data';
+import { DOLAR } from '@/lib/data';
+
+// Lectores de avisos: planillas (CSV), feeds XML de sistemas de gestión, páginas de avisos propios y texto pegado.
+// Todo termina en un "borrador" que la inmobiliaria revisa antes de publicar.
+
+export interface Draft {
+  external_id?: string; op: 'venta' | 'alquiler'; tipo: 'Casa' | 'Depto' | 'PH'; title?: string; zona: string; barrio?: string; calle?: string;
+  price: number; exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number;
+  description?: string; feats: Record<string, boolean>; photoUrls: string[]; media: { url: string }[]; missing: string[];
+}
+
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+const ZONE_WORDS: [RegExp, string][] = [
+  [/chacras/, 'chacras'], [/lujan|vistalba|drummond|carrodilla|perdriel/, 'lujan'], [/godoy cruz|palmares|bombal|trapiche|villa hipodromo/, 'gc'],
+  [/guaymallen|dorrego|villa nueva|bermejo|san jose/, 'guay'], [/las heras|challao|plumerillo|dalvian|panquehua/, 'lasheras'],
+  [/maipu|russell|coquimbito|luzuriaga/, 'maipu'], [/ciudad|capital|seccion|barrio civico|mendoza/, 'ciudad'],
+];
+
+export function guessZone(text: string) {
+  const t = norm(text);
+  for (const z of ZONES) for (const b of z.barrios) if (t.includes(norm(b))) return { zona: z.id, barrio: b };
+  for (const [re, id] of ZONE_WORDS) if (re.test(t)) return { zona: id, barrio: undefined };
+  return { zona: '', barrio: undefined };
+}
+
+const toNum = (s: string | undefined) => {
+  if (!s) return 0;
+  const clean = s.replace(/\s/g, '');
+  // 185.000 / 185,000 / 185000,50
+  const n = Number(clean.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/[^\d.]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Saca datos de un texto libre (aviso de Marketplace, descripción, título). */
+export function fromText(text: string): Draft {
+  const t = norm(text);
+  const op = /alquil|alquiler|renta|por mes|mensual/.test(t) && !/venta|vendo|se vende/.test(t) ? 'alquiler' : /alquil/.test(t) && /vend/.test(t) ? 'venta' : /alquil/.test(t) ? 'alquiler' : 'venta';
+  const tipo = /\b(depto|departamento|dpto|monoambiente|duplex en edificio)\b/.test(t) ? 'Depto' : /\b(ph|duplex|triplex)\b/.test(t) ? 'PH' : 'Casa';
+  const dorm = t.match(/(\d+)\s*(dorm|habitac|cuartos|recamaras|dormitorios)/);
+  const amb = t.match(/(\d+)\s*amb/);
+  const bano = t.match(/(\d+)\s*ban/);
+  const m2s = [...t.matchAll(/(\d[\d.,]*)\s*(m2|m²|mts2?|metros)/g)].map((m) => toNum(m[1])).filter((n) => n > 10 && n < 100000);
+  const coch = t.match(/(\d+)\s*cochera/);
+  let price = 0;
+  let cur: 'USD' | 'ARS' | null = null;
+  const usd = text.match(/(?:u\$s|us\$|usd|u\$d|dolares|dólares)\s*([\d.,]+)\s*(mil|k)?|([\d.,]+)\s*(mil|k)?\s*(?:usd|dolares|dólares|u\$s)/i);
+  const ars = text.match(/\$\s*([\d.,]+)\s*(mil|k)?/);
+  if (usd) {
+    price = toNum(usd[1] || usd[3]) * ((usd[2] || usd[4]) ? 1000 : 1);
+    cur = 'USD';
+  } else if (ars) {
+    price = toNum(ars[1]) * (ars[2] ? 1000 : 1);
+    cur = 'ARS';
+  }
+  const expM = text.match(/expensas[^\d$]*\$?\s*([\d.,]+)\s*(mil|k)?/i);
+  const native = op === 'venta' ? 'USD' : 'ARS';
+  if (cur && cur !== native) price = native === 'USD' ? Math.round(price / DOLAR) : Math.round(price * DOLAR);
+  const z = guessZone(text);
+  const feats = {
+    pileta: /pileta|piscina/.test(t), patio: /patio|jardin|parque/.test(t), parrilla: /parrill|asador|quincho/.test(t),
+    pets: /mascota|pet friendly/.test(t) && !/no (se )?acepta(n)? mascotas|sin mascotas/.test(t), credito: /apto credito|apto banco/.test(t),
+    amob: /amoblad|amueblad/.test(t), aire: /aire acondicionado|split/.test(t), priv: /barrio (privado|cerrado)|country|seguridad 24/.test(t),
+  };
+  const dorms = dorm ? Number(dorm[1]) : amb ? Math.max(0, Number(amb[1]) - 1) : 0;
+  const d: Draft = {
+    op, tipo, zona: z.zona, barrio: z.barrio, price, exp: expM ? toNum(expM[1]) * (expM[2] ? 1000 : 1) : 0,
+    m2: m2s.length ? Math.min(...m2s) : 0, m2t: m2s.length ? Math.max(...m2s) : 0, amb: amb ? Number(amb[1]) : dorms + 1, dorms,
+    baths: bano ? Number(bano[1]) : 1, cochera: coch ? Number(coch[1]) : /cochera|garage|garaje/.test(t) ? 1 : 0, antig: /a estrenar|estrenar/.test(t) ? 0 : 0,
+    description: text.trim().slice(0, 5000), feats, photoUrls: [], media: [], missing: [],
+  };
+  return withMissing(d);
+}
+
+function withMissing(d: Draft): Draft {
+  d.missing = [];
+  if (!d.price) d.missing.push('precio');
+  if (!d.zona) d.missing.push('zona');
+  if (!d.m2) d.missing.push('m²');
+  if (!d.calle) d.missing.push('dirección');
+  return d;
+}
+
+const pickMeta = (html: string, prop: string) => {
+  const re = new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*>`, 'gi');
+  return [...html.matchAll(re)].map((m) => m[0].match(/content=["']([^"']*)["']/i)?.[1] ?? '').filter(Boolean);
+};
+const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+
+/** Lee una página de aviso (de un portal o de la web de la inmobiliaria). */
+export function fromPage(html: string, url: string): Draft {
+  const title = decode(pickMeta(html, 'og:title')[0] || html.match(/<title[^>]*>([^<]*)/i)?.[1] || '').trim();
+  const desc = decode(pickMeta(html, 'og:description')[0] || pickMeta(html, 'description')[0] || '');
+  const images = new Set(pickMeta(html, 'og:image').map(decode));
+  let ld: Record<string, unknown>[] = [];
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const j = JSON.parse(m[1]);
+      ld = ld.concat(Array.isArray(j) ? j : j['@graph'] ?? [j]);
+    } catch {}
+  }
+  let ldText = '';
+  for (const o of ld) {
+    const img = (o as { image?: unknown }).image;
+    (Array.isArray(img) ? img : img ? [img] : []).forEach((i) => images.add(typeof i === 'string' ? i : String((i as { url?: string }).url ?? '')));
+    const offers = (o as { offers?: { price?: unknown; priceCurrency?: string } }).offers;
+    if (offers?.price) ldText += ` ${offers.priceCurrency === 'USD' ? 'USD' : '$'} ${offers.price} `;
+    const fs = (o as { floorSize?: { value?: unknown } }).floorSize;
+    if (fs?.value) ldText += ` ${fs.value} m2 `;
+    const rooms = (o as { numberOfRooms?: unknown; numberOfBedrooms?: unknown });
+    if (rooms.numberOfBedrooms) ldText += ` ${rooms.numberOfBedrooms} dormitorios `;
+    const addr = (o as { address?: { streetAddress?: string; addressLocality?: string } }).address;
+    if (addr?.addressLocality) ldText += ` ${addr.addressLocality} `;
+  }
+  const body = decode(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).slice(0, 20000);
+  const d = fromText(`${title}. ${desc}. ${ldText} ${body.slice(0, 4000)}`);
+  d.title = title.split(/[|–-]\s*(zonaprop|argenprop|inmoclick|mercadolibre|inmoup)/i)[0].trim().slice(0, 90) || undefined;
+  d.description = desc || d.description?.slice(0, 1500);
+  d.photoUrls = [...images].filter((u) => /^https?:\/\//.test(u)).map((u) => new URL(u, url).toString()).slice(0, 15);
+  d.external_id = url;
+  return withMissing(d);
+}
+
+// ——— Planillas CSV ———
+export function parseCSV(text: string): Record<string, string>[] {
+  const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
+  const sep = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : firstLine.includes('\t') ? '\t' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') (cell += '"'), i++;
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === sep) row.push(cell), (cell = '');
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell), rows.push(row), (row = []), (cell = '');
+    } else cell += c;
+  }
+  if (cell || row.length) row.push(cell), rows.push(row);
+  const [head, ...rest] = rows.filter((r) => r.some((x) => x.trim()));
+  if (!head) return [];
+  const keys = head.map((h) => norm(h.trim()));
+  return rest.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
+}
+
+const SYN: Record<string, string[]> = {
+  id: ['id', 'codigo', 'code', 'referencia', 'ref', 'reference_code', 'external_id', 'id_propiedad'],
+  titulo: ['titulo', 'title', 'publication_title', 'nombre'],
+  operacion: ['operacion', 'operation', 'tipo_operacion', 'operation_type', 'operacion_tipo'],
+  tipo: ['tipo', 'type', 'property_type', 'tipo_propiedad', 'tipologia'],
+  zona: ['zona', 'zone', 'localidad', 'location', 'departamento', 'ciudad', 'city', 'partido'],
+  barrio: ['barrio', 'neighborhood', 'neighbourhood', 'sublocalidad'],
+  calle: ['direccion', 'calle', 'address', 'fake_address', 'domicilio'],
+  precio: ['precio', 'price', 'valor', 'monto'],
+  moneda: ['moneda', 'currency', 'divisa'],
+  expensas: ['expensas', 'expenses'],
+  m2: ['m2', 'm2_cubiertos', 'superficie_cubierta', 'roofed_surface', 'sup_cubierta', 'covered_area'],
+  m2t: ['m2_totales', 'superficie_total', 'total_surface', 'sup_total', 'm2t'],
+  ambientes: ['ambientes', 'room_amount', 'rooms'],
+  dormitorios: ['dormitorios', 'dorms', 'suite_amount', 'bedrooms', 'habitaciones'],
+  banos: ['banos', 'bathroom_amount', 'bathrooms'],
+  cocheras: ['cocheras', 'parking_lot_amount', 'garage', 'cochera'],
+  antiguedad: ['antiguedad', 'age'],
+  descripcion: ['descripcion', 'description', 'rich_description', 'detalle'],
+  fotos: ['fotos', 'photos', 'imagenes', 'images', 'foto', 'pictures'],
+  video: ['video', 'videos', 'youtube', 'tour', 'tour360'],
+};
+const get = (r: Record<string, string>, k: string) => {
+  for (const s of SYN[k]) if (r[s] != null && r[s] !== '') return r[s];
+  return '';
+};
+
+export function fromRecord(r: Record<string, string>, extraImages: string[] = []): Draft {
+  const all = Object.values(r).join(' ');
+  const opTxt = norm(get(r, 'operacion'));
+  const tipoTxt = norm(get(r, 'tipo'));
+  const base = fromText(`${get(r, 'titulo')} ${get(r, 'descripcion')}`);
+  const op = /alq|rent/.test(opTxt) ? 'alquiler' : opTxt ? 'venta' : base.op;
+  const tipo = /depart|depto|dpto|apartment|monoamb/.test(tipoTxt) ? 'Depto' : /ph|duplex/.test(tipoTxt) ? 'PH' : tipoTxt ? 'Casa' : base.tipo;
+  const z = guessZone(`${get(r, 'barrio')} ${get(r, 'zona')} ${get(r, 'calle')}`);
+  let price = toNum(get(r, 'precio'));
+  const cur = /usd|u\$|dol/.test(norm(get(r, 'moneda') || get(r, 'precio'))) ? 'USD' : get(r, 'moneda') || /\$/.test(get(r, 'precio')) ? 'ARS' : op === 'venta' ? 'USD' : 'ARS';
+  const native = op === 'venta' ? 'USD' : 'ARS';
+  if (price && cur !== native) price = native === 'USD' ? Math.round(price / DOLAR) : Math.round(price * DOLAR);
+  const photos: string[] = [...(get(r, 'fotos').match(/https?:\/\/[^\s|,;"']+/g) ?? []), ...extraImages];
+  const media = (get(r, 'video').match(/https:\/\/[^\s|,;"']+/g) ?? []).map((url) => ({ url }));
+  const n = (k: string) => toNum(get(r, k));
+  const d: Draft = {
+    ...base, external_id: get(r, 'id') || undefined, op, tipo, title: get(r, 'titulo').slice(0, 90) || undefined, zona: z.zona || base.zona,
+    barrio: get(r, 'barrio') || z.barrio || base.barrio, calle: get(r, 'calle') || undefined, price: price || base.price, exp: n('expensas') || base.exp,
+    m2: n('m2') || base.m2, m2t: n('m2t') || n('m2') || base.m2t, amb: n('ambientes') || base.amb, dorms: n('dormitorios') || base.dorms,
+    baths: n('banos') || base.baths, cochera: n('cocheras') || base.cochera, antig: n('antiguedad'), description: get(r, 'descripcion') || undefined,
+    photoUrls: [...new Set(photos)].slice(0, 15), media,
+  };
+  if (!all.trim()) d.missing.push('todo');
+  return withMissing(d);
+}
+
+/** Feed XML genérico (Tokko, Xintel, Kiteprop y la mayoría de los sistemas exportan algo parecido). */
+export function parseXML(xml: string): { rec: Record<string, string>; images: string[] }[] {
+  const out: { rec: Record<string, string>; images: string[] }[] = [];
+  const tag = ['property', 'propiedad', 'inmueble', 'aviso', 'listing', 'ad', 'item', 'object'].find((t) => new RegExp(`<${t}[\\s>]`, 'i').test(xml));
+  if (!tag) return out;
+  const items = xml.match(new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`, 'gi')) ?? [];
+  for (const it of items.slice(0, 2000)) {
+    const rec: Record<string, string> = {};
+    for (const m of it.matchAll(/<([a-zA-Z_][\w.-]*)(?:\s[^>]*)?>(?:<!\[CDATA\[([\s\S]*?)\]\]>|([^<]*))<\/\1>/g)) {
+      const k = norm(m[1].replace(/^.*:/, ''));
+      const v = decode((m[2] ?? m[3] ?? '').trim());
+      if (v && !rec[k]) rec[k] = v;
+    }
+    const images = [...it.matchAll(/https?:\/\/[^\s<>"']+\.(?:jpe?g|png|webp)(?:\?[^\s<>"']*)?/gi)].map((m) => decode(m[0]));
+    out.push({ rec, images: [...new Set(images)] });
+  }
+  return out;
+}
+
+export const CSV_TEMPLATE =
+  'codigo;operacion;tipo;zona;barrio;direccion;precio;moneda;expensas;m2_cubiertos;m2_totales;ambientes;dormitorios;banos;cocheras;antiguedad;descripcion;fotos;video\n' +
+  'A-101;venta;casa;Chacras de Coria;Chacras de Coria;Viamonte 4200;185000;USD;0;160;600;4;3;2;1;10;"Casa con pileta y vista a la precordillera";https://tusitio.com/foto1.jpg|https://tusitio.com/foto2.jpg;https://www.youtube.com/watch?v=xxxx\n' +
+  'A-102;alquiler;departamento;Ciudad;5ª Sección;Belgrano 1100;650000;ARS;85000;55;60;2;1;1;0;5;"Depto luminoso cerca del parque";;\n';

@@ -1,0 +1,53 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { PropertyCard } from '@/components/PropertyCard';
+import { IconInstagram, IconWhatsapp } from '@/components/Icons';
+import { db } from '@/lib/server/db';
+import { businessProps } from '@/lib/server/listings';
+import { kindLabel } from '@/lib/plans';
+import type { Business } from '@/lib/server/auth';
+
+export const revalidate = 60;
+
+const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'activo'").get(slug) as Business | undefined;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const b = getBiz((await params).slug);
+  if (!b) return {};
+  return { title: `${b.name}: propiedades en venta y alquiler`, description: b.about?.slice(0, 160) || `Todas las propiedades de ${b.name} en inmoya.`, alternates: { canonical: `/inmobiliaria/${b.slug}` } };
+}
+
+export default async function BizPage({ params }: { params: Promise<{ slug: string }> }) {
+  const b = getBiz((await params).slug);
+  if (!b) notFound();
+  const props = businessProps(b.id);
+  const wa = (b.whatsapp || '').replace(/\D/g, '');
+  return (
+    <main className="wrap" style={{ paddingTop: 24, paddingBottom: 48 }}>
+      <section className="panel" style={{ padding: 24, borderRadius: 24, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <div style={{ width: 72, height: 72, borderRadius: 20, background: 'var(--mint)', display: 'grid', placeItems: 'center', fontFamily: 'var(--display)', fontWeight: 700, fontSize: 26 }}>
+            {b.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+          </div>
+          <div>
+            <h1 className="display" style={{ margin: 0, fontSize: 'clamp(26px, 3vw, 36px)' }}>{b.name}</h1>
+            <div className="small">{kindLabel(b.kind)}{b.verified ? ' · ✓ Verificada' : ''} · {props.length} {props.length === 1 ? 'propiedad' : 'propiedades'}</div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {wa && <a className="btn btn-dark" href={`https://wa.me/${wa}?text=${encodeURIComponent('Hola! Los encontré en inmoya.')}`} target="_blank" rel="noopener noreferrer" data-track="whatsapp" data-label={b.name}><IconWhatsapp size={16} /> WhatsApp</a>}
+          {b.instagram && <a className="btn btn-line" href={`https://www.instagram.com/${b.instagram}/`} target="_blank" rel="noopener noreferrer" data-track="instagram"><IconInstagram size={16} /> @{b.instagram}</a>}
+          {b.website && <a className="btn btn-line" href={b.website} target="_blank" rel="noopener noreferrer nofollow">Sitio web</a>}
+        </div>
+        {b.about && <p style={{ flexBasis: '100%', margin: 0 }}>{b.about}</p>}
+      </section>
+      <section className="section">
+        {props.length ? (
+          <div className="grid-cards">{props.map((p, i) => <PropertyCard key={p.id} p={p} index={i} />)}</div>
+        ) : (
+          <p className="muted">Por ahora no tiene propiedades publicadas.</p>
+        )}
+      </section>
+    </main>
+  );
+}

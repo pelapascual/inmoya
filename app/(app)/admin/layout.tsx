@@ -1,0 +1,36 @@
+import type { Metadata } from 'next';
+import { SideNav } from '@/components/app/SideNav';
+import { TopBar } from '@/components/app/TopBar';
+import { requireAdmin, businessOf } from '@/lib/server/auth';
+import { db } from '@/lib/server/db';
+
+export const metadata: Metadata = { title: 'Super admin', robots: { index: false } };
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const u = await requireAdmin();
+  const c = db().prepare(
+    `SELECT (SELECT COUNT(*) FROM listings WHERE status = 'revision') mod,
+            (SELECT COUNT(*) FROM businesses WHERE verified = 0 AND cuit IS NOT NULL) ver`,
+  ).get() as { mod: number; ver: number };
+  const items = [
+    { href: '/admin', label: 'Métricas' },
+    { href: '/admin/analitica', label: 'Analítica del sitio' },
+    { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver },
+    { href: '/admin/negocios', label: 'Negocios' },
+    { href: '/admin/portada', label: 'Portada y textos' },
+    { href: '/admin/banners', label: 'Banners y publicidad' },
+    { href: '/admin/push', label: 'Notificaciones push' },
+    { href: '/admin/seo', label: 'SEO' },
+    { href: '/admin/regiones', label: 'Países y zonas' },
+    { href: '/admin/planes', label: 'Planes y precios' },
+  ];
+  return (
+    <>
+      <TopBar email={u.email}>{businessOf(u.id) && <a href="/panel">Mi panel de negocio</a>}</TopBar>
+      <div className="ap-shell">
+        <SideNav label="Super admin" items={items} head={<div className="biz"><div className="av" style={{ background: '#fff' }}>iy</div><div><b>Super admin</b><span>Equipo inmoya</span></div></div>} />
+        <div className="ap-main">{children}</div>
+      </div>
+    </>
+  );
+}

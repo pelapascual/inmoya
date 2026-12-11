@@ -1,4 +1,4 @@
-import { PROPS, conv, native, avgM2 } from './data';
+import { allProps, conv, native, avgM2 } from './data';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
 
 export type Extra = 'cochera' | 'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'priv' | 'drop';
@@ -110,7 +110,7 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
 const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - p.days / 20 + (p.credito ? 0.5 : 0);
 
 export function search(f: Filters): Prop[] {
-  const list = PROPS.filter((p) => passes(p, f));
+  const list = allProps().filter((p) => passes(p, f));
   const dp = (p: Prop) => displayPrice(p, f.cur);
   const m2r = (p: Prop) => p.price / p.m2 / avgM2(p.op, p.zona);
   const sorters: Record<Sort, (a: Prop, b: Prop) => number> = {

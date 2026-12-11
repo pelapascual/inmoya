@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import { ZoneArt } from './ZoneArt';
 import { Icon360, IconHeart, IconHeartFill, IconInstagram, IconVideo } from './Icons';
 import { ZONE_ART } from '@/lib/zone-art';
 import { DOLAR, conv, daysLabel, fmtC, m2Compare, native, propSlug, propTitle, zoneName } from '@/lib/data';
 import { toggleFav, useFavs } from '@/lib/favs';
-import { track } from '@/lib/track';
+import { observeSeen, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
 
 export function priceLines(p: Prop, cur: Currency) {
@@ -67,8 +68,12 @@ export function PropertyCard({
   const cmp = m2Compare(p);
   const hasVideo = p.media.some((m) => !/matterport|360/.test(m.url));
   const has360 = p.media.some((m) => /matterport|360/.test(m.url));
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => observeSeen(ref.current, p.id), [p.id]);
+  const photo = p.photos?.[0];
   return (
     <Link
+      ref={ref}
       href={`/propiedad/${propSlug(p)}`}
       className={'pcard' + (selected ? ' sel' : '')}
       style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
@@ -83,8 +88,14 @@ export function PropertyCard({
       prefetch={false}
     >
       <div className="cover" style={{ background: ZONE_ART[p.zona].bg }}>
-        <ZoneArt id={p.zona} className="art" />
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo + '-800.webp'} alt="" className="cover-photo" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
+        ) : (
+          <ZoneArt id={p.zona} className="art" />
+        )}
         <div className="tl" style={{ right: 56 }}>
+          {p.featured && <span className="badge gold">Destacada</span>}
           <Badges p={p} />
         </div>
         <FavButton id={p.id} />
@@ -101,7 +112,7 @@ export function PropertyCard({
           <span className="alt">{alt}</span>
         </div>
         <span className="tiny">{p.exp ? `+ $ ${p.exp.toLocaleString('es-AR')} expensas` : 'Sin expensas'}</span>
-        <strong style={{ fontSize: 15 }}>{propTitle(p)}</strong>
+        <strong style={{ fontSize: 15 }}>{p.title || propTitle(p)}</strong>
         <span className="small">
           {p.calle} · {p.barrio}, {zoneName(p.zona)}
         </span>
@@ -114,7 +125,7 @@ export function PropertyCard({
         <span className={'m2tag ' + cmp.tone}>
           {fmtC(conv(p.price, native(p), c) / p.m2, c)}/m² · {cmp.text}
         </span>
-        <span className="tiny">{p.src > 1 ? `La publican ${p.src} inmobiliarias · compará contactos` : 'Publicada por 1 inmobiliaria'}</span>
+        <span className="tiny">{p.business ? `Publica ${p.business.name}${p.business.verified ? ' · verificada' : ''}` : p.src > 1 ? `La publican ${p.src} inmobiliarias · compará contactos` : 'Publicada por 1 inmobiliaria'}</span>
       </div>
     </Link>
   );

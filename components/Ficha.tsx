@@ -1,16 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { priceLines } from './PropertyCard';
 import { Stories } from './Stories';
 import { IconInstagram, IconWhatsapp } from './Icons';
 import { Seg } from './Seg';
 import { ZONE_ART } from '@/lib/zone-art';
 import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, tipoLargo, zoneName } from '@/lib/data';
-import { track } from '@/lib/track';
+import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
 
 export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => void; initialCur?: Currency }) {
   const nat = native(p);
+  useEffect(() => fichaView(p.id, !!onClose), [p.id, onClose]);
   const [cur, setCur] = useState<Currency>(initialCur ?? nat);
   const isV = p.op === 'venta';
   const zn = zoneName(p.zona);
@@ -26,7 +27,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const r = 0.05 / 12;
   const quota = (loan * r) / (1 - Math.pow(1 + r, -240));
   const extrasTxt = [p.pileta && 'pileta', p.parrilla && 'parrilla', p.patio && 'patio', p.cochera && (p.cochera > 1 ? p.cochera + ' cocheras' : 'cochera')].filter(Boolean);
-  const desc = [
+  const desc = p.description || [
     `${tipoLargo(p.tipo)} de ${p.amb} ambientes en ${p.barrio}, ${zn}.`,
     `${p.m2} m² cubiertos${p.m2t > p.m2 ? ` sobre ${p.m2t} m² totales` : ''}, con ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'} y ${p.baths} ${p.baths > 1 ? 'baños' : 'baño'}.`,
     extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
@@ -51,7 +52,8 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     yes(true, 'Calefacción: ' + p.calef), yes(p.pets, 'Acepta mascotas'), yes(p.priv, 'Barrio privado con seguridad'),
     isV ? yes(p.credito, 'Apto crédito hipotecario') : yes(p.amob, 'Amoblado'),
   ];
-  const wa = (name: string) => `https://wa.me/?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.`)}`;
+  const waNum = (p.business?.whatsapp || '').replace(/\D/g, '');
+  const wa = (name: string) => `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.`)}`;
 
   return (
     <article aria-label="Ficha de la propiedad">
@@ -61,10 +63,10 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
           <div>
             <div className="small">{p.barrio}, {zn} · Gran Mendoza</div>
             <h1 className="display" style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 3vw, 34px)' }}>
-              {tipoLargo(p.tipo)} de {p.dorms} {p.dorms > 1 ? 'dormitorios' : 'dormitorio'} {isV ? 'en venta' : 'en alquiler'}
+              {p.title || `${tipoLargo(p.tipo)} de ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'}`} {isV ? 'en venta' : 'en alquiler'}
             </h1>
             <div className="tiny" style={{ marginTop: 4 }}>
-              Código INY-{1000 + p.id} · {p.days === 1 ? 'publicada ayer' : `publicada hace ${p.days} días`} · {120 + ((p.id * 37) % 400)} visitas esta semana
+              Código INY-{1000 + p.id} · {p.days === 0 ? 'publicada hoy' : p.days === 1 ? 'publicada ayer' : `publicada hace ${p.days} días`} {p.business ? '' : `· ${120 + ((p.id * 37) % 400)} visitas esta semana`}
             </div>
           </div>
           <div className="stats">
@@ -159,12 +161,17 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
                     <a href={wa(n)} target="_blank" rel="noopener noreferrer" className="btn btn-dark" style={{ flex: 1, minHeight: 38, fontSize: 13 }} data-track="whatsapp" data-prop={p.id} data-label={n}>
                       <IconWhatsapp size={16} /> WhatsApp
                     </a>
-                    <a href="#" className="btn btn-line" style={{ flex: 1, minHeight: 38, fontSize: 13 }} data-track="llamar" data-prop={p.id} data-label={n}>Llamar</a>
+                    {p.business ? (
+                      <a href={`/inmobiliaria/${p.business.slug}`} className="btn btn-line" style={{ flex: 1, minHeight: 38, fontSize: 13 }} data-track="ver_negocio" data-prop={p.id} data-label={n}>Ver sus propiedades</a>
+                    ) : (
+                      <a href="#" className="btn btn-line" style={{ flex: 1, minHeight: 38, fontSize: 13 }} data-track="llamar" data-prop={p.id} data-label={n}>Llamar</a>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
+          {p.business && <LeadForm p={p} />}
           <div className="box">
             <strong>Ubicación aproximada</strong>
             <svg viewBox="80 0 460 440" role="img" aria-label="Ubicación aproximada en el mapa de zonas" style={{ width: '100%', height: 'auto', background: '#EFE8DC', borderRadius: 12 }}>
@@ -184,3 +191,38 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   );
 }
 
+
+function LeadForm({ p }: { p: Prop }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
+  return (
+    <form
+      className="box"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        setState('sending');
+        const r = await fetch('/api/lead', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ prop: p.id, name: fd.get('name'), contact: fd.get('contact'), message: fd.get('message'), website: fd.get('website') }),
+        }).catch(() => null);
+        setState(r?.ok ? 'ok' : 'error');
+        if (r?.ok) track('lead', undefined, p.id);
+      }}
+    >
+      <strong>Consultá sin salir de inmoya</strong>
+      {state === 'ok' ? (
+        <p className="small">Listo, le llegó a {p.business?.name}. Te responden por el medio que dejaste.</p>
+      ) : (
+        <>
+          <input name="name" required maxLength={80} placeholder="Tu nombre" aria-label="Tu nombre" className="input" />
+          <input name="contact" required maxLength={120} placeholder="WhatsApp o email" aria-label="WhatsApp o email" className="input" />
+          <textarea name="message" maxLength={1000} rows={3} defaultValue="Hola, quiero más información de esta propiedad." aria-label="Mensaje" className="input" />
+          <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} />
+          <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? 'Enviando…' : 'Enviar consulta'}</button>
+          {state === 'error' && <span className="tiny" style={{ color: 'var(--sun-d)' }}>No se pudo enviar. Probá de nuevo o escribí por WhatsApp.</span>}
+        </>
+      )}
+    </form>
+  );
+}

@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
-import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
 import { Analytics } from '@/components/Analytics';
-import { YaLauncher } from '@/components/ya/YaLauncher';
 
 // Las fuentes se descargan al compilar y se sirven desde nuestro dominio: sin pedidos a Google y sin saltos de texto.
 const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
@@ -26,10 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
       <body>
-        <Header />
         {children}
-        <Footer />
-        <YaLauncher />
         <Analytics />
       </body>
     </html>

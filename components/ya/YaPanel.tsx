@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ZONES, DOLAR, conv, fmtC, native, propById, propSlug, zoneName } from '@/lib/data';
+import { useLive } from '@/lib/live';
 import { Filters, filtersFromParams, filtersToQuery, freshFilters, parseNatural, search, type Extra } from '@/lib/search';
 import { ZONE_ART } from '@/lib/zone-art';
 import { ZoneArt } from '../ZoneArt';
@@ -43,6 +44,7 @@ function options(step: number, f: Filters): Opt[] {
 const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Ya. Te hago unas preguntas rápidas y te busco entre todas las propiedades del sitio.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n¿Querés comprar o alquilar?' };
 
 export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose: () => void; ask: { text: string; n: number } | null }) {
+  useLive();
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();

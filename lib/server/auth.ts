@@ -1,0 +1,111 @@
+import 'server-only';
+import crypto from 'node:crypto';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { db, now } from './db';
+
+export interface User { id: number; email: string; name: string | null; role: string }
+export interface Business {
+  id: number; owner_id: number; name: string; slug: string; kind: string; country: string; province: string; region: string;
+  zones: string; whatsapp: string | null; email: string | null; instagram: string | null; website: string | null; about: string | null;
+  logo: string | null; cuit: string | null; matricula: string | null; plan: string; verified: number; status: string; settings: string; created_at: number;
+}
+
+const COOKIE = 'iy_s';
+const DAYS = 30;
+const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+
+export function hashPassword(pw: string) {
+  const salt = crypto.randomBytes(16);
+  const key = crypto.scryptSync(pw, salt, 64);
+  return `scrypt$${salt.toString('hex')}$${key.toString('hex')}`;
+}
+
+export function checkPassword(pw: string, stored: string | null) {
+  if (!stored) return false;
+  const [, salt, key] = stored.split('$');
+  if (!salt || !key) return false;
+  const k = crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 64);
+  return crypto.timingSafeEqual(k, Buffer.from(key, 'hex'));
+}
+
+/** Los mails de ADMIN_EMAILS (separados por coma) son super admin. Se configura en el server, nunca en el código. */
+export const isAdminEmail = (email: string) =>
+  (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
+
+export async function startSession(userId: number) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  db().prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(sha(token), userId, now() + DAYS * 864e5);
+  db().prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true, sameSite: 'lax', path: '/', maxAge: DAYS * 86400,
+    secure: process.env.NODE_ENV === 'production' && process.env.INSECURE_COOKIES !== '1',
+  });
+}
+
+export async function endSession() {
+  const c = await cookies();
+  const t = c.get(COOKIE)?.value;
+  if (t) db().prepare('DELETE FROM sessions WHERE token = ?').run(sha(t));
+  c.delete(COOKIE);
+}
+
+export async function currentUser(): Promise<User | null> {
+  const t = (await cookies()).get(COOKIE)?.value;
+  if (!t) return null;
+  const u = db()
+    .prepare('SELECT u.id, u.email, u.name, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?')
+    .get(sha(t), now()) as User | undefined;
+  if (!u) return null;
+  if (u.role !== 'admin' && isAdminEmail(u.email)) {
+    db().prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(u.id);
+    u.role = 'admin';
+  }
+  return u;
+}
+
+export const businessOf = (userId: number) =>
+  (db().prepare('SELECT * FROM businesses WHERE owner_id = ? ORDER BY id LIMIT 1').get(userId) as Business | undefined) ?? null;
+
+export async function requireUser() {
+  const u = await currentUser();
+  if (!u) redirect('/entrar');
+  return u;
+}
+
+export async function requireBusiness() {
+  const u = await requireUser();
+  // Un super admin puede entrar "como" un negocio para ayudarlo (cookie iy_as).
+  if (u.role === 'admin') {
+    const as = Number((await cookies()).get('iy_as')?.value);
+    if (as) {
+      const b = db().prepare('SELECT * FROM businesses WHERE id = ?').get(as) as Business | undefined;
+      if (b) return { user: u, biz: b, impersonating: true };
+    }
+  }
+  const b = businessOf(u.id);
+  if (!b) redirect('/sumate');
+  return { user: u, biz: b, impersonating: false };
+}
+
+export async function requireAdmin() {
+  const u = await requireUser();
+  if (u.role !== 'admin') redirect('/panel');
+  return u;
+}
+
+// Freno simple a los intentos de contraseña: 8 por mail cada 15 minutos.
+const tries = new Map<string, { n: number; t: number }>();
+export function tooManyTries(key: string) {
+  const r = tries.get(key);
+  const t = Date.now();
+  if (!r || t - r.t > 15 * 60e3) {
+    tries.set(key, { n: 1, t });
+    return false;
+  }
+  r.n++;
+  return r.n > 8;
+}
+export const clearTries = (key: string) => tries.delete(key);
+
+export const googleEnabled = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);

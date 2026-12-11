@@ -1,0 +1,37 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ListingForm } from '@/components/app/ListingForm';
+import { requireBusiness } from '@/lib/server/auth';
+import { db } from '@/lib/server/db';
+import { parseJSON, qualityTips, type ListingRow } from '@/lib/server/listings';
+import { STATUS_LABEL } from '@/lib/plans';
+import type { MediaLink } from '@/lib/types';
+
+export default async function Editar({ params }: { params: Promise<{ id: string }> }) {
+  const { biz } = await requireBusiness();
+  const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(Number((await params).id), biz.id) as ListingRow | undefined;
+  if (!l) notFound();
+  const tips = qualityTips(l);
+  return (
+    <>
+      <div className="ap-head">
+        <div>
+          <Link href="/panel" className="small">← Propiedades</Link>
+          <h1>{l.title || 'Editar propiedad'}</h1>
+          <p>Estado: <b>{STATUS_LABEL[l.status]}</b>{l.reject_reason ? ` · Motivo: ${l.reject_reason}` : ''}{tips.length ? ` · Para mejorarla: ${tips.join(', ').toLowerCase()}.` : ''}</p>
+        </div>
+        <Link href={`/panel/estadisticas?p=${l.id}`} className="btn btn-line">Ver sus estadísticas</Link>
+      </div>
+      <ListingForm
+        bizInstagram={biz.instagram}
+        bizName={biz.name}
+        init={{
+          id: l.id, op: l.op, tipo: l.tipo, title: l.title ?? '', zona: l.zona, barrio: l.barrio ?? '', calle: l.calle ?? '', price: l.price, currency: l.currency,
+          exp: l.exp, m2: l.m2, m2t: l.m2t, amb: l.amb, dorms: l.dorms, baths: l.baths, cochera: l.cochera, antig: l.antig, piso: l.piso,
+          calef: l.calef ?? '', orient: l.orient ?? '', description: l.description ?? '', feats: parseJSON<Record<string, boolean>>(l.feats, {}),
+          photos: parseJSON<string[]>(l.photos, []), media: parseJSON<MediaLink[]>(l.media, []), instagram: l.instagram ?? '', status: l.status, source: l.source,
+        }}
+      />
+    </>
+  );
+}

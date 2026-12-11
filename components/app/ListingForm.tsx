@@ -1,0 +1,247 @@
+'use client';
+import { useActionState, useMemo, useRef, useState } from 'react';
+import { saveListing } from '@/lib/server/actions/panel';
+import { ZONES } from '@/lib/data';
+import { parseMedia } from '@/lib/media';
+import type { MediaLink } from '@/lib/types';
+
+export type ListingInit = {
+  id?: number; op: string; tipo: string; title: string; zona: string; barrio: string; calle: string; price: number; currency: string;
+  exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; piso: number;
+  calef: string; orient: string; description: string; feats: Record<string, boolean>; photos: string[]; media: MediaLink[]; instagram: string;
+  status?: string; source?: string;
+};
+
+const FEATS: [string, string][] = [
+  ['patio', 'Patio'], ['pileta', 'Pileta'], ['parrilla', 'Parrilla'], ['aire', 'Aire acondicionado'],
+  ['pets', 'Acepta mascotas'], ['priv', 'Barrio privado'], ['credito', 'Apto crédito'], ['amob', 'Amoblado'],
+];
+
+async function shrink(file: File): Promise<Blob> {
+  // Achicamos en el navegador antes de subir: menos datos móviles y subida más rápida.
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900_000) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise((r) => c.toBlob((b) => r(b ?? file), 'image/jpeg', 0.88));
+  } catch {
+    return file;
+  }
+}
+
+export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit; bizInstagram: string | null; bizName: string }) {
+  const [state, action, pending] = useActionState(saveListing, undefined);
+  const [op, setOp] = useState(init.op);
+  const [zona, setZona] = useState(init.zona);
+  const [photos, setPhotos] = useState<string[]>(init.photos);
+  const [uploading, setUploading] = useState(0);
+  const [upErr, setUpErr] = useState('');
+  const [media, setMedia] = useState<MediaLink[]>(init.media);
+  const [mUrl, setMUrl] = useState('');
+  const [desc, setDesc] = useState(init.description);
+  const [title, setTitle] = useState(init.title);
+  const [drag, setDrag] = useState(false);
+  const [price, setPrice] = useState(init.price ? String(init.price) : '');
+  const [cur, setCur] = useState(init.currency || (init.op === 'venta' ? 'USD' : 'ARS'));
+  const fileRef = useRef<HTMLInputElement>(null);
+  const z = ZONES.find((x) => x.id === zona);
+
+  const score = useMemo(() => {
+    let q = Math.min(photos.length, 12) * 4;
+    if (desc.length > 120) q += 15; else if (desc.length > 30) q += 7;
+    q += 8 + 7 + 5 + (price ? 7 : 0);
+    if (media.length) q += 10;
+    return Math.min(100, q);
+  }, [photos.length, desc.length, media.length, price]);
+
+  async function upload(files: FileList | File[]) {
+    setUpErr('');
+    const list = Array.from(files).filter((f) => f.type.startsWith('image/')).slice(0, 30 - photos.length);
+    setUploading((n) => n + list.length);
+    for (const f of list) {
+      const fd = new FormData();
+      fd.append('file', await shrink(f), f.name);
+      const r = await fetch('/api/panel/photo', { method: 'POST', body: fd }).catch(() => null);
+      if (r?.ok) {
+        const { url } = await r.json();
+        setPhotos((p) => [...p, url]);
+      } else setUpErr(r ? await r.text() : 'No se pudo subir una foto. Revisá la conexión.');
+      setUploading((n) => n - 1);
+    }
+  }
+  const move = (i: number, d: number) =>
+    setPhotos((p) => {
+      const n = [...p];
+      const j = i + d;
+      if (j < 0 || j >= n.length) return p;
+      [n[i], n[j]] = [n[j], n[i]];
+      return n;
+    });
+  const addMedia = () => {
+    const u = mUrl.trim();
+    if (!/^https:\/\/\S+$/.test(u)) return setUpErr('Pegá un link completo que empiece con https://');
+    setMedia((m) => [...m, { url: u }]);
+    setMUrl('');
+    setUpErr('');
+  };
+  const caption = `${title || 'Nueva propiedad'} en ${init.barrio || z?.name || ''} · ${cur === 'USD' ? 'USD' : '$'} ${Number(price || 0).toLocaleString('es-AR')}${op === 'alquiler' ? '/mes' : ''}. Mirá la ficha completa en inmoya (link en bio) #mendoza #${(z?.name || 'mendoza').toLowerCase().replace(/\s/g, '')} #${op === 'venta' ? 'enventa' : 'enalquiler'}`;
+
+  return (
+    <form action={action} className="ap-main">
+      {init.id && <input type="hidden" name="id" value={init.id} />}
+      <input type="hidden" name="photos" value={JSON.stringify(photos)} />
+      <input type="hidden" name="media" value={JSON.stringify(media)} />
+      {init.source && <input type="hidden" name="source" value={init.source} />}
+
+      <div className="two">
+        <div className="ap-main">
+          <section className="card">
+            <h2>Lo básico</h2>
+            <div className="chips" role="radiogroup" aria-label="Operación">
+              {[['venta', 'Venta'], ['alquiler', 'Alquiler']].map(([v, l]) => (
+                <label key={v}><input type="radio" name="op" value={v} checked={op === v} onChange={() => { setOp(v); setCur(v === 'venta' ? 'USD' : 'ARS'); }} /><span>{l}</span></label>
+              ))}
+            </div>
+            <div className="f2">
+              <label className="fld"><span>Tipo</span>
+                <select className="inp" name="tipo" defaultValue={init.tipo}><option value="Casa">Casa</option><option value="Depto">Departamento</option><option value="PH">PH / dúplex</option></select>
+              </label>
+              <label className="fld" style={{ gridColumn: 'span 2' }}><span>Título <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></span>
+                <input className="inp" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} placeholder="Ej.: Casa con pileta y vista a la cordillera" />
+              </label>
+            </div>
+            <div className="f2">
+              <label className="fld"><span>Zona</span>
+                <select className="inp" name="zona" value={zona} onChange={(e) => setZona(e.target.value)} required>
+                  <option value="" disabled>Elegí…</option>
+                  {ZONES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </label>
+              <label className="fld"><span>Barrio</span>
+                <input className="inp" name="barrio" defaultValue={init.barrio} list="barrios" maxLength={60} />
+                <datalist id="barrios">{z?.barrios.map((b) => <option key={b} value={b} />)}</datalist>
+              </label>
+              <label className="fld"><span>Calle y altura</span>
+                <input className="inp" name="calle" defaultValue={init.calle} maxLength={90} placeholder="Se muestra sin el número exacto si querés" />
+              </label>
+            </div>
+            <div className="f2">
+              <label className="fld"><span>Precio</span>
+                <input className="inp" name="price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder={op === 'venta' ? '185000' : '650000'} />
+              </label>
+              <label className="fld"><span>Moneda</span>
+                <select className="inp" name="currency" value={cur} onChange={(e) => setCur(e.target.value)}><option value="USD">Dólares</option><option value="ARS">Pesos</option></select>
+                {((op === 'venta' && cur === 'ARS') || (op === 'alquiler' && cur === 'USD')) && <small>Lo mostramos en {op === 'venta' ? 'dólares' : 'pesos'} al cambio de referencia, con la otra moneda al lado.</small>}
+              </label>
+              <label className="fld"><span>Expensas ($/mes)</span><input className="inp" name="exp" inputMode="numeric" defaultValue={init.exp || ''} /></label>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="row sb"><h2>Fotos</h2><span className="small muted">{photos.length}/30 · la primera es la portada</span></div>
+            <div
+              className={'slot' + (drag ? ' drag' : '')}
+              role="button"
+              tabIndex={0}
+              onClick={() => fileRef.current?.click()}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileRef.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}
+            >
+              <div><b>Arrastrá tus fotos acá o tocá para elegirlas</b><br /><span className="small">Las optimizamos solas: quedan livianas y nítidas en cualquier pantalla.</span></div>
+            </div>
+            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
+            {(photos.length > 0 || uploading > 0) && (
+              <div className="photos">
+                {photos.map((p, i) => (
+                  <div className="ph" key={p}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p + '-800.webp'} alt={`Foto ${i + 1}`} />
+                    {i === 0 && <span className="cover-tag">Portada</span>}
+                    <button type="button" className="x" aria-label={`Quitar foto ${i + 1}`} onClick={() => setPhotos((x) => x.filter((y) => y !== p))}>×</button>
+                    <div className="mv">
+                      <button type="button" aria-label="Mover antes" onClick={() => move(i, -1)}>‹</button>
+                      <button type="button" aria-label="Mover después" onClick={() => move(i, 1)}>›</button>
+                    </div>
+                  </div>
+                ))}
+                {Array.from({ length: uploading }, (_, i) => <div className="ph loading" key={'u' + i}>Subiendo…</div>)}
+              </div>
+            )}
+          </section>
+
+          <section className="card">
+            <h2>Medidas y ambientes</h2>
+            <div className="f2">
+              {([['m2', 'm² cubiertos', init.m2], ['m2t', 'm² totales', init.m2t], ['amb', 'Ambientes', init.amb], ['dorms', 'Dormitorios', init.dorms], ['baths', 'Baños', init.baths], ['cochera', 'Cocheras', init.cochera], ['antig', 'Antigüedad (años)', init.antig], ['piso', 'Piso (deptos)', init.piso]] as const).map(([n, l, v]) => (
+                <label className="fld" key={n}><span>{l}</span><input className="inp" name={n} inputMode="numeric" defaultValue={v || ''} /></label>
+              ))}
+              <label className="fld"><span>Calefacción</span>
+                <select className="inp" name="calef" defaultValue={init.calef || 'Gas natural'}>{['Gas natural', 'Losa radiante', 'Eléctrica', 'Leña', 'Sin calefacción'].map((x) => <option key={x}>{x}</option>)}</select>
+              </label>
+              <label className="fld"><span>Orientación</span>
+                <select className="inp" name="orient" defaultValue={init.orient || 'Norte'}>{['Norte', 'Sur', 'Este', 'Oeste', 'Noreste', 'Noroeste', 'Sureste', 'Suroeste'].map((x) => <option key={x}>{x}</option>)}</select>
+              </label>
+            </div>
+            <div className="chips">
+              {FEATS.map(([k, l]) => (
+                <label key={k}><input type="checkbox" name={'f_' + k} defaultChecked={!!init.feats[k]} /><span>{l}</span></label>
+              ))}
+            </div>
+            <label className="fld"><span>Descripción</span>
+              <textarea className="inp" name="description" rows={5} value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={5000} placeholder="Contá lo que no se ve en las fotos: el barrio, la luz, qué tiene cerca…" />
+              <small>{desc.length} caracteres{desc.length < 120 ? ' · con más de 120 el aviso aparece antes' : ''}</small>
+            </label>
+          </section>
+        </div>
+
+        <div className="ap-main" style={{ position: 'sticky', top: 80 }}>
+          <section className="card">
+            <div className="score"><b className="small">Calidad del aviso</b><div className="bar"><i style={{ width: score + '%', background: score > 75 ? 'var(--green)' : score > 50 ? 'var(--gold)' : 'var(--sun)' }} /></div><b className="small">{score}</b></div>
+            <p className="small muted" style={{ margin: 0 }}>
+              {photos.length < 8 ? `Sumá ${8 - photos.length} fotos más. ` : ''}{!media.length ? 'Un video o reel suma 10 puntos. ' : ''}Los avisos completos aparecen antes en Buscá tu casa.
+            </p>
+          </section>
+
+          <section className="card">
+            <h2>Videos, tours y redes</h2>
+            <p className="small muted" style={{ margin: 0 }}>Pegá links de YouTube, reels o posteos de Instagram, TikTok, Vimeo o un tour 360. Se reproducen desde su plataforma: no ocupan espacio en inmoya.</p>
+            {media.map((m, i) => (
+              <div className="mrow" key={m.url + i}>
+                <span className="pill">{parseMedia(m.url).label}</span><span className="u">{m.url.replace(/^https?:\/\/(www\.)?/, '')}</span>
+                <button type="button" className="btn sm btn-line" onClick={() => setMedia((x) => x.filter((_, j) => j !== i))}>Quitar</button>
+              </div>
+            ))}
+            <div className="row" style={{ flexWrap: 'nowrap' }}>
+              <input className="inp" value={mUrl} onChange={(e) => setMUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addMedia())} placeholder="https://www.instagram.com/reel/…" aria-label="Link de video o posteo" />
+              <button type="button" className="btn btn-line" onClick={addMedia}>Agregar</button>
+            </div>
+            <label className="fld"><span>Posteo de Instagram de esta propiedad <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></span>
+              <input className="inp" name="instagram" defaultValue={init.instagram} placeholder="https://www.instagram.com/p/…" />
+            </label>
+            <details>
+              <summary className="small" style={{ cursor: 'pointer', fontWeight: 600 }}>Texto sugerido para publicarla en Instagram{bizInstagram ? ` (@${bizInstagram})` : ''}</summary>
+              <p className="small" style={{ background: 'var(--bg)', borderRadius: 12, padding: 10 }}>{caption}</p>
+              <button type="button" className="btn sm btn-line" onClick={() => navigator.clipboard?.writeText(caption)}>Copiar texto</button>
+            </details>
+          </section>
+
+          {upErr && <div className="err" role="alert">{upErr}</div>}
+          {state?.error && <div className="err" role="alert">{state.error}</div>}
+          <section className="card">
+            <div className="row">
+              <button className="btn btn-primary" name="intent" value="publish" disabled={pending || uploading > 0}>{init.status === 'activa' ? 'Guardar cambios' : 'Publicar'}</button>
+              {(!init.status || ['borrador', 'rechazada'].includes(init.status)) && <button className="btn btn-line" name="intent" value="draft" disabled={pending || uploading > 0}>Guardar borrador</button>}
+            </div>
+            <span className="small muted">{uploading ? 'Esperá que terminen de subir las fotos.' : `Publica ${bizName}.`}</span>
+          </section>
+        </div>
+      </div>
+    </form>
+  );
+}

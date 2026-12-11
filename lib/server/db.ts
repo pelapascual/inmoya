@@ -1,0 +1,130 @@
+import 'server-only';
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { COUNTRIES } from '@/lib/geo';
+
+// Base de datos en un solo archivo (SQLite, incluido en Node 22+). No necesita ningún servicio aparte:
+// funciona igual en un hosting con cPanel, en un VPS o en Docker. El archivo vive en DATA_DIR
+// (por defecto ./data, fuera de la carpeta pública) junto con las fotos subidas.
+export const DATA_DIR = path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), 'data'));
+export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+
+const g = globalThis as unknown as { __iydb?: DatabaseSync };
+
+const MIGRATIONS: string[] = [
+  `CREATE TABLE users (
+     id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT, pass TEXT, google_sub TEXT UNIQUE,
+     role TEXT NOT NULL DEFAULT 'user', created_at INTEGER NOT NULL);
+   CREATE TABLE sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
+   CREATE TABLE businesses (
+     id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id), name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL,
+     kind TEXT NOT NULL, country TEXT NOT NULL DEFAULT 'ar', province TEXT NOT NULL DEFAULT 'mendoza', region TEXT NOT NULL DEFAULT 'gran-mendoza',
+     zones TEXT NOT NULL DEFAULT '[]', whatsapp TEXT, email TEXT, instagram TEXT, website TEXT, about TEXT, logo TEXT,
+     cuit TEXT, matricula TEXT, plan TEXT NOT NULL DEFAULT 'inicial', verified INTEGER NOT NULL DEFAULT 0,
+     status TEXT NOT NULL DEFAULT 'activo', settings TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL);
+   CREATE TABLE listings (
+     id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     status TEXT NOT NULL DEFAULT 'borrador', reject_reason TEXT,
+     op TEXT NOT NULL, tipo TEXT NOT NULL, title TEXT, region TEXT NOT NULL DEFAULT 'gran-mendoza', zona TEXT NOT NULL, barrio TEXT, calle TEXT,
+     price REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'USD', exp REAL NOT NULL DEFAULT 0,
+     m2 REAL NOT NULL DEFAULT 0, m2t REAL NOT NULL DEFAULT 0, amb INTEGER NOT NULL DEFAULT 1, dorms INTEGER NOT NULL DEFAULT 0,
+     baths INTEGER NOT NULL DEFAULT 1, cochera INTEGER NOT NULL DEFAULT 0, antig INTEGER NOT NULL DEFAULT 0,
+     feats TEXT NOT NULL DEFAULT '{}', calef TEXT, orient TEXT, piso INTEGER NOT NULL DEFAULT 0,
+     description TEXT, photos TEXT NOT NULL DEFAULT '[]', media TEXT NOT NULL DEFAULT '[]', instagram TEXT,
+     source TEXT NOT NULL DEFAULT 'manual', external_id TEXT, featured_until INTEGER,
+     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, published_at INTEGER, prev_price REAL);
+   CREATE INDEX listings_biz ON listings(business_id);
+   CREATE INDEX listings_status ON listings(status);
+   CREATE UNIQUE INDEX listings_ext ON listings(business_id, external_id) WHERE external_id IS NOT NULL;
+   CREATE TABLE events (
+     id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, sid TEXT, type TEXT NOT NULL, name TEXT, path TEXT,
+     prop_id INTEGER, business_id INTEGER, country TEXT, region TEXT, city TEXT, device TEXT, source TEXT,
+     ms INTEGER, scroll INTEGER);
+   CREATE INDEX events_ts ON events(ts);
+   CREATE INDEX events_prop ON events(prop_id, ts);
+   CREATE INDEX events_biz ON events(business_id, ts);
+   CREATE TABLE imports (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     ts INTEGER NOT NULL, source TEXT NOT NULL, result TEXT NOT NULL);
+   CREATE TABLE regions (
+     id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES regions(id), level TEXT NOT NULL, slug TEXT NOT NULL, name TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'pronto', currency TEXT, manager TEXT, sort INTEGER NOT NULL DEFAULT 0);
+   CREATE UNIQUE INDEX regions_slug ON regions(level, slug, parent_id);
+   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  `CREATE TABLE leads (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     listing_id INTEGER, name TEXT NOT NULL, contact TEXT NOT NULL, message TEXT, status TEXT NOT NULL DEFAULT 'nueva', ts INTEGER NOT NULL);
+   CREATE INDEX leads_biz ON leads(business_id, ts);`,
+  `ALTER TABLE listings ADD COLUMN ext_photos TEXT;`,
+];
+
+function seedRegions(db: DatabaseSync) {
+  const has = db.prepare('SELECT COUNT(*) n FROM regions').get() as { n: number };
+  if (has.n) return;
+  const ins = db.prepare('INSERT INTO regions (parent_id, level, slug, name, status, currency, sort) VALUES (?,?,?,?,?,?,?)');
+  COUNTRIES.forEach((c, ci) => {
+    const anyLive = c.provinces.some((p) => p.regions.some((r) => r.live));
+    const cid = Number(ins.run(null, 'country', c.code, c.name, anyLive ? 'activa' : 'pronto', c.currency + (c.usdCommon ? ' / USD' : ''), ci).lastInsertRowid);
+    c.provinces.forEach((p, pi) => {
+      const live = p.regions.some((r) => r.live);
+      const pid = Number(ins.run(cid, 'province', p.slug, p.name, live ? 'activa' : 'pronto', null, pi).lastInsertRowid);
+      p.regions.forEach((r, ri) => ins.run(pid, 'region', r.slug, r.name, r.live ? 'activa' : 'pronto', null, ri));
+    });
+  });
+}
+
+function open() {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  const db = new DatabaseSync(path.join(/*turbopackIgnore: true*/ DATA_DIR, 'inmoya.db'));
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  const v = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  for (let i = v; i < MIGRATIONS.length; i++) {
+    db.exec('BEGIN');
+    try {
+      db.exec(MIGRATIONS[i]);
+      db.exec(`PRAGMA user_version = ${i + 1}`);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+  seedRegions(db);
+  return db;
+}
+
+export function db() {
+  if (!g.__iydb) g.__iydb = open();
+  return g.__iydb;
+}
+
+export const now = () => Date.now();
+
+export function tx<T>(fn: () => T): T {
+  const d = db();
+  d.exec('BEGIN');
+  try {
+    const r = fn();
+    d.exec('COMMIT');
+    return r;
+  } catch (e) {
+    d.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export function getSetting<T>(key: string, fallback: T): T {
+  const r = db().prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+  if (!r) return fallback;
+  try {
+    return JSON.parse(r.value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function setSetting(key: string, value: unknown) {
+  db().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, JSON.stringify(value));
+}
+
+export const slugify = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 60) || 'negocio';

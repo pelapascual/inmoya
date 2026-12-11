@@ -1,0 +1,160 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { db, getSetting, now, tx } from '../db';
+import { requireBusiness } from '../auth';
+import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
+import { deletePhotos } from '../photos';
+import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
+import { DOLAR, ZONES } from '@/lib/data';
+import type { MediaLink } from '@/lib/types';
+import type { FormState } from './auth';
+
+const num = (v: FormDataEntryValue | null, max = 1e12) => {
+  const n = Number(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
+  return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0;
+};
+const txt = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max) || null;
+
+export async function plansNow(): Promise<Plan[]> {
+  return getSetting<Plan[]>('plans', DEFAULT_PLANS);
+}
+
+function limits(biz: { plan: string; verified: number }) {
+  const plan = getSetting<Plan[]>('plans', DEFAULT_PLANS).find((p) => p.id === biz.plan) ?? DEFAULT_PLANS[0];
+  const unverifiedCap = getSetting<number>('unverified_cap', 5);
+  const cap = plan.limit == null ? Infinity : plan.limit;
+  return { plan, cap: biz.verified ? cap : Math.min(cap, unverifiedCap) };
+}
+
+const liveCount = (bizId: number, except = 0) =>
+  (db().prepare("SELECT COUNT(*) n FROM listings WHERE business_id = ? AND status IN ('activa','revision','reservada') AND id != ?").get(bizId, except) as { n: number }).n;
+
+function cleanMedia(raw: string): MediaLink[] {
+  return parseJSON<MediaLink[]>(raw, [])
+    .filter((m) => m && typeof m.url === 'string' && /^https:\/\/[^\s]+$/.test(m.url))
+    .slice(0, 12)
+    .map((m) => ({ url: m.url.slice(0, 400), title: typeof m.title === 'string' ? m.title.slice(0, 80) : undefined }));
+}
+
+export async function saveListing(_: FormState, fd: FormData): Promise<FormState> {
+  const { biz } = await requireBusiness();
+  const id = Number(fd.get('id')) || 0;
+  const intent = String(fd.get('intent') || 'draft');
+  const prev = id ? (db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as ListingRow | undefined) : undefined;
+  if (id && !prev) return { error: 'No encontramos esa propiedad.' };
+
+  const op = fd.get('op') === 'alquiler' ? 'alquiler' : 'venta';
+  const tipo = ['Casa', 'Depto', 'PH'].includes(String(fd.get('tipo'))) ? String(fd.get('tipo')) : 'Casa';
+  const zona = ZONES.some((z) => z.id === fd.get('zona')) ? String(fd.get('zona')) : '';
+  if (!zona) return { error: 'Elegí la zona.' };
+  let price = num(fd.get('price'));
+  const cur = fd.get('currency') === 'ARS' ? 'ARS' : 'USD';
+  // El sitio muestra venta en dólares y alquiler en pesos: si lo cargaron en la otra moneda, lo pasamos al dólar de referencia.
+  const native = op === 'venta' ? 'USD' : 'ARS';
+  if (cur !== native) price = native === 'USD' ? Math.round(price / DOLAR) : Math.round(price * DOLAR);
+  const photos = parseJSON<string[]>(String(fd.get('photos') || '[]'), []).filter((u) => /^\/media\/\d+\/[\w-]+$/.test(u)).slice(0, 30);
+  const media = cleanMedia(String(fd.get('media') || '[]'));
+  const ig = txt(fd.get('instagram'), 300);
+  const feats = Object.fromEntries(FEATS.map(([k]) => [k, fd.get('f_' + k) === 'on']));
+  const v = {
+    op, tipo, zona, title: txt(fd.get('title'), 90), barrio: txt(fd.get('barrio'), 60), calle: txt(fd.get('calle'), 90), price, currency: native,
+    exp: num(fd.get('exp')), m2: num(fd.get('m2'), 1e6), m2t: num(fd.get('m2t'), 1e7), amb: num(fd.get('amb'), 50), dorms: num(fd.get('dorms'), 50),
+    baths: num(fd.get('baths'), 50), cochera: num(fd.get('cochera'), 50), antig: num(fd.get('antig'), 300), piso: num(fd.get('piso'), 200),
+    calef: txt(fd.get('calef'), 40), orient: txt(fd.get('orient'), 20), description: txt(fd.get('description'), 5000),
+    feats: JSON.stringify(feats), photos: JSON.stringify(photos), media: JSON.stringify(media),
+    instagram: ig && /^https:\/\/(www\.)?instagram\.com\//.test(ig) ? ig : null,
+  };
+  if (intent === 'publish') {
+    if (!price) return { error: 'Poné el precio para publicar.' };
+    if (!photos.length) return { error: 'Subí al menos una foto para publicar.' };
+    const { cap, plan } = limits(biz);
+    const wasLive = prev && ['activa', 'revision', 'reservada'].includes(prev.status);
+    if (!wasLive && liveCount(biz.id, id) >= cap)
+      return { error: biz.verified || plan.limit != null && plan.limit <= cap ? `Llegaste al máximo de tu plan ${plan.name} (${cap}). Pausá alguna o pasate a Pro.` : `Sin verificar podés tener hasta ${cap} publicadas. Verificá tu negocio en "Mi negocio" para publicar más.` };
+  }
+  let status = prev?.status ?? 'borrador';
+  if (intent === 'publish') status = prev?.status === 'activa' || prev?.status === 'reservada' ? prev.status : biz.verified ? 'activa' : 'revision';
+  if (intent === 'draft' && (!prev || prev.status === 'borrador' || prev.status === 'rechazada')) status = 'borrador';
+  const t = now();
+  const newId = tx(() => {
+    if (prev) {
+      const removed = parseJSON<string[]>(prev.photos, []).filter((u) => !photos.includes(u));
+      if (removed.length) void deletePhotos(removed);
+      db().prepare(
+        `UPDATE listings SET op=?, tipo=?, zona=?, title=?, barrio=?, calle=?, price=?, currency=?, exp=?, m2=?, m2t=?, amb=?, dorms=?, baths=?, cochera=?,
+         antig=?, piso=?, calef=?, orient=?, description=?, feats=?, photos=?, media=?, instagram=?, status=?, updated_at=?,
+         prev_price = CASE WHEN ? < price AND status = 'activa' THEN price ELSE prev_price END,
+         published_at = CASE WHEN ? = 'activa' AND published_at IS NULL THEN ? ELSE published_at END, reject_reason = NULL WHERE id = ?`,
+      ).run(v.op, v.tipo, v.zona, v.title, v.barrio, v.calle, v.price, v.currency, v.exp, v.m2, v.m2t, v.amb, v.dorms, v.baths, v.cochera, v.antig, v.piso,
+        v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, status, t, v.price, status, t, prev.id);
+      return prev.id;
+    }
+    return Number(db().prepare(
+      `INSERT INTO listings (business_id, status, op, tipo, zona, title, barrio, calle, price, currency, exp, m2, m2t, amb, dorms, baths, cochera, antig, piso,
+       calef, orient, description, feats, photos, media, instagram, source, created_at, updated_at, published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ).run(biz.id, status, v.op, v.tipo, v.zona, v.title, v.barrio, v.calle, v.price, v.currency, v.exp, v.m2, v.m2t, v.amb, v.dorms, v.baths, v.cochera, v.antig, v.piso,
+      v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, String(fd.get('source') || 'manual').slice(0, 30), t, t, status === 'activa' ? t : null).lastInsertRowid);
+  });
+  revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);
+  redirect(`/panel?ok=${intent === 'publish' ? (status === 'activa' ? 'publicada' : 'revision') : 'guardada'}`);
+}
+
+export async function setStatus(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const id = Number(fd.get('id'));
+  const to = String(fd.get('to'));
+  const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as ListingRow | undefined;
+  if (!l) return;
+  if (to === 'borrar') {
+    db().prepare('DELETE FROM listings WHERE id = ?').run(id);
+    await deletePhotos(parseJSON<string[]>(l.photos, []));
+  } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
+    if (to === 'activa' && l.status === 'pausada' && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
+    db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
+  }
+  revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+  revalidatePath('/panel');
+}
+
+export async function featureListing(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const id = Number(fd.get('id'));
+  const { plan } = limits(biz);
+  const month = new Date().toISOString().slice(0, 7);
+  const s = parseJSON<{ featMonth?: string; featUsed?: number }>(biz.settings, {});
+  const used = s.featMonth === month ? s.featUsed ?? 0 : 0;
+  if (used >= plan.featured) redirect('/panel?ok=sin-destacados');
+  const r = db().prepare("UPDATE listings SET featured_until = ? WHERE id = ? AND business_id = ? AND status = 'activa'").run(now() + 7 * 864e5, id, biz.id);
+  if (r.changes) db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify({ ...s, featMonth: month, featUsed: used + 1 }), biz.id);
+  redirect('/panel?ok=destacada');
+}
+
+export async function saveBusiness(_: FormState, fd: FormData): Promise<FormState> {
+  const { biz } = await requireBusiness();
+  const name = txt(fd.get('name'), 80);
+  if (!name || name.length < 2) return { error: 'Poné el nombre del negocio.' };
+  const ig = (txt(fd.get('instagram'), 60) || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
+  const web = txt(fd.get('website'), 200);
+  const zones = fd.getAll('zones').map(String).filter((z) => ZONES.some((x) => x.id === z));
+  const cuit = (txt(fd.get('cuit'), 20) || '').replace(/\D/g, '') || null;
+  db().prepare('UPDATE businesses SET name=?, whatsapp=?, email=?, instagram=?, website=?, about=?, zones=?, cuit=?, matricula=? WHERE id=?').run(
+    name, (txt(fd.get('whatsapp'), 20) || '').replace(/[^\d+]/g, '') || null, txt(fd.get('email'), 120), ig || null,
+    web && /^https?:\/\//.test(web) ? web : null, txt(fd.get('about'), 1500), JSON.stringify(zones), cuit, txt(fd.get('matricula'), 40), biz.id,
+  );
+  return { ok: cuit && !biz.verified ? 'Guardado. Con el CUIT cargado, el equipo de inmoya revisa tu verificación.' : 'Guardado.' };
+}
+
+export async function leadStatus(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const to = String(fd.get('to'));
+  if (!['nueva', 'respondida', 'archivada'].includes(to)) return;
+  db().prepare('UPDATE leads SET status = ? WHERE id = ? AND business_id = ?').run(to, Number(fd.get('id')), biz.id);
+  revalidatePath('/panel/consultas');
+}
+
+export async function stopImpersonating() {
+  const { cookies } = await import('next/headers');
+  (await cookies()).delete('iy_as');
+  redirect('/admin/negocios');
+}

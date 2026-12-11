@@ -97,3 +97,46 @@ export function installTracking() {
   );
   window.addEventListener('pagehide', flush);
 }
+
+// ——— Propiedades vistas en resultados (para el embudo "la vieron → abrieron → contactaron") ———
+let seenIO: IntersectionObserver | null = null;
+const seen = new Set<number>();
+export function observeSeen(el: Element | null, id: number) {
+  if (!el || typeof window === 'undefined' || seen.has(id) || !('IntersectionObserver' in window)) return () => {};
+  if (!seenIO)
+    seenIO = new IntersectionObserver(
+      (es) =>
+        es.forEach((e) => {
+          if (!e.isIntersecting) return;
+          const pid = Number((e.target as HTMLElement).dataset.seen);
+          seenIO!.unobserve(e.target);
+          if (pid && !seen.has(pid)) {
+            seen.add(pid);
+            track('seen', undefined, pid);
+          }
+        }),
+      { threshold: 0.5 },
+    );
+  (el as HTMLElement).dataset.seen = String(id);
+  seenIO.observe(el);
+  return () => seenIO?.unobserve(el);
+}
+
+/** Visita a una ficha (página o ventana) y tiempo visible en ella. */
+export function fichaView(id: number, modal: boolean) {
+  track('ficha_view', { name: modal ? 'ventana' : 'pagina' }, id);
+  let since = document.visibilityState === 'visible' ? Date.now() : 0;
+  let ms = 0;
+  const vis = () => {
+    if (document.visibilityState === 'hidden') {
+      if (since) ms += Date.now() - since;
+      since = 0;
+    } else since = Date.now();
+  };
+  document.addEventListener('visibilitychange', vis);
+  return () => {
+    document.removeEventListener('visibilitychange', vis);
+    if (since) ms += Date.now() - since;
+    if (ms > 500) track('ficha_time', { ms }, id);
+  };
+}

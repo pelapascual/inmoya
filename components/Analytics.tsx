@@ -9,7 +9,8 @@ export function Analytics() {
     installTracking();
   }, []);
   useEffect(() => {
-    pageview(path);
+    // Los paneles no se miden: solo el sitio público.
+    if (!/^\/(panel|admin|entrar|sumate)(\/|$)/.test(path)) pageview(path);
     // Aparición suave de secciones al entrar en pantalla.
     const io = new IntersectionObserver(
       (es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))),

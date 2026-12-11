@@ -129,9 +129,9 @@ export function RegionHome({ regionName, countryName }: { regionName: string; co
               <span className="small">$ 219.000/mes · varias sucursales</span>
             </div>
           </div>
-          <a href="https://claude.ai/artifact/K3rDocybfwvs8AU9vrn54D#registro" className="btn btn-primary" data-track="registrar_inmo">
-            Registrar mi inmobiliaria
-          </a>
+          <Link href="/sumate" className="btn btn-primary" data-track="registrar_inmo">
+            Sumar mi negocio en 1 minuto
+          </Link>
         </section>
 
         <RegionsGrid />

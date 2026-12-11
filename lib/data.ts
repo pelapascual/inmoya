@@ -67,7 +67,11 @@ export const PROPS: Prop[] = base.map((p) => {
   };
 });
 
-export const propById = (id: number) => PROPS.find((p) => p.id === id);
+/** Propiedades reales cargadas por negocios. En el navegador las llena lib/live.ts al pedirlas al server. */
+export const LIVE: Prop[] = [];
+export const allProps = (): Prop[] => (LIVE.length ? [...LIVE, ...PROPS] : PROPS);
+
+export const propById = (id: number) => LIVE.find((p) => p.id === id) ?? PROPS.find((p) => p.id === id);
 
 export const native = (p: { op: Op }): Currency => (p.op === 'venta' ? 'USD' : 'ARS');
 

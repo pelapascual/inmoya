@@ -7,7 +7,8 @@ import { Ficha } from '../Ficha';
 import { Seg } from '../Seg';
 import { ZoneShapes } from '../ZoneArt';
 import { IconBuilding, IconFilter, IconHouse } from '../Icons';
-import { DOLAR, PROPS, ZONES, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
+import { DOLAR, ZONES, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
+import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
@@ -55,11 +56,13 @@ export function SearchApp() {
     [f, path, router],
   );
 
-  const list = useMemo(() => search(f), [f]);
+  const live = useLive();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(() => search(f), [f, live]);
   const count = useAnimatedNumber(list.length);
   const isV = f.op === 'venta';
   const cur = f.cur;
-  const base = PROPS.filter((p) => p.op === f.op);
+  const base = allProps().filter((p) => p.op === f.op);
 
   // ——— Ficha (modal) ———
   const openFicha = (id: number) => {

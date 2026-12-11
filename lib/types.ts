@@ -57,6 +57,12 @@ export interface Prop extends RawProp {
   /** Links externos: nunca se guardan en nuestro almacenamiento. */
   media: MediaLink[];
   instagram?: string;
+  /** Solo en propiedades reales cargadas por un negocio. */
+  photos?: string[];
+  title?: string;
+  description?: string;
+  business?: { name: string; slug: string; whatsapp?: string | null; instagram?: string | null; verified?: boolean };
+  featured?: boolean;
 }
 
 export interface Zone {

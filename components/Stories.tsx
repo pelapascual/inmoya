@@ -21,8 +21,26 @@ export function Stories({ p, onClose, priceLabel }: { p: Prop; onClose?: () => v
   const zAvg = avgM2(p.op, p.zona);
   const mx = Math.max(mine, bAvg, zAvg);
 
+  const photos = p.photos ?? [];
   const slides: { key: string; label: string; node: React.ReactNode }[] = [
-    {
+    ...photos.map((src, k) => ({
+      key: 'f' + k,
+      label: `Foto ${k + 1} de ${photos.length}`,
+      node: (
+        <div className="slide-photo" style={{ background: bg }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src + '-1600.webp'}
+            srcSet={`${src}-800.webp 800w, ${src}-1600.webp 1600w`}
+            sizes="(max-width: 900px) 100vw, 900px"
+            alt={`Foto ${k + 1}`}
+            loading={k === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        </div>
+      ),
+    })),
+    ...(photos.length ? [] : [{
       key: 'portada',
       label: 'Portada',
       node: (
@@ -33,7 +51,7 @@ export function Stories({ p, onClose, priceLabel }: { p: Prop; onClose?: () => v
           <span className="slide-note">Ilustración de la zona · acá van las fotos de la inmobiliaria</span>
         </div>
       ),
-    },
+    }]),
     ...p.media.map((m, k) => ({
       key: 'm' + k,
       label: m.title ?? parseMedia(m.url).label,
