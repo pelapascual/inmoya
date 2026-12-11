@@ -1,0 +1,204 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { ZONES, DOLAR, conv, fmtC, native, propById, propSlug, zoneName } from '@/lib/data';
+import { Filters, filtersFromParams, filtersToQuery, freshFilters, parseNatural, search, type Extra } from '@/lib/search';
+import { ZONE_ART } from '@/lib/zone-art';
+import { ZoneArt } from '../ZoneArt';
+import { track } from '@/lib/track';
+
+type Msg = { from: 'bot' | 'me'; text: string; ids?: number[] };
+const STEPS = ['op', 'tipo', 'dorm', 'zona', 'precio', 'extras', 'done'] as const;
+type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: boolean; close?: boolean; btc?: boolean }];
+
+function ask(step: number, f: Filters) {
+  switch (STEPS[step]) {
+    case 'op': return '¿Querés comprar o alquilar?';
+    case 'tipo': return '¿Buscás casa, departamento o PH?';
+    case 'dorm': return '¿Cuántos dormitorios necesitás como mínimo?';
+    case 'zona': return '¿En qué zona te gustaría vivir? Si no sabés, te ayudo con Buscá tu casa.';
+    case 'precio': return '¿Hasta cuánto querés gastar' + (f.op === 'venta' ? '?' : ' por mes?');
+    case 'extras': return '¿Necesitás algo más? Elegí lo que quieras y tocá Listo.';
+    default: return '';
+  }
+}
+
+function options(step: number, f: Filters): Opt[] {
+  switch (STEPS[step]) {
+    case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }]];
+    case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Me da igual', { tipo: 'all' }]];
+    case 'dorm': return [['1', { dorm: 1 }], ['2', { dorm: 2 }], ['3', { dorm: 3 }], ['4 o más', { dorm: 4 }]];
+    case 'zona': return [...ZONES.map((z): Opt => [z.name, { zonas: [z.id] }]), ['Me da igual', { zonas: [] }], ['No sé, ayudame', { btc: true }]];
+    case 'precio': {
+      const usd = f.cur === 'USD';
+      const xs = f.op === 'venta' ? (usd ? [100000, 150000, 200000, 300000] : [145e6, 220e6, 290e6]) : usd ? [450, 650, 900] : [600000, 900000, 1200000, 1800000];
+      return [...xs.map((v): Opt => ['Hasta ' + fmtC(v, f.cur), { pmax: v, pmin: null }]), ['Sin límite', { pmax: null, pmin: null }]];
+    }
+    case 'extras': return [['Cochera', { x: 'cochera' }], ['Patio', { x: 'patio' }], ['Pileta', { x: 'pileta' }], ['Mascotas', { x: 'pets' }], ['Apto crédito', { x: 'credito' }], ['Listo', { done: true }]];
+    default: return [['Empezar de nuevo', { restart: true }], ['Cerrar y ver el listado', { close: true }]];
+  }
+}
+
+const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Ya. Te hago unas preguntas rápidas y te busco entre todas las propiedades del sitio.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n¿Querés comprar o alquilar?' };
+
+export default function YaPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const path = usePathname();
+  const sp = useSearchParams();
+  const [f, setF] = useState<Filters>(() => (path === '/buscar' ? filtersFromParams(sp) : freshFilters()));
+  const [step, setStep] = useState(0);
+  const [msgs, setMsgs] = useState<Msg[]>([HELLO]);
+  const [typing, setTyping] = useState(false);
+  const [draft, setDraft] = useState('');
+  const log = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' });
+  }, [msgs, typing]);
+  useEffect(() => {
+    if (open) setTimeout(() => input.current?.focus({ preventScroll: true }), 300);
+  }, [open]);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+
+  const apply = (next: Filters) => {
+    setF(next);
+    // Si estás en el buscador, el listado se filtra en vivo detrás del chat.
+    if (path === '/buscar') router.replace('/buscar' + filtersToQuery(next), { scroll: false });
+  };
+
+  const botSay = (m: Msg) => {
+    setTyping(true);
+    setTimeout(() => {
+      setTyping(false);
+      setMsgs((xs) => [...xs, m]);
+    }, 450 + Math.min(600, m.text.length * 6));
+  };
+
+  const results = (next: Filters, intro: string): Msg => {
+    const list = search({ ...next, sort: 'asc' });
+    return {
+      from: 'bot',
+      text: (intro ? intro + '\n' : '') + (list.length ? `Encontré ${list.length} ${list.length === 1 ? 'propiedad' : 'propiedades'}. Estas son las más baratas:` : 'No encontré nada con eso. Probá sacar algún filtro o subir el presupuesto.'),
+      ids: list.slice(0, 3).map((p) => p.id),
+    };
+  };
+
+  const pick = (label: string, patch: Opt[1]) => {
+    track('ya_option', { label, step: STEPS[step] });
+    if (patch.restart) {
+      setMsgs([{ from: 'bot', text: '¡Arranquemos de nuevo! ¿Querés comprar o alquilar?' }]);
+      setStep(0);
+      apply(freshFilters());
+      return;
+    }
+    if (patch.close) {
+      onClose();
+      if (path !== '/buscar') router.push('/buscar' + filtersToQuery(f));
+      return;
+    }
+    if (patch.btc) {
+      setMsgs((xs) => [...xs, { from: 'me', text: label }]);
+      botSay({ from: 'bot', text: 'Dale. En Buscá tu casa me contás dónde laburás, qué deporte hacés y por dónde te movés, y te ordeno las zonas por match. Te llevo.' });
+      setTimeout(() => router.push('/busca-tu-casa'), 1400);
+      return;
+    }
+    let next: Filters = { ...f };
+    if (patch.op) next = { ...freshFilters(patch.op), extras: [] };
+    else if (patch.x) next.extras = next.extras.includes(patch.x) ? next.extras : [...next.extras, patch.x];
+    else if (!patch.done) {
+      const { x, done, restart, close, btc, ...rest } = patch;
+      next = { ...next, ...rest, barrio: rest.zonas ? '' : next.barrio };
+    }
+    setMsgs((xs) => [...xs, { from: 'me', text: label }]);
+    apply(next);
+    if (patch.x) {
+      botSay({ from: 'bot', text: `Anotado. Van ${search(next).length} opciones. ¿Algo más?` });
+      return;
+    }
+    const s = Math.min(STEPS.length - 1, step + 1);
+    setStep(s);
+    if (STEPS[s] === 'done') botSay(results(next, ''));
+    else botSay({ from: 'bot', text: `Van ${search(next).length} opciones. ${ask(s, next)}` });
+  };
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    setDraft('');
+    setMsgs((xs) => [...xs, { from: 'me', text }]);
+    const { next, got } = parseNatural(text, f);
+    track('ya_text', { text, understood: got });
+    if (!got.length) {
+      botSay({ from: 'bot', text: 'No te entendí del todo. Probá con algo como "depto 2 dorm en Ciudad hasta 900 mil pesos", o usá los botones.' });
+      return;
+    }
+    apply(next);
+    setStep(STEPS.length - 1);
+    botSay(results(next, 'Entendí: ' + got.join(' · ') + '.'));
+  };
+
+  if (!open) return null;
+  const opts = typing ? [] : options(step, f);
+  return (
+    <section className="ya" aria-label="Asistente Ya" role="dialog">
+      <div className="ya-head">
+        <span className="ya-av">ya</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 700 }}>Ya, tu asistente</div>
+          <div style={{ fontSize: 12, color: 'var(--soft)' }}>{path === '/buscar' ? 'Filtra el listado mientras charlamos' : 'Busca entre todas las propiedades del sitio'}</div>
+        </div>
+        <button onClick={() => pick('Empezar de nuevo', { restart: true })} style={{ minHeight: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #3A4C59', background: 'transparent', color: '#fff', fontSize: 12 }}>
+          Reiniciar
+        </button>
+        <button onClick={onClose} aria-label="Cerrar asistente" style={{ width: 36, height: 36, borderRadius: 8, border: 'none', background: 'transparent', color: '#fff', fontSize: 22 }}>
+          ×
+        </button>
+      </div>
+      <div className="ya-log" ref={log} aria-live="polite">
+        {msgs.map((m, i) => (
+          <div key={i} style={{ display: 'contents' }}>
+            <div className={'bub ' + (m.from === 'bot' ? 'bot' : 'me')}>{m.text}</div>
+            {m.ids?.map((id, j) => {
+              const p = propById(id)!;
+              const cur = f.cur;
+              return (
+                <Link key={id} href={`/propiedad/${propSlug(p)}`} className="ya-item" style={{ animationDelay: `${j * 90}ms` }} onClick={() => track('ya_result', undefined, id)}>
+                  <span style={{ width: 52, height: 44, borderRadius: 10, background: ZONE_ART[p.zona].bg, flexShrink: 0, display: 'grid', placeItems: 'center' }}>
+                    <ZoneArt id={p.zona} />
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                    <strong style={{ fontSize: 14 }}>{fmtC(conv(p.price, native(p), cur, DOLAR), cur)}{p.op === 'alquiler' ? '/mes' : ''}</strong>
+                    <span className="small">{p.tipo} · {p.dorms} dorm. · {p.barrio}, {zoneName(p.zona)}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+        {typing && (
+          <div className="bub bot typing" aria-label="Ya está escribiendo">
+            <i /><i /><i />
+          </div>
+        )}
+      </div>
+      <div className="ya-opts">
+        {opts.map(([label, patch], i) => (
+          <button key={label} style={{ animationDelay: `${i * 35}ms` }} onClick={() => pick(label, patch)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <form className="row" style={{ padding: '10px 12px 12px', gap: 8, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <label htmlFor="ya-in" className="sr-only">Escribile a Ya</label>
+        <input ref={input} id="ya-in" className="input" style={{ flex: 1, minWidth: 0, borderRadius: 12 }} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ej: casa con pileta en Chacras" autoComplete="off" />
+        <button className="btn btn-primary" type="submit">Enviar</button>
+      </form>
+    </section>
+  );
+}

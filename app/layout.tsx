@@ -1,0 +1,34 @@
+import type { Metadata, Viewport } from 'next';
+import { Inter, Space_Grotesk } from 'next/font/google';
+import './globals.css';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
+import { Analytics } from '@/components/Analytics';
+import { YaLauncher } from '@/components/ya/YaLauncher';
+
+// Las fuentes se descargan al compilar y se sirven desde nuestro dominio: sin pedidos a Google y sin saltos de texto.
+const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
+const display = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-display', display: 'swap' });
+
+export const metadata: Metadata = {
+  title: { default: 'inmoya · Todas las propiedades de Gran Mendoza', template: '%s · inmoya' },
+  description: 'Todas las inmobiliarias de Gran Mendoza en un solo lugar. Cada propiedad una sola vez, con el precio del barrio al lado y sin avisos pagos colados.',
+  metadataBase: new URL('https://inmoya.com.ar'),
+  openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website' },
+};
+
+export const viewport: Viewport = { themeColor: '#13212C', width: 'device-width', initialScale: 1 };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="es-AR" className={`${body.variable} ${display.variable}`}>
+      <body>
+        <Header />
+        {children}
+        <Footer />
+        <YaLauncher />
+        <Analytics />
+      </body>
+    </html>
+  );
+}

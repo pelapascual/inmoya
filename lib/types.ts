@@ -1,0 +1,66 @@
+export type Op = 'venta' | 'alquiler';
+export type Tipo = 'Casa' | 'Depto' | 'PH';
+export type ZoneId = 'ciudad' | 'gc' | 'guay' | 'lasheras' | 'maipu' | 'chacras' | 'lujan';
+export type Currency = 'USD' | 'ARS';
+
+/** Video, reel, post o recorrido 360 alojado afuera (YouTube, Instagram, Vimeo, TikTok, Matterport...). */
+export interface MediaLink {
+  url: string;
+  title?: string;
+}
+
+export interface RawProp {
+  id: number;
+  op: Op;
+  tipo: Tipo;
+  zona: ZoneId;
+  barrio: string;
+  calle: string;
+  price: number;
+  exp: number;
+  m2: number;
+  m2t: number;
+  amb: number;
+  dorms: number;
+  baths: number;
+  cochera: number;
+  patio: boolean;
+  pileta: boolean;
+  parrilla: boolean;
+  pets: boolean;
+  credito: boolean;
+  amob: boolean;
+  aire: boolean;
+  calef: string;
+  antig: number;
+  orient: string;
+  piso: number;
+  priv: boolean;
+  inmos: string[];
+  days: number;
+  drop: number;
+}
+
+export interface Prop extends RawProp {
+  /** Posición en el mapa esquemático (viewBox 80 0 460 440). */
+  x: number;
+  y: number;
+  /** Cantidad de inmobiliarias que la publican. */
+  src: number;
+  /** 0..1: cercanía a escuelas, plazas y "precio vs barrio" (más alto = más barato). */
+  sch: number;
+  park: number;
+  pi: number;
+  /** Links externos: nunca se guardan en nuestro almacenamiento. */
+  media: MediaLink[];
+  instagram?: string;
+}
+
+export interface Zone {
+  id: ZoneId;
+  name: string;
+  x: number;
+  y: number;
+  barrios: string[];
+  blurb: string;
+}

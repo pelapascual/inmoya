@@ -1,0 +1,198 @@
+'use client';
+import { useState } from 'react';
+import { ZoneShapes } from './ZoneArt';
+import { Badges, FavButton, priceLines } from './PropertyCard';
+import { ExternalMedia } from './ExternalMedia';
+import { IconWhatsapp } from './Icons';
+import { Seg } from './Seg';
+import { ZONE_ART } from '@/lib/zone-art';
+import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, tipoLargo, zoneName } from '@/lib/data';
+import { track } from '@/lib/track';
+import type { Currency, Prop } from '@/lib/types';
+
+export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => void; initialCur?: Currency }) {
+  const nat = native(p);
+  const [cur, setCur] = useState<Currency>(initialCur ?? nat);
+  const isV = p.op === 'venta';
+  const zn = zoneName(p.zona);
+  const { main, alt } = priceLines(p, cur);
+  const bAvg = avgM2Barrio(p.op, p.barrio);
+  const zAvg = avgM2(p.op, p.zona);
+  const mine = p.price / p.m2;
+  const mx = Math.max(bAvg, zAvg, mine);
+  const c2 = (v: number) => fmtC(conv(v, nat, cur, DOLAR), cur) + '/m²';
+  const ratio = mine / zAvg;
+  const pct = Math.round(Math.abs(1 - ratio) * 100);
+  const loan = conv(p.price, nat, cur) * 0.7;
+  const r = 0.05 / 12;
+  const quota = (loan * r) / (1 - Math.pow(1 + r, -240));
+  const extrasTxt = [p.pileta && 'pileta', p.parrilla && 'parrilla', p.patio && 'patio', p.cochera && (p.cochera > 1 ? p.cochera + ' cocheras' : 'cochera')].filter(Boolean);
+  const desc = [
+    `${tipoLargo(p.tipo)} de ${p.amb} ambientes en ${p.barrio}, ${zn}.`,
+    `${p.m2} m² cubiertos${p.m2t > p.m2 ? ` sobre ${p.m2t} m² totales` : ''}, con ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'} y ${p.baths} ${p.baths > 1 ? 'baños' : 'baño'}.`,
+    extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
+    `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, orientación ${p.orient.toLowerCase()}, calefacción por ${p.calef.toLowerCase()}.`,
+    p.priv ? 'Dentro de barrio privado con seguridad las 24 horas.' : '',
+    !isV ? (p.amob ? 'Se alquila amoblado.' : 'Se alquila sin muebles.') : '',
+  ].filter(Boolean).join(' ');
+  const stats: [string, string][] = [
+    ['Superficie cubierta', p.m2 + ' m²'],
+    ['Superficie total', p.m2t + ' m²'],
+    ['Ambientes', String(p.amb)],
+    ['Dormitorios', String(p.dorms)],
+    ['Baños', String(p.baths)],
+    ['Cocheras', String(p.cochera)],
+    ['Antigüedad', p.antig === 0 ? 'A estrenar' : p.antig + ' años'],
+    ['Orientación', p.orient],
+    ...(p.piso ? ([['Piso', p.piso + 'º']] as [string, string][]) : []),
+  ];
+  const yes = (on: boolean, label: string) => ({ on, label });
+  const feats = [
+    yes(p.patio, 'Patio'), yes(p.pileta, 'Pileta'), yes(p.parrilla, 'Parrilla'), yes(p.aire, 'Aire acondicionado'),
+    yes(true, 'Calefacción: ' + p.calef), yes(p.pets, 'Acepta mascotas'), yes(p.priv, 'Barrio privado con seguridad'),
+    isV ? yes(p.credito, 'Apto crédito hipotecario') : yes(p.amob, 'Amoblado'),
+  ];
+  const wa = (name: string) => `https://wa.me/?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.`)}`;
+
+  return (
+    <article aria-label="Ficha de la propiedad">
+      <div className="ficha-cover" style={{ background: ZONE_ART[p.zona].bg }}>
+        <svg viewBox="-80 -66 160 94" className="art" aria-hidden="true">
+          <ZoneShapes id={p.zona} scale={1.25} />
+        </svg>
+        <div className="tl" style={{ position: 'absolute', top: 16, left: 16, display: 'flex', gap: 6, flexWrap: 'wrap', right: 120 }}>
+          <Badges p={p} />
+        </div>
+        {onClose ? (
+          <button className="close-x" onClick={onClose} aria-label="Cerrar ficha">×</button>
+        ) : (
+          <div style={{ position: 'absolute', top: 14, right: 14 }}><FavButton id={p.id} /></div>
+        )}
+        <span className="badge" style={{ position: 'absolute', bottom: 14, left: 16, background: 'rgba(255,255,255,.92)', fontWeight: 500 }}>
+          Ilustración de la zona · acá van las fotos de la inmobiliaria
+        </span>
+      </div>
+      <div className="ficha-body">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
+          <div>
+            <div className="small">{p.barrio}, {zn} · Gran Mendoza</div>
+            <h1 className="display" style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 3vw, 34px)' }}>
+              {tipoLargo(p.tipo)} de {p.dorms} {p.dorms > 1 ? 'dormitorios' : 'dormitorio'} {isV ? 'en venta' : 'en alquiler'}
+            </h1>
+            <div className="tiny" style={{ marginTop: 4 }}>
+              Código INY-{1000 + p.id} · {p.days === 1 ? 'publicada ayer' : `publicada hace ${p.days} días`} · {120 + ((p.id * 37) % 400)} visitas esta semana
+            </div>
+          </div>
+          <div className="stats">
+            {stats.map(([k, v]) => (
+              <div className="stat" key={k}>
+                <div className="k">{k}</div>
+                <div className="v">{v}</div>
+              </div>
+            ))}
+          </div>
+          <ExternalMedia media={p.media} instagram={p.instagram} zone={p.zona} propId={p.id} />
+          <div>
+            <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Características</h3>
+            <div className="feats">
+              {feats.map((ft) => (
+                <div className="feat" key={ft.label} style={{ color: ft.on ? 'var(--ink)' : '#7A8993' }}>
+                  <i style={{ background: ft.on ? 'var(--green)' : 'var(--soft)' }}>{ft.on ? '✓' : '–'}</i>
+                  {ft.label}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>Descripción</h3>
+            <p style={{ margin: 0, lineHeight: 1.65, color: '#33434F' }}>{desc}</p>
+          </div>
+          <div className="bars">
+            <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Precio del m² comparado</h3>
+            {[
+              { k: 'Esta propiedad', v: mine, c: 'var(--ink)' },
+              { k: 'Promedio ' + p.barrio, v: bAvg, c: 'var(--green)' },
+              { k: 'Promedio ' + zn, v: zAvg, c: '#8FB9A8' },
+            ].map((b) => (
+              <div className="r" key={b.k}>
+                <span style={{ width: 150, flexShrink: 0 }}>{b.k}</span>
+                <div className="track" style={{ height: 14 }}>
+                  <div className="fill" style={{ width: `${Math.round((b.v / mx) * 100)}%`, background: b.c }} />
+                </div>
+                <span style={{ width: 120, textAlign: 'right', fontWeight: 600 }}>{c2(b.v)}</span>
+              </div>
+            ))}
+            <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 600, color: ratio <= 0.97 ? 'var(--green-d)' : ratio >= 1.03 ? 'var(--warn)' : 'var(--muted)' }}>
+              {ratio <= 0.97 ? `Está ${pct} % debajo del promedio de ${zn}.` : ratio >= 1.03 ? `Está ${pct} % arriba del promedio de ${zn}.` : `Está en el promedio de ${zn}.`}
+            </p>
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="box">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <span className="small">{isV ? 'Precio de venta' : 'Alquiler mensual'}</span>
+              <Seg label="Moneda" options={[['ARS', '$'], ['USD', 'USD']]} value={cur} onChange={setCur} />
+            </div>
+            <strong className="display" style={{ fontSize: 34, letterSpacing: '-0.03em' }}>{main}</strong>
+            <span className="alt">{alt}</span>
+            <span className="tiny">{p.exp ? `Expensas: $ ${p.exp.toLocaleString('es-AR')} por mes` : 'Sin expensas'}</span>
+            {p.drop > 0 && <span style={{ fontSize: 13, color: 'var(--warn)', fontWeight: 600 }}>Bajó {fmtC(p.drop, nat)} en los últimos 30 días</span>}
+            <div style={{ background: 'var(--green-bg)', borderRadius: 12, padding: 12, marginTop: 6 }}>
+              <div style={{ fontSize: 12, color: 'var(--green-dd)' }}>{isV ? 'Cuota estimada con 30 % de ahorro a 20 años' : 'Costo mensual total'}</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--green-dd)' }}>
+                {isV ? fmtC(quota, cur) + '/mes' : fmtC(conv(p.price + p.exp, 'ARS', cur), cur) + '/mes'}
+              </div>
+              <div style={{ fontSize: 12, color: '#23463B' }}>{isV ? 'Tasa supuesta del 5 % anual. Solo de referencia.' : 'Alquiler más expensas.'}</div>
+            </div>
+            <a href="#" className="btn btn-primary" style={{ marginTop: 8 }} data-track="agendar_visita" data-prop={p.id}>Agendar visita</a>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn btn-line" style={{ flex: 1 }} data-track="compartir" data-prop={p.id} onClick={() => {
+                const url = location.origin + '/propiedad/' + p.id;
+                if (navigator.share) navigator.share({ title: 'inmoya', url }).catch(() => {});
+                else navigator.clipboard?.writeText(url);
+              }}>Compartir</button>
+              <a href="#" className="btn btn-line" style={{ flex: 1 }} data-track="alerta_precio" data-prop={p.id}>Avisame si baja</a>
+            </div>
+          </div>
+          <div className="box">
+            <strong>{p.inmos.length > 1 ? `La publican ${p.inmos.length} inmobiliarias` : 'La publica'}</strong>
+            {p.inmos.map((n, i) => {
+              const v = p.price * (1 + i * 0.015);
+              return (
+                <div key={n} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: '#F7F9FA', borderRadius: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+                    <strong style={{ fontSize: 14 }}>{n}</strong>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: i === 0 ? 'var(--green-d)' : 'var(--muted)' }}>{fmtC(conv(v, nat, cur), cur)}</span>
+                  </div>
+                  <span className="tiny">
+                    {i === 0 ? (p.inmos.length > 1 ? 'Mejor precio publicado · matrícula verificada' : 'Matrícula verificada · responde en el día') : `Publica la misma propiedad ${Math.round(i * 1.5 * 10) / 10} % más cara`}
+                  </span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <a href={wa(n)} target="_blank" rel="noopener noreferrer" className="btn btn-dark" style={{ flex: 1, minHeight: 38, fontSize: 13 }} data-track="whatsapp" data-prop={p.id} data-label={n}>
+                      <IconWhatsapp size={16} /> WhatsApp
+                    </a>
+                    <a href="#" className="btn btn-line" style={{ flex: 1, minHeight: 38, fontSize: 13 }} data-track="llamar" data-prop={p.id} data-label={n}>Llamar</a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="box">
+            <strong>Ubicación aproximada</strong>
+            <svg viewBox="80 0 460 440" role="img" aria-label="Ubicación aproximada en el mapa de zonas" style={{ width: '100%', height: 'auto', background: '#EEF2F4', borderRadius: 12 }}>
+              {ZONES.map((z) => (
+                <circle key={z.id} cx={z.x} cy={z.y} r={60} fill={ZONE_ART[z.id].bg} fillOpacity={z.id === p.zona ? 1 : 0.45} />
+              ))}
+              <circle cx={p.x} cy={p.y} r={22} fill="#0B7A5E" fillOpacity={0.2}>
+                <animate attributeName="r" values="12;26;12" dur="2.4s" repeatCount="indefinite" />
+              </circle>
+              <circle cx={p.x} cy={p.y} r={8} fill="#13212C" stroke="#fff" strokeWidth={3} />
+            </svg>
+            <span className="small">{p.calle}, {p.barrio}. La dirección exacta la pasa la inmobiliaria.</span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+

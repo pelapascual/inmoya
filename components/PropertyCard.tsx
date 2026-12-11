@@ -1,0 +1,121 @@
+'use client';
+import Link from 'next/link';
+import { ZoneArt } from './ZoneArt';
+import { Icon360, IconHeart, IconHeartFill, IconInstagram, IconVideo } from './Icons';
+import { ZONE_ART } from '@/lib/zone-art';
+import { DOLAR, conv, daysLabel, fmtC, m2Compare, native, propSlug, propTitle, zoneName } from '@/lib/data';
+import { toggleFav, useFavs } from '@/lib/favs';
+import { track } from '@/lib/track';
+import type { Currency, Prop } from '@/lib/types';
+
+export function priceLines(p: Prop, cur: Currency) {
+  const nat = native(p);
+  const per = p.op === 'alquiler' ? '/mes' : '';
+  const main = fmtC(conv(p.price, nat, cur, DOLAR), cur) + per;
+  const other: Currency = cur === 'USD' ? 'ARS' : 'USD';
+  const alt = '≈ ' + fmtC(conv(p.price, nat, other, DOLAR), other) + per;
+  return { main, alt };
+}
+
+export function Badges({ p }: { p: Prop }) {
+  return (
+    <>
+      {p.days <= 5 && <span className="badge dark">Nueva</span>}
+      {p.drop > 0 && <span className="badge warn">Bajó de precio</span>}
+      {p.priv && <span className="badge blue">Barrio privado</span>}
+      {p.credito && p.op === 'venta' && <span className="badge">Apto crédito</span>}
+    </>
+  );
+}
+
+export function FavButton({ id }: { id: number }) {
+  const favs = useFavs();
+  const on = favs.includes(id);
+  return (
+    <button
+      type="button"
+      className="fav"
+      aria-pressed={on}
+      aria-label={on ? 'Quitar de guardadas' : 'Guardar'}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleFav(id);
+        track(on ? 'unfav' : 'fav', undefined, id);
+      }}
+    >
+      {on ? <IconHeartFill size={18} /> : <IconHeart size={18} />}
+    </button>
+  );
+}
+
+export function PropertyCard({
+  p,
+  cur,
+  onOpen,
+  selected,
+  index = 0,
+}: {
+  p: Prop;
+  cur?: Currency;
+  onOpen?: (id: number) => void;
+  selected?: boolean;
+  index?: number;
+}) {
+  const c = cur ?? native(p);
+  const { main, alt } = priceLines(p, c);
+  const cmp = m2Compare(p);
+  const hasVideo = p.media.some((m) => !/matterport|360/.test(m.url));
+  const has360 = p.media.some((m) => /matterport|360/.test(m.url));
+  return (
+    <Link
+      href={`/propiedad/${propSlug(p)}`}
+      className={'pcard' + (selected ? ' sel' : '')}
+      style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+      onClick={(e) => {
+        if (onOpen && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          onOpen(p.id);
+        }
+      }}
+      data-track="card_open"
+      data-prop={p.id}
+      prefetch={false}
+    >
+      <div className="cover" style={{ background: ZONE_ART[p.zona].bg }}>
+        <ZoneArt id={p.zona} className="art" />
+        <div className="tl" style={{ right: 56 }}>
+          <Badges p={p} />
+        </div>
+        <FavButton id={p.id} />
+        <div className="br">
+          {hasVideo && <span className="badge media-dot"><IconVideo size={14} /> Video</span>}
+          {has360 && <span className="badge media-dot"><Icon360 size={14} /> 360°</span>}
+          {p.instagram && <span className="badge media-dot"><IconInstagram size={14} /></span>}
+          <span className="badge">{daysLabel(p.days)}</span>
+        </div>
+      </div>
+      <div className="pbody">
+        <div className="price-row">
+          <span className="price">{main}</span>
+          <span className="alt">{alt}</span>
+        </div>
+        <span className="tiny">{p.exp ? `+ $ ${p.exp.toLocaleString('es-AR')} expensas` : 'Sin expensas'}</span>
+        <strong style={{ fontSize: 15 }}>{propTitle(p)}</strong>
+        <span className="small">
+          {p.calle} · {p.barrio}, {zoneName(p.zona)}
+        </span>
+        <span className="small">
+          {p.m2} m² cub. · {p.amb} amb. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}
+          {p.cochera ? ' · cochera' : ''}
+          {p.pileta ? ' · pileta' : ''}
+          {p.patio ? ' · patio' : ''}
+        </span>
+        <span className={'m2tag ' + cmp.tone}>
+          {fmtC(conv(p.price, native(p), c) / p.m2, c)}/m² · {cmp.text}
+        </span>
+        <span className="tiny">{p.src > 1 ? `La publican ${p.src} inmobiliarias · compará contactos` : 'Publicada por 1 inmobiliaria'}</span>
+      </div>
+    </Link>
+  );
+}

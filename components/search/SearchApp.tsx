@@ -1,0 +1,386 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PropertyCard } from '../PropertyCard';
+import { Ficha } from '../Ficha';
+import { Seg } from '../Seg';
+import { ZoneShapes } from '../ZoneArt';
+import { IconBuilding, IconFilter, IconHouse } from '../Icons';
+import { DOLAR, PROPS, ZONES, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
+import { ZONE_ART } from '@/lib/zone-art';
+import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
+import { track } from '@/lib/track';
+import type { Op, ZoneId } from '@/lib/types';
+
+const PER = 12;
+
+function useAnimatedNumber(n: number) {
+  const [v, setV] = useState(n);
+  const from = useRef(n);
+  useEffect(() => {
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / 350);
+      const e = 1 - Math.pow(1 - k, 3);
+      setV(Math.round(a + (n - a) * e));
+      if (k < 1) raf = requestAnimationFrame(tick);
+      else from.current = n;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return v;
+}
+
+export function SearchApp() {
+  const router = useRouter();
+  const path = usePathname();
+  const sp = useSearchParams();
+  const f = useMemo(() => filtersFromParams(sp), [sp]);
+  const fichaId = Number(sp.get('p')) || null;
+  const [shown, setShown] = useState(PER);
+  const [collapsed, setCollapsed] = useState(true);
+  const openedHere = useRef(false);
+
+  const set = useCallback(
+    (patch: Partial<Filters>) => {
+      const next = { ...f, ...patch };
+      setShown(PER);
+      router.replace(path + filtersToQuery(next), { scroll: false });
+      track('filter', { patch });
+    },
+    [f, path, router],
+  );
+
+  const list = useMemo(() => search(f), [f]);
+  const count = useAnimatedNumber(list.length);
+  const isV = f.op === 'venta';
+  const cur = f.cur;
+  const base = PROPS.filter((p) => p.op === f.op);
+
+  // ——— Ficha (modal) ———
+  const openFicha = (id: number) => {
+    openedHere.current = true;
+    const q = new URLSearchParams(sp.toString());
+    q.set('p', String(id));
+    router.push(path + '?' + q.toString(), { scroll: false });
+  };
+  const closeFicha = useCallback(() => {
+    if (openedHere.current) {
+      openedHere.current = false;
+      router.back();
+    } else {
+      const q = new URLSearchParams(sp.toString());
+      q.delete('p');
+      const s = q.toString();
+      router.replace(path + (s ? '?' + s : ''), { scroll: false });
+    }
+  }, [path, router, sp]);
+  useEffect(() => {
+    if (!fichaId) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && closeFicha();
+    window.addEventListener('keydown', esc);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', esc);
+      document.body.style.overflow = '';
+    };
+  }, [fichaId, closeFicha]);
+  const ficha = fichaId ? propById(fichaId) : undefined;
+
+  // ——— Zonas ———
+  const toggleZone = (id: ZoneId) => {
+    const on = f.zonas.includes(id);
+    const zonas = on ? f.zonas.filter((x) => x !== id) : [...f.zonas, id];
+    const keepB = f.barrio && (zonas.length === 0 || zonas.some((z) => ZONES.find((x) => x.id === z)!.barrios.includes(f.barrio)));
+    set({ zonas, barrio: keepB ? f.barrio : '' });
+  };
+  const zoneCount = (id: ZoneId) => base.filter((p) => p.zona === id && passes(p, f, { skipZona: true })).length;
+  const visibleZones = f.zonas.length ? ZONES.filter((z) => f.zonas.includes(z.id)) : ZONES;
+
+  // ——— Histograma de precios ———
+  const hAll = base.map((p) => displayPrice(p, cur));
+  const hv = base.filter((p) => passes(p, f, { skipPrice: true })).map((p) => displayPrice(p, cur));
+  const lo = Math.min(...hAll);
+  const hi = Math.max(...hAll);
+  const NB = 14;
+  const step = (hi - lo) / NB || 1;
+  const counts = Array.from({ length: NB }, (_, i) => hv.filter((v) => v >= lo + i * step && (i === NB - 1 ? v <= hi : v < lo + (i + 1) * step)).length);
+  const maxC = Math.max(1, ...counts);
+  const pmn = f.pmin ?? -Infinity;
+  const pmx = f.pmax ?? Infinity;
+  const unit = cur === 'USD' ? (isV ? 1000 : 10) : isV ? 1_000_000 : 10_000;
+  const roundTo = (v: number) => Math.round(v / unit) * unit;
+  const rangeLabel = f.pmin == null && f.pmax == null ? 'Cualquier precio' : f.pmin == null ? 'Hasta ' + fmtC(f.pmax!, cur) : f.pmax == null ? 'Desde ' + fmtC(f.pmin, cur) : fmtC(f.pmin, cur) + ' a ' + fmtC(f.pmax, cur);
+
+  // ——— Chips activos ———
+  const active: { label: string; remove: Partial<Filters> }[] = [];
+  if (f.tipo !== 'all') active.push({ label: f.tipo, remove: { tipo: 'all' } });
+  f.zonas.forEach((id) => active.push({ label: zoneName(id), remove: { zonas: f.zonas.filter((x) => x !== id), barrio: '' } }));
+  if (f.barrio) active.push({ label: f.barrio, remove: { barrio: '' } });
+  if (f.dorm) active.push({ label: f.dorm + '+ dorm.', remove: { dorm: 0 } });
+  if (f.pmin != null) active.push({ label: 'Desde ' + fmtC(f.pmin, cur), remove: { pmin: null } });
+  if (f.pmax != null) active.push({ label: 'Hasta ' + fmtC(f.pmax, cur), remove: { pmax: null } });
+  f.extras.forEach((k) => active.push({ label: EXTRAS.find((e) => e[0] === k)![1], remove: { extras: f.extras.filter((x) => x !== k) } }));
+  if (f.q) active.push({ label: `“${f.q}”`, remove: { q: '' } });
+
+  const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : 'Gran Mendoza');
+  const tipoTxt = f.tipo === 'Casa' ? 'casas' : f.tipo === 'Depto' ? 'departamentos' : f.tipo === 'PH' ? 'PH' : 'propiedades';
+  const stats = ZONES.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const maxV = stats[0]?.v ?? 1;
+  const listIds = new Set(list.map((p) => p.id));
+
+  return (
+    <>
+      <section aria-label="Filtros" className={'filters' + (collapsed ? ' collapsed' : '')}>
+        <div className="wrap filters-in">
+          <div className="always" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
+              <button className="btn btn-line mobile-filter-btn" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>
+                <IconFilter size={18} /> {collapsed ? 'Más filtros' : 'Ocultar filtros'}
+              </button>
+            </div>
+            <div className="mapbox">
+              <svg viewBox="80 0 460 440" aria-hidden="true" style={{ width: '100%', height: 'auto' }}>
+                <path d="M 95 40 C 140 120 150 250 120 430" stroke="#D5DCE1" strokeWidth="18" fill="none" strokeLinecap="round" />
+                {ZONES.map((z) => {
+                  const picked = f.zonas.includes(z.id);
+                  const on = !f.zonas.length || picked;
+                  return (
+                    <g key={z.id} style={{ opacity: on ? 1 : 0.4, transition: 'opacity .3s' }}>
+                      <circle cx={z.x} cy={z.y} r={60} fill={ZONE_ART[z.id].bg} stroke={picked ? '#13212C' : '#fff'} strokeWidth={picked ? 3 : 2} />
+                      <ZoneShapes id={z.id} x={z.x} y={z.y - 8} />
+                    </g>
+                  );
+                })}
+                {base.map((p) => {
+                  const ok = listIds.has(p.id);
+                  return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={ok ? 6 : 3.5} fill={ok ? '#0B7A5E' : '#B3BEC6'} stroke="#fff" strokeWidth={2} />;
+                })}
+              </svg>
+              {ZONES.map((z) => (
+                <button
+                  key={z.id}
+                  className="zbtn"
+                  aria-pressed={f.zonas.includes(z.id)}
+                  onClick={() => toggleZone(z.id)}
+                  style={{ left: `${((z.x - 80) / 460) * 100}%`, top: `${((z.y + 42) / 440) * 100}%` }}
+                >
+                  {z.name}
+                  <span className="n">{zoneCount(z.id)}</span>
+                </button>
+              ))}
+            </div>
+            <p className="tiny" style={{ margin: 0 }}>Tocá las zonas. Los puntos verdes son las propiedades que coinciden.</p>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+            <div className="row">
+              <div className="field">
+                <span className="lbl">Moneda</span>
+                <Seg label="Moneda" options={[['ARS', 'Pesos'], ['USD', 'Dólares']]} value={cur} onChange={(c) => set({ cur: c, pmin: null, pmax: null })} />
+              </div>
+              <div className="field">
+                <span className="lbl">Tipo</span>
+                <div className="chips">
+                  {([['all', 'Todos'], ['Casa', 'Casa'], ['Depto', 'Depto'], ['PH', 'PH']] as const).map(([id, l]) => (
+                    <button key={id} className="chip sq" aria-pressed={f.tipo === id} onClick={() => set({ tipo: id })}>
+                      {id === 'Casa' && <IconHouse size={16} />}
+                      {(id === 'Depto' || id === 'PH') && <IconBuilding size={16} />}
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <label className="lbl" htmlFor="barrio">Barrio</label>
+                <select id="barrio" className="select" value={f.barrio} onChange={(e) => set({ barrio: e.target.value })} style={{ minWidth: 210 }}>
+                  <option value="">Todos los barrios</option>
+                  {visibleZones.flatMap((z) => z.barrios.map((b) => <option key={b} value={b}>{b} · {z.name}</option>))}
+                </select>
+              </div>
+              <div className="field">
+                <span className="lbl">Dormitorios</span>
+                <div className="chips">
+                  {[0, 1, 2, 3, 4].map((n) => (
+                    <button key={n} className="chip sq" style={{ minWidth: 48, justifyContent: 'center' }} aria-pressed={f.dorm === n} onClick={() => set({ dorm: n })}>
+                      {n === 0 ? 'Todos' : n + '+'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="histbox">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
+                <strong style={{ fontSize: 14 }}>¿Cuánto querés gastar?</strong>
+                <span className="small">{rangeLabel}</span>
+              </div>
+              <div className="hist">
+                {counts.map((c, i) => {
+                  const a = lo + i * step;
+                  const b = a + step;
+                  const inR = b >= pmn && a <= pmx;
+                  return (
+                    <button
+                      key={i}
+                      style={{ height: `${Math.round(8 + (c / maxC) * 92)}%`, background: c === 0 ? '#E3E8EC' : inR ? '#0B7A5E' : '#B3BEC6' }}
+                      aria-label={`${c} propiedades entre ${shortC(a, cur)} y ${shortC(b, cur)}`}
+                      title={`${c} entre ${shortC(a, cur)} y ${shortC(b, cur)}`}
+                      onClick={() => set({ pmin: roundTo(a), pmax: roundTo(b) })}
+                    />
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted-2)', gap: 8 }}>
+                <span>{shortC(lo, cur)}</span>
+                <span>Tocá una barra para elegir ese rango</span>
+                <span>{shortC(hi, cur)}</span>
+              </div>
+              <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                <PriceInput label="Desde" value={f.pmin} onCommit={(v) => set({ pmin: v })} />
+                <span className="muted">a</span>
+                <PriceInput label="Hasta" value={f.pmax} onCommit={(v) => set({ pmax: v })} />
+                <span className="tiny">{cur === 'USD' ? 'en dólares' : 'en pesos'}{isV ? '' : ' por mes'}</span>
+              </div>
+            </div>
+
+            <div className="chips" style={{ alignItems: 'center' }}>
+              <span className="lbl" style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginRight: 4 }}>Que tenga</span>
+              {EXTRAS.map(([k, l]) => {
+                const on = f.extras.includes(k);
+                return (
+                  <button key={k} className="chip sq" aria-pressed={on} onClick={() => set({ extras: on ? f.extras.filter((x) => x !== k) : [...f.extras, k as Extra] })}>
+                    {l}
+                  </button>
+                );
+              })}
+              <button onClick={() => set(freshFilters(f.op))} style={{ border: 'none', background: 'none', color: 'var(--green-d)', fontWeight: 600, textDecoration: 'underline', minHeight: 40 }}>
+                Limpiar filtros
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="wrap results-layout">
+        <section aria-label="Resultados" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div>
+              <h1 className="display" style={{ margin: 0, fontSize: 28 }} aria-live="polite">
+                <span className="counter">{count}</span> {tipoTxt} {isV ? 'en venta' : 'en alquiler'} en {where}
+              </h1>
+              <p className="small" style={{ margin: '4px 0 0' }}>Cada propiedad aparece una sola vez, aunque la publiquen varias inmobiliarias.</p>
+            </div>
+            <div className="row" style={{ alignItems: 'center', gap: 10 }}>
+              <label htmlFor="sort" className="small">Ordenar por</label>
+              <select id="sort" className="select" value={f.sort} onChange={(e) => set({ sort: e.target.value as Filters['sort'] })}>
+                <option value="rel">Relevancia (sin pagos)</option>
+                <option value="asc">Menor precio</option>
+                <option value="desc">Mayor precio</option>
+                <option value="m2">Mejor precio por m²</option>
+                <option value="new">Más nuevas</option>
+              </select>
+              <button className="btn btn-primary" data-track="alerta_whatsapp">Avisame por WhatsApp</button>
+            </div>
+          </div>
+
+          {active.length > 0 && (
+            <div className="chips active-chips">
+              {active.map((a) => (
+                <button key={a.label} onClick={() => set(a.remove)} aria-label={`Quitar filtro ${a.label}`}>
+                  {a.label} ×
+                </button>
+              ))}
+            </div>
+          )}
+
+          {list.length === 0 ? (
+            <div style={{ background: '#fff', border: '1px dashed #B8C3CB', borderRadius: 18, padding: 28, color: 'var(--muted)' }}>
+              No encontramos propiedades con estos filtros. Probá sacar un barrio o ampliar el precio.{' '}
+              <button onClick={() => set(freshFilters(f.op))} style={{ border: 'none', background: 'none', color: 'var(--green-d)', fontWeight: 600, textDecoration: 'underline', padding: 0 }}>
+                Limpiar filtros
+              </button>
+            </div>
+          ) : (
+            <div className="grid-cards">
+              {list.slice(0, shown).map((p, i) => (
+                <PropertyCard key={p.id} p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} />
+              ))}
+            </div>
+          )}
+          {shown < list.length && (
+            <button className="btn btn-line" style={{ alignSelf: 'center', minWidth: 240 }} onClick={() => setShown(shown + PER)} data-track="ver_mas">
+              Ver {Math.min(PER, list.length - shown)} más · quedan {list.length - shown}
+            </button>
+          )}
+        </section>
+
+        <aside aria-label="Precios de la zona" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="panel bars" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <h2 className="display" style={{ margin: 0, fontSize: 18 }}>Precio promedio del m²</h2>
+            <p className="small" style={{ margin: '0 0 8px' }}>
+              {isV ? 'Venta' : 'Alquiler mensual'}, en {cur === 'USD' ? 'dólares' : 'pesos'} por m². Dólar de referencia: $ {DOLAR.toLocaleString('es-AR')}.
+            </p>
+            {stats.map(({ z, v }) => (
+              <button key={z.id} className="r" onClick={() => toggleZone(z.id)} style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', fontWeight: f.zonas.includes(z.id) ? 700 : 400 }}>
+                <span style={{ width: 92, flexShrink: 0 }}>{z.name}</span>
+                <span className="track">
+                  <span className="fill" style={{ display: 'block', width: `${Math.round((v / maxV) * 100)}%`, background: f.zonas.includes(z.id) ? 'var(--ink)' : undefined }} />
+                </span>
+                <span style={{ width: 96, textAlign: 'right', fontWeight: 600 }}>{fmtC(v, cur)}</span>
+              </button>
+            ))}
+          </div>
+          <Link href="/busca-tu-casa" className="pcard" style={{ background: 'var(--ink)', color: '#fff', padding: 20, border: 'none' }} data-track="promo_btc">
+            <span className="eyebrow" style={{ color: 'var(--mint)' }}>¿No sabés qué zona elegir?</span>
+            <strong className="display" style={{ fontSize: 22, marginTop: 6 }}>Probá Buscá tu casa →</strong>
+            <span style={{ fontSize: 14, color: 'var(--soft)', marginTop: 4 }}>Contanos dónde laburás y qué deporte hacés, y te ordenamos todo por match.</span>
+          </Link>
+          <div className="panel" style={{ padding: '14px 16px', display: 'flex', gap: 10, alignItems: 'center' }}>
+            <span className="ad-tag">Publicidad</span>
+            <span style={{ fontSize: 13 }}>Los avisos pagos van en este espacio y no cambian el orden de los resultados.</span>
+          </div>
+        </aside>
+      </div>
+
+      {ficha && (
+        <div className="scrim" onClick={(e) => e.target === e.currentTarget && closeFicha()}>
+          <div className="sheet" role="dialog" aria-modal="true">
+            <Ficha p={ficha} onClose={closeFicha} initialCur={cur} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function PriceInput({ label, value, onCommit }: { label: string; value: number | null; onCommit: (v: number | null) => void }) {
+  const [v, setV] = useState(value == null ? '' : String(value));
+  useEffect(() => setV(value == null ? '' : String(value)), [value]);
+  const commit = () => {
+    const n = v.replace(/\D/g, '');
+    const next = n ? Number(n) : null;
+    if (next !== value) onCommit(next);
+  };
+  return (
+    <>
+      <label className="sr-only" htmlFor={'p' + label}>{label}</label>
+      <input
+        id={'p' + label}
+        className="input"
+        inputMode="numeric"
+        placeholder={label}
+        value={v ? Number(v.replace(/\D/g, '') || 0).toLocaleString('es-AR') : ''}
+        onChange={(e) => setV(e.target.value.replace(/\D/g, ''))}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
+        style={{ width: 140 }}
+      />
+    </>
+  );
+}

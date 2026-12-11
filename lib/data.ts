@@ -1,0 +1,108 @@
+import type { Currency, Op, Prop, Zone, ZoneId } from './types';
+import { RAW_PROPS } from './props-data';
+
+/** Dólar de referencia para mostrar precios en las dos monedas. Después lo tomamos de una cotización diaria. */
+export const DOLAR = 1450;
+
+export const ZONES: Zone[] = [
+  { id: 'ciudad', name: 'Ciudad', x: 300, y: 175, barrios: ['3ª Sección', '4ª Sección', '5ª Sección', '6ª Sección', 'Barrio Cívico'], blurb: 'Parque, Arístides y todo a mano.' },
+  { id: 'gc', name: 'Godoy Cruz', x: 280, y: 278, barrios: ['Bº Bombal', 'Centro de Godoy Cruz', 'Villa Hipódromo', 'Palmares', 'Trapiche'], blurb: 'Barrios de casas bajas y Palmares.' },
+  { id: 'guay', name: 'Guaymallén', x: 445, y: 185, barrios: ['Dorrego', 'Villa Nueva', 'San José', 'Bermejo'], blurb: 'Mercado, ferias y buen precio.' },
+  { id: 'lasheras', name: 'Las Heras', x: 290, y: 70, barrios: ['El Challao', 'El Plumerillo', 'Bº Dalvian', 'Panquehua'], blurb: 'Piedemonte y vistas al cerro.' },
+  { id: 'maipu', name: 'Maipú', x: 450, y: 318, barrios: ['Russell', 'Ciudad de Maipú', 'Coquimbito', 'Luzuriaga'], blurb: 'Viñedos, bodegas y lotes grandes.' },
+  { id: 'chacras', name: 'Chacras', x: 170, y: 345, barrios: ['Chacras de Coria'], blurb: 'Arboleda, casas quinta y calma.' },
+  { id: 'lujan', name: 'Luján', x: 320, y: 385, barrios: ['Vistalba', 'Mayor Drummond', 'Carrodilla', 'Perdriel'], blurb: 'Cordillera de frente y aire libre.' },
+];
+
+export const zoneById = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
+export const zoneName = (id: ZoneId) => zoneById(id).name;
+
+/** Links externos de ejemplo. En producción los carga cada inmobiliaria desde su panel. */
+const SAMPLE_MEDIA: Record<number, Pick<Prop, 'media' | 'instagram'>> = {
+  2: { media: [{ url: 'https://www.youtube.com/watch?v=EJEMPLO01', title: 'Recorrido en video' }], instagram: 'https://www.instagram.com/p/EJEMPLO/' },
+  19: { media: [{ url: 'https://my.matterport.com/show/?m=EJEMPLO', title: 'Recorrido 360°' }] },
+  47: { media: [{ url: 'https://www.instagram.com/reel/EJEMPLO/', title: 'Reel de la casa' }, { url: 'https://www.youtube.com/watch?v=EJEMPLO02', title: 'Video con drone' }] },
+  56: { media: [{ url: 'https://vimeo.com/000000000', title: 'Video de la propiedad' }], instagram: 'https://www.instagram.com/p/EJEMPLO2/' },
+};
+
+const hash = (n: number) => {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+const base = RAW_PROPS.map((p) => {
+  const z = zoneById(p.zona);
+  const a = (p.id * 2.399) % 6.283;
+  const d = 14 + ((p.id * 7) % 30);
+  return {
+    ...p,
+    src: p.inmos.length,
+    x: Math.round(z.x + Math.cos(a) * d),
+    y: Math.round(z.y + Math.sin(a) * d),
+  };
+});
+
+export const avgM2 = (op: Op, zona: ZoneId) => {
+  const xs = base.filter((p) => p.op === op && p.zona === zona);
+  return xs.length ? xs.reduce((s, p) => s + p.price / p.m2, 0) / xs.length : 0;
+};
+
+export const avgM2Barrio = (op: Op, barrio: string) => {
+  const xs = base.filter((p) => p.op === op && p.barrio === barrio);
+  return xs.length ? xs.reduce((s, p) => s + p.price / p.m2, 0) / xs.length : 0;
+};
+
+export const PROPS: Prop[] = base.map((p) => {
+  const ratio = p.price / p.m2 / avgM2(p.op, p.zona);
+  return {
+    ...p,
+    sch: Math.round((0.45 + hash(p.id) * 0.5) * 100) / 100,
+    park: Math.round((0.45 + hash(p.id + 99) * 0.5) * 100) / 100,
+    pi: Math.max(0, Math.min(1, 0.5 + (1 - ratio) * 1.2)),
+    media: SAMPLE_MEDIA[p.id]?.media ?? [],
+    instagram: SAMPLE_MEDIA[p.id]?.instagram,
+  };
+});
+
+export const propById = (id: number) => PROPS.find((p) => p.id === id);
+
+export const native = (p: { op: Op }): Currency => (p.op === 'venta' ? 'USD' : 'ARS');
+
+export const conv = (v: number, from: Currency, to: Currency, rate = DOLAR) =>
+  from === to ? v : to === 'USD' ? v / rate : v * rate;
+
+export const fmtC = (v: number, cur: Currency) =>
+  (cur === 'USD' ? 'USD ' : '$ ') + Math.round(v).toLocaleString('es-AR');
+
+export const shortC = (v: number, cur: Currency) => {
+  const r = Math.round(v);
+  const t = r >= 1_000_000 ? (Math.round(r / 100_000) / 10).toLocaleString('es-AR') + ' M' : r >= 1000 ? Math.round(r / 1000) + ' mil' : String(r);
+  return (cur === 'USD' ? 'USD ' : '$ ') + t;
+};
+
+export const tipoLargo = (t: Prop['tipo']) => (t === 'Depto' ? 'Departamento' : t);
+
+export const propTitle = (p: Prop) =>
+  `${tipoLargo(p.tipo)} de ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'}`;
+
+export const propSlug = (p: Prop) =>
+  `${p.id}-${propTitle(p)}-${p.barrio}`
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
+export const daysLabel = (d: number) => (d === 1 ? 'Publicada ayer' : d === 0 ? 'Publicada hoy' : `Hace ${d} días`);
+
+export const m2Compare = (p: Prop) => {
+  const ratio = p.price / p.m2 / avgM2(p.op, p.zona);
+  const pct = Math.round(Math.abs(1 - ratio) * 100);
+  const zn = zoneName(p.zona);
+  if (ratio <= 0.97) return { tone: 'good' as const, pct, text: `${pct} % debajo del promedio de ${zn}` };
+  if (ratio >= 1.03) return { tone: 'high' as const, pct, text: `${pct} % arriba del promedio de ${zn}` };
+  return { tone: 'even' as const, pct, text: `en el promedio de ${zn}` };
+};
+
+export const countByZone = (op: Op) =>
+  Object.fromEntries(ZONES.map((z) => [z.id, PROPS.filter((p) => p.op === op && p.zona === z.id).length])) as Record<ZoneId, number>;
