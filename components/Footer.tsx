@@ -8,9 +8,12 @@ export function Footer() {
     <footer className="ftr">
       <PopularLinks />
       <div className="wrap ftr-in">
-        <Link href="/" className="logo" style={{ fontSize: 22 }}>
-          inmo<b>ya</b>
-        </Link>
+        <div className="ftr-brand">
+          <Link href="/" className="logo" style={{ fontSize: 22 }}>
+            inmo<b>ya</b>
+          </Link>
+          <span className="ftr-slogan">Tu lugar, ya.</span>
+        </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
           <a href="#">Quiénes somos</a>
           <a href="#">Ayuda</a>
