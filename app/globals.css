@@ -231,6 +231,7 @@ input[type='range'] {
   padding: 8px 12px;
   border-radius: 10px;
   font-size: 15px;
+  white-space: nowrap;
   transition: color 0.2s, background 0.2s;
 }
 .nav a:hover {
@@ -260,6 +261,70 @@ input[type='range'] {
   color: #fff;
   text-decoration: none;
   font-size: 14px;
+}
+/* Compus angostas: menú más apretado para que entre todo en una línea */
+@media (min-width: 961px) and (max-width: 1320px) {
+  .hdr-in { gap: 18px; }
+  .nav a { padding: 8px 8px; font-size: 14px; }
+  .hdr-cta { gap: 10px; }
+}
+@media (min-width: 961px) and (max-width: 1200px) {
+  /* Ahí no entraba todo: la región ya se ve y se cambia desde la página */
+  .hdr-in .hdr-region { display: none; }
+}
+@media (min-width: 961px) and (max-width: 1060px) {
+  .hdr-in { gap: 12px; }
+  .nav { gap: 0; }
+  .nav a { padding: 8px 6px; font-size: 13.5px; }
+}
+/* Campanita de notificaciones: bien chiquita, al lado de Ingresar */
+.hdr-bell-w {
+  position: relative;
+  display: inline-flex;
+}
+.hdr-bell {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-3);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+}
+.hdr-bell:hover {
+  color: #fff;
+  border-color: var(--mint);
+}
+.hdr-bell.on {
+  color: var(--mint);
+}
+.hdr-bell.on::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--mint);
+}
+.hdr-bell-note {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  z-index: 50;
 }
 .burger {
   display: none;
