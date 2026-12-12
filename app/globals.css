@@ -3057,3 +3057,66 @@ input[type='range'] {
 .oc-blue { --oc-bg: color-mix(in srgb, #34508a 13%, var(--card)); --oc-fg: color-mix(in srgb, #34508a 75%, var(--text)); }
 :root[data-theme='dark'] .oc-blue { --oc-fg: #a9bdf0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-blue { --oc-fg: #a9bdf0; } }
+
+/* ——— Propiedades por fila (elegido por la persona: 3, 4 o 5) ———
+   Pide N columnas, pero nunca más angostas que --cmin: en pantallas chicas entran las que quepan
+   (en el celu, 4 y 5 muestran 2 por fila). Sin elegir, cada grilla queda como siempre. */
+:root[data-cols] .grid-cards {
+  grid-template-columns: repeat(auto-fill, minmax(max(var(--cmin), calc((100% - (var(--n) - 1) * 18px) / var(--n))), 1fr));
+}
+:root[data-cols='3'] .grid-cards { --n: 3; --cmin: 240px; }
+:root[data-cols='4'] .grid-cards { --n: 4; --cmin: 160px; }
+:root[data-cols='5'] .grid-cards { --n: 5; --cmin: 150px; }
+
+/* Tarjeta angosta: misma info, más apretada. */
+.grid-cards > .pcard { container-type: inline-size; }
+@container (max-width: 250px) {
+  .pcard .cover { height: 128px; }
+  .pcard .cover .badge { font-size: 11px; padding: 3px 8px; }
+  .pcard .cover .br .media-dot { display: none; }
+  .pcard .pbody { padding: 10px 12px 12px; gap: 3px; }
+  .pcard .price { font-size: 18px; }
+  .pcard .alt { font-size: 12px; }
+  .pcard .small { font-size: 12px; }
+  .pcard .tiny { font-size: 11px; }
+  .pcard .m2tag { font-size: 11px; padding: 4px 6px; }
+  /* Solo el corazón arriba (compartir sigue en la ficha) y una etiqueta, sin cortarse. */
+  .pcard .cover > .share { display: none; }
+  .pcard .cover .tl { right: 56px !important; }
+  .pcard .cover .tl .badge { white-space: nowrap; }
+  .pcard .cover .tl .badge:nth-child(n + 2) { display: none; }
+}
+@container (max-width: 200px) {
+  .pcard .cover { height: 108px; }
+  .pcard .alt { display: none; }
+}
+
+.cols-pick { display: inline-flex; align-items: center; gap: 4px; }
+.cols-pick .cols-lbl { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.cols-pick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cols-pick button:hover { color: var(--text); }
+.cols-pick button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+:root[data-theme='dark'] .cols-pick button[aria-pressed='true'] { background: var(--mint); border-color: var(--mint); color: #13212c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cols-pick button[aria-pressed='true'] { background: var(--mint); border-color: var(--mint); color: #13212c; } }
+.cols-pick .cp-d, .cols-pick .cp-m { display: inline-flex; align-items: center; gap: 6px; }
+.cols-pick .cp-m { display: none; }
+@media (max-width: 600px) {
+  .cols-pick .cp-d { display: none; }
+  .cols-pick .cp-m { display: inline-flex; }
+  .cols-pick button[data-c='4'] { display: none; }
+}
+.cols-pick.in-a11y .cols-lbl { display: none; }

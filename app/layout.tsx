@@ -3,7 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@/components/Analytics';
 import { A11yPrefs } from '@/components/A11yPrefs';
-import { PREF_SCRIPT } from '@/lib/prefs';
+import { COLS_SCRIPT, PREF_SCRIPT } from '@/lib/prefs';
 import { OG_LOGO, TAB_ICONS } from '@/lib/seo';
 
 // Momento del día para el tono del header (amanecer, día, atardecer, noche).
@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-AR" className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + MOMENTO_SCRIPT + PREF_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + MOMENTO_SCRIPT + PREF_SCRIPT + COLS_SCRIPT }} />
       </head>
       <body>
         {children}

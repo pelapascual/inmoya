@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { ColsPicker } from '@/components/ColsPicker';
 import { PropertyCard } from '@/components/PropertyCard';
 import { IconInstagram, IconWhatsapp } from '@/components/Icons';
 import { db } from '@/lib/server/db';
@@ -58,7 +59,10 @@ export default async function BizPage({ params }: { params: Promise<{ slug: stri
       </section>
       <section className="section">
         {props.length ? (
-          <div className="grid-cards">{props.map((p, i) => <PropertyCard key={p.id} p={p} index={i} />)}</div>
+          <>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}><ColsPicker /></div>
+            <div className="grid-cards">{props.map((p, i) => <PropertyCard key={p.id} p={p} index={i} />)}</div>
+          </>
         ) : (
           <p className="muted">Por ahora no tiene propiedades publicadas.</p>
         )}
