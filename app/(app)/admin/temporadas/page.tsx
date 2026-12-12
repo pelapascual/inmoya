@@ -14,7 +14,7 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
   return (
     <>
       <div className="ap-head">
-        <div><h1>Temporadas</h1><p>Vestí el sitio para cada fecha: franja con mensaje, luces, nieve, gorrito en Ya y sellos en las fotos. Los colores de inmoya no cambian.</p></div>
+        <div><h1>Temporadas</h1><p>Vestí el sitio para cada fecha: franja con mensaje, luces, nieve, gorrito en Moya y sellos en las fotos. Los colores de inmoya no cambian.</p></div>
         <a className="btn btn-line" href="/" target="_blank" rel="noopener">Ver el sitio ↗</a>
       </div>
       {ok && <div className="okmsg" role="status">Guardado. El sitio se viste en hasta 5 minutos (o al recargar).</div>}

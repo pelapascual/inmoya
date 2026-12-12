@@ -156,7 +156,7 @@ export function search(f: Filters): Prop[] {
   return list.sort(sorters[f.sort]);
 }
 
-// ——— Lenguaje natural simple para el asistente "Ya" ———
+// ——— Lenguaje natural simple para el asistente "Moya" ———
 
 const ZONE_WORDS: Record<ZoneId, string[]> = {
   ciudad: ['ciudad', 'centro', 'capital', 'seccion', 'civico', 'arístides', 'aristides'],

@@ -1,5 +1,5 @@
 'use client';
-// Jueguito de la página 404: Ya salta casas y edificios. Sin sonido, sin cargar nada extra; el récord queda en el teléfono.
+// Jueguito de la página 404: Moya salta casas y edificios. Sin sonido, sin cargar nada extra; el récord queda en el teléfono.
 import { useEffect, useRef, useState } from 'react';
 
 const H = 360, GROUND = 300;
@@ -106,7 +106,7 @@ export function YaGame() {
       if (s.mode !== 'run') {
         ctx.fillStyle = 'rgba(19,33,44,0.72)'; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = C.bone; ctx.font = '700 34px "Space Grotesk", sans-serif';
-        ctx.fillText(s.mode === 'ready' ? 'Ayudá a Ya a llegar a casa' : '¡Uy! Ya chocó con ' + (s.obs.some((o) => o.kind === 'edificio' && o.x < 200) ? 'un edificio' : 'una casa'), W / 2, 140);
+        ctx.fillText(s.mode === 'ready' ? 'Ayudá a Moya a llegar a casa' : '¡Uy! Moya chocó con ' + (s.obs.some((o) => o.kind === 'edificio' && o.x < 200) ? 'un edificio' : 'una casa'), W / 2, 140);
         ctx.font = '500 18px Inter, sans-serif'; ctx.fillStyle = '#C9D3DA';
         if (s.mode === 'over') ctx.fillText('Hiciste ' + Math.floor(s.score) + ' puntos' + (Math.floor(s.score) >= bst && bst > 0 ? '. ¡Nuevo récord!' : '.'), W / 2, 176);
         if (Math.floor(s.blink / 30) % 2 === 0 || s.mode === 'ready') { ctx.fillStyle = C.mint; ctx.font = '700 20px Inter, sans-serif'; ctx.fillText(s.mode === 'ready' ? (W < 700 ? 'Tocá para empezar' : 'Tocá o apretá espacio para empezar') : 'Tocá para jugar de nuevo', W / 2, s.mode === 'ready' ? 180 : 214); }
@@ -122,7 +122,7 @@ export function YaGame() {
   return (
     <>
       <div style={{ marginTop: 16, borderRadius: 24, overflow: 'hidden', background: C.night, boxShadow: '0 16px 40px rgba(19,33,44,0.25)' }}>
-        <canvas ref={cv} width={1052} height={H} tabIndex={0} role="img" aria-label={`Juego: Ya salta casas y edificios. Tocá o apretá espacio para saltar. Récord ${best} puntos.`}
+        <canvas ref={cv} width={1052} height={H} tabIndex={0} role="img" aria-label={`Juego: Moya salta casas y edificios. Tocá o apretá espacio para saltar. Récord ${best} puntos.`}
           style={{ display: 'block', width: '100%', height: 'auto', touchAction: 'manipulation', outline: 'none', cursor: 'pointer' }} />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 12, fontSize: 14 }} className="muted">

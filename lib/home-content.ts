@@ -19,7 +19,7 @@ export const HOME_DEFAULT: HomeContent = {
     title1: 'Encontrá tu lugar,',
     title2: 'barrio por barrio.',
     lead: 'Todas las inmobiliarias en un solo lugar. Cada propiedad una sola vez, con el precio del barrio al lado y sin avisos pagos colados.',
-    hello: 'Hola, soy Ya. Contame qué buscás y te lo encuentro.',
+    hello: 'Hola, soy Moya. Contame qué buscás y te lo encuentro.',
     hints: ['Casa con pileta en Chacras', 'Depto 2 dorm en Ciudad hasta 900 mil pesos', 'PH con patio en Maipú', 'Casa 3 dorm en Godoy Cruz'],
   },
   zonas: { title: 'Explorá por zona', sub: 'Propiedades en venta y precio promedio del m². Datos de ejemplo.' },
