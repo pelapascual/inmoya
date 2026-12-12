@@ -115,6 +115,7 @@ export async function saveAdPrices(fd: FormData) {
     if (n > 0) out[sl.id] = n;
   }
   setSetting('ad_prices', out);
+  setSetting('ads_libre', fd.get('libre') === '1');
   revalidatePath('/admin/banners');
   redirect('/admin/banners?tab=espacios&ok=precios');
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { db } from '@/lib/server/db';
+import { db, getSetting } from '@/lib/server/db';
 import { adPrices, ctr, dailyOf, occupancy, perfByBanner, perfBySlot, type Banner } from '@/lib/server/banners';
 import { datesLabel, slotsLabel, statusPill, targetLabel, toFormBanner } from '@/lib/server/banner-view';
 import { bannerStatus, deleteBanner, saveAdPrices } from '@/lib/server/actions/banners';
@@ -92,6 +92,7 @@ export default async function Banners({ searchParams }: { searchParams: Promise<
         <form action={saveAdPrices} className="card">
           <h2>Espacios, ocupación y precios</h2>
           <p className="small muted" style={{ margin: 0 }}>Precio por mes en pesos más IVA. Los negocios ven estos precios al contratar desde su panel. 3 meses tienen 10% off y 6 o más, 20%.</p>
+          <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="libre" value="1" defaultChecked={getSetting<boolean>('ads_libre', true)} /> Mostrar <b>&quot;Espacio disponible&quot;</b> en los espacios que no tienen banner (lleva a contratarlo)</label>
           <div className="tbl-wrap"><table className="tbl">
             <thead><tr><th>Espacio</th><th>Medida</th><th>Ocupación</th><th>Vistas 30 días</th><th>CTR</th><th>Precio/mes</th></tr></thead>
             <tbody>{SLOTS.map((s) => {

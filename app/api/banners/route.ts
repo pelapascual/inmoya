@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { pickBanners } from '@/lib/server/banners';
+import { getSetting } from '@/lib/server/db';
 import { slotById, type SlotId } from '@/lib/ad-slots';
 
 // Devuelve los banners que corresponden a un espacio según lo que está mirando la persona.
@@ -22,5 +23,6 @@ export function GET(req: NextRequest) {
     },
     Math.min(8, Math.max(1, Number(q.get('n')) || 1)),
   );
-  return Response.json({ banners }, { headers: { 'Cache-Control': 'no-store' } });
+  // libre: si el espacio queda vacío se muestra "Espacio disponible" (se apaga desde el super admin).
+  return Response.json({ banners, libre: getSetting<boolean>('ads_libre', true) }, { headers: { 'Cache-Control': 'no-store' } });
 }
