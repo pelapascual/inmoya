@@ -1290,7 +1290,7 @@ input[type='range'] {
   animation: fade 0.3s;
 }
 
-/* ——— Ya assistant ——— */
+/* ——— Moya, el asistente ——— */
 .ya-fab {
   position: fixed;
   right: 22px;
@@ -1330,6 +1330,8 @@ input[type='range'] {
   place-items: center;
   font-family: var(--display);
   font-weight: 700;
+  font-size: 13px;
+  letter-spacing: -0.02em;
   position: relative;
   flex-shrink: 0;
 }
@@ -1863,7 +1865,7 @@ input[type='range'] {
 .ya-composer-top .ya-av {
   width: 34px;
   height: 34px;
-  font-size: 14px;
+  font-size: 11px;
 }
 .ya-composer-row {
   display: flex;
@@ -2040,7 +2042,7 @@ input[type='range'] {
   box-shadow: 0 0 0 3px rgba(94, 224, 181, 0.3);
 }
 
-/* ——— Buscador: Ya primero, filtros como plan B ——— */
+/* ——— Buscador: Moya primero, filtros como plan B ——— */
 .sbar {
   background: var(--ink);
   color: #fff;
@@ -2078,7 +2080,7 @@ input[type='range'] {
 .sbar-ya .ya-av {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: 11px;
 }
 .sbar-ya input {
   flex: 1;
@@ -2827,7 +2829,7 @@ input[type='range'] {
 .temp-snow { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
 .temp-snow i { position: absolute; top: -20px; color: #fff; opacity: 0.85; font-style: normal; text-shadow: 0 0 3px rgba(19, 33, 44, 0.35); animation: temp-cae linear infinite; }
 @keyframes temp-cae { to { transform: translate3d(30px, 105vh, 0) rotate(240deg); } }
-/* Gorrito en Ya */
+/* Gorrito en Moya */
 :root[data-decos~='gorro'] .ya-av { position: relative; overflow: visible; }
 :root[data-decos~='gorro'] .ya-av::after { content: ''; position: absolute; top: -13px; right: -9px; width: 26px; height: 22px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'%3E%3Cpath d='M3 18 C5 7 13 1 21 5 C17 6 16 10 18 15 Z' fill='%23d64545'/%3E%3Crect x='1' y='15' width='19' height='6' rx='3' fill='%23fff'/%3E%3Ccircle cx='22' cy='5' r='3.2' fill='%23fff'/%3E%3C/svg%3E") no-repeat center / contain;

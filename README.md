@@ -7,8 +7,8 @@ con el precio del barrio al lado y sin avisos pagos colados en los resultados. P
 
 | Página | Ruta | Qué hace |
 |---|---|---|
-| Portada | `/` (y `/ar/mendoza/gran-mendoza`) | Mapa ilustrado a pantalla completa, el asistente **Ya** como entrada principal, destacados (marcados como publicidad), novedades, servicios, simulador de crédito y regiones. |
-| Buscador | `/buscar` | Ya arriba, zonas en un toque y filtros completos como plan B (panel lateral). El estado vive en la URL: cualquier búsqueda se puede compartir. |
+| Portada | `/` (y `/ar/mendoza/gran-mendoza`) | Mapa ilustrado a pantalla completa, el asistente **Moya** como entrada principal, destacados (marcados como publicidad), novedades, servicios, simulador de crédito y regiones. |
+| Buscador | `/buscar` | Moya arriba, zonas en un toque y filtros completos como plan B (panel lateral). El estado vive en la URL: cualquier búsqueda se puede compartir. |
 | Ficha | `/propiedad/[id-titulo-barrio]` | Portada tipo historias deslizables (foto, videos, barrio, números), precio en pesos y dólares, m² comparado, todas las inmobiliarias que la publican. Desde el buscador abre como ventana sin perder la búsqueda. |
 | Buscá tu casa | `/busca-tu-casa` | Ordena propiedades y zonas por cuánto te simplifican la semana (trabajo, deporte, familia, zonas que te gustan). |
 | Regiones | `/[país]/[provincia]/[región]` | Multizona. Las regiones que todavía no tienen propiedades muestran "muy pronto". |

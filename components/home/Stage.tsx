@@ -120,14 +120,14 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
           }}
         >
           <div className="ya-composer-top">
-            <span className="ya-av" aria-hidden="true">ya</span>
+            <span className="ya-av" aria-hidden="true">moya</span>
             <span className="ya-hello">{hero.hello}</span>
             <Seg dark label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']]} value={op} onChange={setOp} />
           </div>
           <div className="ya-composer-row">
             <label htmlFor="stage-q" className="sr-only">Qué buscás</label>
             <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
-            <button className="btn btn-primary" type="submit">Preguntarle a Ya</button>
+            <button className="btn btn-primary" type="submit">Preguntarle a Moya</button>
           </div>
           <div className="ya-hints">
             {HINTS.map((h) => (
