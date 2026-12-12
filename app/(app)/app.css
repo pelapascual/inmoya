@@ -287,3 +287,5 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .pt-item legend { font-weight: 700; font-size: 13px; padding: 0 6px; }
 .pt-save { position: sticky; bottom: 12px; z-index: 5; display: flex; justify-content: flex-end; }
 .pt-save .btn { box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.35); }
+.temp-prev { border-radius: 10px; padding: 8px 12px; color: #fff; font-size: 13px; background: linear-gradient(90deg, var(--temp-a), var(--temp-b)); }
+.temp-prev b { text-decoration: underline; }

@@ -5,6 +5,7 @@ import { YaLauncher } from '@/components/ya/YaLauncher';
 import { InstallApp } from '@/components/pwa/InstallApp';
 import { AnnounceBar } from '@/components/ads/Banner';
 import { WatchHost } from '@/components/search/WatchSheet';
+import { SeasonDress } from '@/components/SeasonDress';
 
 export const metadata: Metadata = {
   manifest: '/app.webmanifest',
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <SeasonDress />
       <AnnounceBar />
       <Header />
       {children}
