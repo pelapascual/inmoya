@@ -32,18 +32,20 @@ function estado(e) {
   log('Actualización: ' + e.estado + (e.mensaje ? ' · ' + e.mensaje : ''));
 }
 
-function bajar(url, dest, saltos = 6) {
+function bajar(url, dest, saltos = 6, sinToken = false) {
   return new Promise((ok, mal) => {
     const u = new URL(url);
     const headers = { 'User-Agent': 'inmoya-actualizador', Accept: 'application/octet-stream' };
     // Si el repositorio es privado se usa un token de solo lectura, y solo se manda a GitHub.
-    if (process.env.GITHUB_TOKEN && /(^|\.)github\.com$/.test(u.hostname)) headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+    if (!sinToken && process.env.GITHUB_TOKEN && /(^|\.)github\.com$/.test(u.hostname)) headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
     https.get(u, { headers }, (r) => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
         r.resume();
         if (!saltos) return mal(new Error('Demasiadas redirecciones'));
-        return bajar(new URL(r.headers.location, u).toString(), dest, saltos - 1).then(ok, mal);
+        return bajar(new URL(r.headers.location, u).toString(), dest, saltos - 1, sinToken).then(ok, mal);
       }
+      // Token vencido o mal copiado: se reintenta sin token (sirve si el repositorio es público).
+      if ((r.statusCode === 401 || r.statusCode === 403) && headers.Authorization) { r.resume(); return bajar(url, dest, saltos, true).then(ok, mal); }
       if (r.statusCode !== 200) { r.resume(); return mal(new Error('GitHub respondió ' + r.statusCode)); }
       const f = fs.createWriteStream(dest);
       r.pipe(f);

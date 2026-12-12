@@ -22,11 +22,13 @@ export function actualizador(): Actualizador | null {
 }
 
 /** Últimas versiones publicadas en GitHub (las arma GitHub solo cada vez que se sube código). */
-export async function releases(): Promise<{ list: Release[]; error?: string }> {
+export async function releases(conToken = !!process.env.GITHUB_TOKEN): Promise<{ list: Release[]; error?: string }> {
   try {
     const h: Record<string, string> = { 'User-Agent': 'inmoya-actualizador', Accept: 'application/vnd.github+json' };
-    if (process.env.GITHUB_TOKEN) h.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+    if (conToken) h.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
     const r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=12`, { headers: h, cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    // Token vencido o mal copiado: se prueba sin token (alcanza si el repositorio es público).
+    if (conToken && (r.status === 401 || r.status === 403)) return releases(false);
     if (!r.ok) return { list: [], error: r.status === 404 ? 'No encuentro el repositorio (¿es privado? falta GITHUB_TOKEN).' : `GitHub respondió ${r.status}.` };
     const data = (await r.json()) as { tag_name: string; name: string; body: string; published_at: string; draft: boolean; assets: { name: string; url: string; browser_download_url: string }[] }[];
     return {
@@ -35,7 +37,7 @@ export async function releases(): Promise<{ list: Release[]; error?: string }> {
         .map((d) => {
           const a = d.assets.find((x) => x.name === 'inmoya-sitio.tar.gz');
           // Con token se baja por la API (sirve para repos privados); sin token, por el link público.
-          const url = a ? (process.env.GITHUB_TOKEN ? a.url : a.browser_download_url) : null;
+          const url = a ? (conToken ? a.url : a.browser_download_url) : null;
           return { tag: d.tag_name, titulo: (d.name || d.tag_name).replace(/^v\d+ · /, ''), notas: d.body || '', fecha: d.published_at, url };
         }),
     };
