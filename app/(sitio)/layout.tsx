@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { TAB_ICONS } from '@/lib/seo';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { YaLauncher } from '@/components/ya/YaLauncher';
@@ -9,7 +10,7 @@ import { SeasonDress } from '@/components/SeasonDress';
 
 export const metadata: Metadata = {
   manifest: '/app.webmanifest',
-  icons: { apple: '/icons/apple-app.png' },
+  icons: { icon: TAB_ICONS, apple: '/icons/apple-app.png' },
 };
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {

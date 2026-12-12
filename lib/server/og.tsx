@@ -41,6 +41,28 @@ async function photoData(url?: string) {
   }
 }
 
+/**
+ * La foto principal tal cual (sin textos encima), pasada a JPG liviano de hasta 1200 px:
+ * es lo que se ve al compartir una propiedad. Devuelve null si no hay foto subida.
+ */
+export async function ogPhoto(url?: string) {
+  const m = url?.match(/^\/media\/([a-zA-Z0-9_-]+)\/([a-zA-Z0-9_-]+)$/);
+  if (!m) return null;
+  const file = path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, m[1], `${m[2]}-1600.webp`);
+  try {
+    const jpg = await sharp(await fs.promises.readFile(file))
+      .resize({ width: W, height: W, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer();
+    return new Response(new Uint8Array(jpg), {
+      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800', 'Content-Length': String(jpg.length) },
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function ogCard(o: { kicker: string; title: string; price?: string; sub?: string; photo?: string; bg?: string; ink?: string }) {
   const photo = await photoData(o.photo);
   const f = await loadFonts();

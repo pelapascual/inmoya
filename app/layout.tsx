@@ -4,6 +4,7 @@ import './globals.css';
 import { Analytics } from '@/components/Analytics';
 import { A11yPrefs } from '@/components/A11yPrefs';
 import { PREF_SCRIPT } from '@/lib/prefs';
+import { OG_LOGO, TAB_ICONS } from '@/lib/seo';
 
 // Momento del día para el tono del header (amanecer, día, atardecer, noche).
 const MOMENTO_SCRIPT = "try{var h=new Date().getHours();document.documentElement.dataset.momento=h>=6&&h<10?'amanecer':h>=10&&h<18?'dia':h>=18&&h<21?'atardecer':'noche'}catch(e){}";
@@ -16,8 +17,10 @@ export const metadata: Metadata = {
   title: { default: 'inmoya · Todas las propiedades de Gran Mendoza', template: '%s · inmoya' },
   description: 'Todas las inmobiliarias de Gran Mendoza en un solo lugar. Cada propiedad una sola vez, con el precio del barrio al lado y sin avisos pagos colados.',
   metadataBase: new URL('https://inmoya.com.ar'),
-  openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', images: [{ url: '/og/sitio', width: 1200, height: 630 }] },
-  twitter: { card: 'summary_large_image' },
+  openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', images: [OG_LOGO] },
+  // Tarjeta chica con el logo cuadrado; las propiedades usan la grande con su foto.
+  twitter: { card: 'summary', images: [OG_LOGO.url] },
+  icons: { icon: TAB_ICONS, apple: '/icons/apple-app.png' },
   applicationName: 'inmoya',
   appleWebApp: { capable: true, title: 'inmoya', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
