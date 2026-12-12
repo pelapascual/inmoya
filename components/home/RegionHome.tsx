@@ -3,6 +3,7 @@ import { Stage } from './Stage';
 import { RegionsGrid } from './RegionsGrid';
 import { NewsTabs } from './NewsTabs';
 import { CreditSim } from './CreditSim';
+import { BannerSlot } from '@/components/ads/Banner';
 import { ZoneArt } from '@/components/ZoneArt';
 import { ZONES, avgM2, countByZone } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
@@ -48,6 +49,8 @@ export function RegionHome({ regionName, countryName }: { regionName: string; co
           </div>
         </section>
 
+        <BannerSlot slot="home_hero" className="section" />
+
         <section className="section reveal" aria-label="Destacados">
           <div className="section-head">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -76,6 +79,8 @@ export function RegionHome({ regionName, countryName }: { regionName: string; co
             ))}
           </div>
         </section>
+
+        <BannerSlot slot="home_mid" className="section" />
 
         <NewsTabs />
 

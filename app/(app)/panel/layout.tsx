@@ -24,6 +24,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     ...(biz.kind === 'inmobiliaria' ? [{ href: '/panel/importar', label: 'Importar propiedades' }] : []),
     { href: '/panel/redes', label: 'Instagram y videos' },
     { href: '/panel/negocio', label: 'Mi negocio' },
+    { href: '/panel/publicitar', label: 'Publicitar' },
     { href: '/panel/pagos', label: 'Pagos', count: c.debt },
     { href: '/panel/plan', label: 'Plan' },
   ];

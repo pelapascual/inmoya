@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // Genera un servidor Node autónomo (.next/standalone) para correr en servidor propio o Docker.
   output: 'standalone',
   poweredByHeader: false,
+  // Los banners suben dos imágenes por formulario (se achican en el servidor).
+  experimental: { serverActions: { bodySizeLimit: '26mb' } },
   images: {
     // Las fotos de las inmobiliarias se sirven en AVIF (o WebP si el navegador no lo soporta),
     // recortadas al tamaño exacto de cada pantalla y cacheadas en el CDN.

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PropertyCard } from '../PropertyCard';
 import { Ficha } from '../Ficha';
 import { Seg } from '../Seg';
@@ -11,6 +11,7 @@ import { DOLAR, ZONES, allProps, avgM2, conv, fmtC, propById, shortC, zoneName }
 import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { AlertSheet } from './AlertSheet';
+import { BannerSlot, BannerView, useBanners } from '../ads/Banner';
 import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import type { Op, ZoneId } from '@/lib/types';
@@ -61,6 +62,8 @@ export function SearchApp() {
   const live = useLive();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => search(f), [f, live]);
+  const adCtx = useMemo(() => ({ zonas: f.zonas, op: f.op, tipo: f.tipo === 'all' ? undefined : f.tipo }), [f.zonas, f.op, f.tipo]);
+  const inline = useBanners('buscar_lista', adCtx, 3);
   const count = useAnimatedNumber(list.length);
   const isV = f.op === 'venta';
   const cur = f.cur;
@@ -351,6 +354,8 @@ export function SearchApp() {
             </div>
           </div>
 
+          <BannerSlot slot="buscar_top" ctx={adCtx} />
+
           {active.length > 0 && (
             <div className="chips active-chips">
               {active.map((a) => (
@@ -372,9 +377,15 @@ export function SearchApp() {
             </div>
           ) : (
             <div className="grid-cards">
-              {list.slice(0, shown).map((p, i) => (
-                <PropertyCard key={p.id} p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} />
-              ))}
+              {list.slice(0, shown).map((p, i) => {
+                const ad = (i + 1) % 9 === 0 && i + 1 < list.length ? inline[((i + 1) / 9 - 1) % Math.max(1, inline.length)] : undefined;
+                return (
+                  <Fragment key={p.id}>
+                    <PropertyCard p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} />
+                    {ad && <BannerView b={ad} slot="buscar_lista" shape="card" />}
+                  </Fragment>
+                );
+              })}
             </div>
           )}
           {shown < list.length && (
@@ -405,10 +416,7 @@ export function SearchApp() {
             <strong className="display" style={{ fontSize: 22, marginTop: 6 }}>Probá Buscá tu casa →</strong>
             <span style={{ fontSize: 14, color: 'var(--soft)', marginTop: 4 }}>Contanos dónde laburás y qué deporte hacés, y te ordenamos todo por match.</span>
           </Link>
-          <div className="panel" style={{ padding: '14px 16px', display: 'flex', gap: 10, alignItems: 'center' }}>
-            <span className="ad-tag">Publicidad</span>
-            <span style={{ fontSize: 13 }}>Los avisos pagos van en este espacio y no cambian el orden de los resultados.</span>
-          </div>
+          <BannerSlot slot="buscar_lateral" ctx={adCtx} shape="card" />
         </aside>
       </div>
 

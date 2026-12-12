@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { DATA_DIR, db, getSetting, now, tx } from './db';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
+import { activateBanner } from './banners';
 
 // Cobros de inmoya. Hoy: transferencia a un alias (Lemon) con comprobante y aprobación manual.
 // Mercado Pago queda armado (lib/server/mp.ts) y se prende desde el super admin cuando haya credenciales.
@@ -66,6 +67,10 @@ function applyEffect(c: Charge) {
   if (c.kind === 'destacado' && c.listing_id) {
     const l = db().prepare('SELECT featured_until FROM listings WHERE id = ?').get(c.listing_id) as { featured_until: number | null } | undefined;
     if (l) db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(Math.max(t, l.featured_until ?? 0) + MONTH, c.listing_id);
+  }
+  if (c.kind === 'publicidad') {
+    const meta = c.meta ? (JSON.parse(c.meta) as { banner?: number }) : {};
+    if (meta.banner) activateBanner(meta.banner);
   }
   if (c.kind === 'plan') {
     const meta = c.meta ? (JSON.parse(c.meta) as { plan?: string }) : {};

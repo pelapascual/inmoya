@@ -3,6 +3,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { YaLauncher } from '@/components/ya/YaLauncher';
 import { InstallApp } from '@/components/pwa/InstallApp';
+import { AnnounceBar } from '@/components/ads/Banner';
 
 export const metadata: Metadata = {
   manifest: '/app.webmanifest',
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <AnnounceBar />
       <Header />
       {children}
       <Footer />

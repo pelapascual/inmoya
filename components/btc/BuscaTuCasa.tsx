@@ -7,6 +7,7 @@ import { FavButton } from '../PropertyCard';
 import { PROPS, ZONES, fmtC, propSlug, zoneById } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import { track } from '@/lib/track';
+import { BannerSlot } from '../ads/Banner';
 import type { Op, Prop, ZoneId } from '@/lib/types';
 import { LINES, MODES, NEAR, km, lineKm, linesNear, modeShort, type Mode, type ModeId, type Pt } from '@/lib/btc-config';
 
@@ -438,10 +439,7 @@ export function BuscaTuCasa() {
           </section>
         )}
 
-        <section className="panel" aria-label="Publicidad" style={{ padding: '14px 18px', display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-          <span className="ad-tag">Publicidad</span>
-          <span style={{ fontSize: 14, flex: '1 1 300px' }}>Los destacados pagos van acá, marcados. Nunca cambian el orden por match.</span>
-        </section>
+        <BannerSlot slot="btc" ctx={{ op: s.op, zonas: best ? [best.z.id] : [] }} />
       </div>
     </div>
   );

@@ -79,6 +79,15 @@ const MIGRATIONS: string[] = [
      city TEXT, consent INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL);
    CREATE INDEX contacts_last ON contacts(last_at);
    CREATE TABLE contact_notes (id INTEGER PRIMARY KEY, contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, text TEXT NOT NULL, author TEXT, ts INTEGER NOT NULL);`,
+  `CREATE TABLE banners (
+     id INTEGER PRIMARY KEY, name TEXT NOT NULL, business_id INTEGER REFERENCES businesses(id) ON DELETE SET NULL, advertiser TEXT NOT NULL,
+     kind TEXT NOT NULL DEFAULT 'imagen', image TEXT, image_m TEXT, title TEXT, text TEXT, cta TEXT, link TEXT NOT NULL, color TEXT,
+     slots TEXT NOT NULL DEFAULT '[]', target TEXT NOT NULL DEFAULT '{}', starts_at INTEGER, ends_at INTEGER, weight INTEGER NOT NULL DEFAULT 1,
+     cap INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pendiente', months INTEGER NOT NULL DEFAULT 1, price REAL NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL);
+   CREATE INDEX banners_status ON banners(status);
+   CREATE TABLE banner_stats (banner_id INTEGER NOT NULL REFERENCES banners(id) ON DELETE CASCADE, day TEXT NOT NULL, slot TEXT NOT NULL,
+     views INTEGER NOT NULL DEFAULT 0, clicks INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (banner_id, day, slot));`,
 ];
 
 function seedRegions(db: DatabaseSync) {
