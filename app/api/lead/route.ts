@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { db, now } from '@/lib/server/db';
 import { PUBLIC_OFFSET } from '@/lib/server/listings';
 import { touchContact } from '@/lib/server/crm';
+import { pushBusiness } from '@/lib/server/push';
 
 // Consulta de un interesado desde la ficha. Llega a la bandeja del negocio en su panel.
 const recent = new Map<string, number[]>();
@@ -24,5 +25,7 @@ export async function POST(req: NextRequest) {
   if (!l) return new Response('No existe', { status: 404 });
   db().prepare('INSERT INTO leads (business_id, listing_id, name, contact, message, ts) VALUES (?,?,?,?,?,?)').run(l.business_id, l.id, name, contact, message, t);
   touchContact({ name, contact, source: 'consulta', city: req.headers.get('cf-ipcity') });
+  // Aviso al instante al celu del negocio (si activó las notificaciones).
+  pushBusiness(l.business_id, { title: `Nueva consulta de ${name || 'alguien'}`, body: message ? message.slice(0, 120) : 'Tocá para verla y responder.', url: '/panel/consultas', tag: 'lead' }).catch(() => {});
   return new Response(null, { status: 204 });
 }

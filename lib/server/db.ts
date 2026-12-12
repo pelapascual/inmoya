@@ -110,6 +110,13 @@ const MIGRATIONS: string[] = [
      notes TEXT, created_at INTEGER NOT NULL);
    CREATE INDEX contact_people_c ON contact_people(contact_id);
    ALTER TABLE contacts ADD COLUMN extra TEXT NOT NULL DEFAULT '{}';`,
+  `CREATE TABLE push_subs (id INTEGER PRIMARY KEY, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+     kind TEXT NOT NULL DEFAULT 'cliente', user_id INTEGER, business_id INTEGER, tokens TEXT NOT NULL DEFAULT '[]', zonas TEXT NOT NULL DEFAULT '[]',
+     device TEXT, created_at INTEGER NOT NULL, last_ok INTEGER, fails INTEGER NOT NULL DEFAULT 0);
+   CREATE TABLE push_campaigns (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT, url TEXT, image TEXT, audience TEXT NOT NULL DEFAULT '{}',
+     status TEXT NOT NULL DEFAULT 'enviada', targets INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
+     received INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, author TEXT, created_at INTEGER NOT NULL);
+   CREATE TABLE push_sent (ref TEXT PRIMARY KEY, ts INTEGER NOT NULL);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

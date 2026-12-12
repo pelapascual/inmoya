@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ShareButton } from '../ShareButton';
+import { PushButton } from '../pwa/PushButton';
 
 type A = { token: string; summary: string; query: string; status: string; created_at: number; matches: { id: number; name: string }[] };
 
@@ -27,6 +28,7 @@ export function MyAlerts() {
     );
   return (
     <div style={{ display: 'grid', gap: 12 }}>
+      <PushButton className="btn btn-line" label="Avisame también por notificación" />
       {list.map((a) => (
         <div key={a.token} className="al-empty" style={{ opacity: a.status === 'activa' ? 1 : 0.6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>

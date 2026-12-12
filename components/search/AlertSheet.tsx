@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/track';
 import { openInstall } from '@/components/pwa/InstallApp';
+import { PushButton } from '../pwa/PushButton';
+import { syncPush } from '@/lib/push-client';
 
 /** Formulario corto para dejar una alerta de búsqueda. */
 export function AlertSheet({ query, summary, results, source, onClose }: { query: string; summary: string; results: number; source: string; onClose: () => void }) {
@@ -37,6 +39,7 @@ export function AlertSheet({ query, summary, results, source, onClose }: { query
       if (token && !mine.includes(token)) localStorage.setItem('iy_alerts', JSON.stringify([token, ...mine].slice(0, 30)));
     } catch {}
     try { localStorage.setItem('iy_alert_contact', JSON.stringify({ name: fd.get('name'), whatsapp: fd.get('whatsapp'), email: fd.get('email') })); } catch {}
+    syncPush();
     setDone(true);
   }
 
@@ -53,6 +56,7 @@ export function AlertSheet({ query, summary, results, source, onClose }: { query
             <h2 id="al-t">¡Listo! Te avisamos</h2>
             <p>Apenas entre <b>{summary.toLowerCase()}</b>, te escribimos. La ves en <a href="/mis-alertas">Mis alertas</a> y te das de baja cuando quieras.</p>
             <div className="al-row">
+              <PushButton className="btn btn-line" label="Avisame al celu" compact />
               <button className="btn btn-line" onClick={() => openInstall()}>Instalar la app</button>
               <button className="btn btn-primary" onClick={onClose}>Seguir buscando</button>
             </div>

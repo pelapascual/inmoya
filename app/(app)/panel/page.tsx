@@ -11,6 +11,7 @@ import { fmtC, propSlug, zoneName } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
 import { parseMedia } from '@/lib/media';
 import { AppCard } from '@/components/pwa/InstallApp';
+import { PushButton } from '@/components/pwa/PushButton';
 
 const TABS = [['todas', 'Todas'], ['venta', 'Venta'], ['alquiler', 'Alquiler'], ['otras', 'Pausadas y borradores']] as const;
 const OK: Record<string, string> = {
@@ -60,6 +61,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
       </div>
       {sp.ok && OK[sp.ok] && <div className={sp.ok === 'limite' || sp.ok === 'sin-destacados' ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
       <AppCard />
+      <div className="row" style={{ alignItems: 'center', gap: 10 }}><PushButton kind="negocio" className="btn btn-line sm" label="Avisarme cada consulta en este dispositivo" /></div>
 
       {doneN < todo.length && (
         <section className="card welcome" aria-label="Primeros pasos">

@@ -2,7 +2,7 @@
 // Favoritos con aviso ("Avisame si baja"), del lado del navegador. Sin cuenta: se guarda un código en este celu o compu.
 const KEY = 'iy_watch';
 export const watchToken = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
-export const setWatchToken = (t: string) => { try { localStorage.setItem(KEY, t); } catch {} };
+export const setWatchToken = (t: string) => { try { localStorage.setItem(KEY, t); } catch {} import('./push-client').then((m) => m.syncPush()).catch(() => {}); };
 
 type Ask = { listing: number; reason: 'fav' | 'boton' } | null;
 let ask: Ask = null;

@@ -7,6 +7,7 @@ import { expireBanners } from '@/lib/server/banners';
 import { importInfo, importOSM } from '@/lib/server/places';
 import { checkWatches } from '@/lib/server/watches';
 import { dailyMails } from '@/lib/server/notify';
+import { personalPushes } from '@/lib/server/push';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -27,6 +28,7 @@ export async function GET(req: NextRequest) {
   const pi = importInfo();
   if (!pi || Date.now() - pi.at > 30 * 864e5) out.push(`Lugares: ${(await importOSM()).msg}`);
   for (const b of bizs) out.push(`${b.id}: ${await syncFeed(b.id)}`);
+  out.push(`Notificaciones personales: ${await personalPushes()}`);
   out.push(`Mails enviados: ${await dailyMails()}`);
   return new Response(out.join('\n') || 'Sin feeds', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }
