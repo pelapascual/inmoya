@@ -18,7 +18,7 @@ type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: bo
 function question(step: number, f: Filters) {
   switch (STEPS[step]) {
     case 'op': return OP_Q;
-    case 'tipo': return '¿Buscás casa, departamento o PH?';
+    case 'tipo': return '¿Qué tipo de propiedad buscás?';
     case 'dorm': return '¿Cuántos dormitorios necesitás como mínimo?';
     case 'zona': return '¿En qué zona te gustaría vivir? Si no sabés, te ayudo con Buscá tu casa.';
     case 'precio': return '¿Hasta cuánto querés gastar' + (f.op === 'venta' ? '?' : ' por mes?');
@@ -30,7 +30,7 @@ function question(step: number, f: Filters) {
 function options(step: number, f: Filters): Opt[] {
   switch (STEPS[step]) {
     case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }], ['Vender', { owner: 'venta' }], ['Poner en alquiler', { owner: 'alquiler' }]];
-    case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Fin de semana', { tipo: 'Quinta' }], ['Terreno', { tipo: 'Terreno' }], ['Finca o campo', { tipo: 'Finca' }], ['Local u oficina', { tipo: 'Local' }], ['Galpón', { tipo: 'Galpon' }], ['Me da igual', { tipo: 'all' }]];
+    case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Fin de semana', { tipo: 'Quinta' }], ['Terreno', { tipo: 'Terreno' }], ['Finca', { tipo: 'Finca' }], ['Campo', { tipo: 'Estancia' }], ['Bodega', { tipo: 'Bodega' }], ['Local', { tipo: 'Local' }], ['Oficina', { tipo: 'Oficina' }], ['Consultorio', { tipo: 'Consultorio' }], ['Fondo de comercio', { tipo: 'Fondo' }], ['Galpón', { tipo: 'Galpon' }], ['Fábrica', { tipo: 'Industria' }], ['Hangar', { tipo: 'Hangar' }], ['Hotel o cabañas', { tipo: 'Hotel' }], ['Edificio', { tipo: 'Edificio' }], ['Cochera', { tipo: 'Cochera' }], ['Me da igual', { tipo: 'all' }]];
     case 'dorm': return [['1', { dorm: 1 }], ['2', { dorm: 2 }], ['3', { dorm: 3 }], ['4 o más', { dorm: 4 }]];
     case 'zona': return [...ZONES.map((z): Opt => [z.name, { zonas: [z.id] }]), ['Me da igual', { zonas: [] }], ['No sé, ayudame', { btc: true }]];
     case 'precio': {

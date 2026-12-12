@@ -3,14 +3,15 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { IconClose, IconMenu } from './Icons';
+import { HeaderBell } from './pwa/HeaderBell';
 
 const LINKS = [
   { href: '/buscar', label: 'Comprar' },
   { href: '/buscar?op=alquiler', label: 'Alquilar' },
   { href: '/busca-tu-casa', label: 'Buscá tu casa' },
   { href: '/mis-alertas', label: 'Mis alertas' },
-  { href: '/#servicios', label: 'Servicios' },
-  { href: '/#inmobiliarias', label: 'Para inmobiliarias' },
+  { href: '/servicios', label: 'Servicios' },
+  { href: '/para-inmobiliarias', label: 'Para inmobiliarias' },
 ];
 
 function NavLinks({ onClick }: { onClick?: () => void }) {
@@ -50,7 +51,7 @@ export function Header() {
           <Link href="/" className="logo" aria-label="inmoya, inicio">
             inmo<b>ya</b>
           </Link>
-          <Link href="/#regiones" className="hdr-region" data-track="hdr_region">
+          <Link href="/regiones" className="hdr-region" data-track="hdr_region">
             <span className="dotlive" aria-hidden="true" /> Gran Mendoza
           </Link>
           <nav className="nav" aria-label="Principal">
@@ -59,6 +60,7 @@ export function Header() {
             </Suspense>
           </nav>
           <div className="hdr-cta">
+            <HeaderBell />
             <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>
             <Link href="/sumate" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_gratis">
               Publicá tu propiedad

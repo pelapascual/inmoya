@@ -1,7 +1,7 @@
 // Tipos de propiedad y los datos propios de cada uno (hectáreas y riego en fincas, altura en galpones, rubro en locales...).
 import type { Tipo } from './types';
 
-export type Group = 'vivienda' | 'terreno' | 'campo' | 'comercial' | 'industrial';
+export type Group = 'vivienda' | 'terreno' | 'campo' | 'comercial' | 'industrial' | 'otros';
 export type TipoDef = { id: Tipo; name: string; short: string; plural: string; group: Group; rooms: boolean };
 
 export const TIPOS: TipoDef[] = [
@@ -12,11 +12,17 @@ export const TIPOS: TipoDef[] = [
   { id: 'Terreno', name: 'Terreno o lote', short: 'Terreno', plural: 'terrenos', group: 'terreno', rooms: false },
   { id: 'Finca', name: 'Finca', short: 'Finca', plural: 'fincas', group: 'campo', rooms: false },
   { id: 'Estancia', name: 'Estancia o campo', short: 'Estancia', plural: 'estancias y campos', group: 'campo', rooms: false },
+  { id: 'Bodega', name: 'Bodega', short: 'Bodega', plural: 'bodegas', group: 'campo', rooms: false },
   { id: 'Local', name: 'Local comercial', short: 'Local', plural: 'locales', group: 'comercial', rooms: false },
   { id: 'Oficina', name: 'Oficina', short: 'Oficina', plural: 'oficinas', group: 'comercial', rooms: false },
+  { id: 'Consultorio', name: 'Consultorio', short: 'Consultorio', plural: 'consultorios', group: 'comercial', rooms: false },
   { id: 'Fondo', name: 'Fondo de comercio', short: 'Fondo de comercio', plural: 'fondos de comercio', group: 'comercial', rooms: false },
   { id: 'Galpon', name: 'Galpón o depósito', short: 'Galpón', plural: 'galpones', group: 'industrial', rooms: false },
   { id: 'Industria', name: 'Fábrica o planta industrial', short: 'Fábrica', plural: 'fábricas', group: 'industrial', rooms: false },
+  { id: 'Hangar', name: 'Hangar', short: 'Hangar', plural: 'hangares', group: 'industrial', rooms: false },
+  { id: 'Hotel', name: 'Hotel, hostel o cabañas', short: 'Hotel o cabañas', plural: 'hoteles y cabañas', group: 'otros', rooms: false },
+  { id: 'Edificio', name: 'Edificio en block', short: 'Edificio', plural: 'edificios', group: 'otros', rooms: false },
+  { id: 'Cochera', name: 'Cochera', short: 'Cochera', plural: 'cocheras', group: 'otros', rooms: false },
 ];
 export const TIPO_IDS = TIPOS.map((t) => t.id);
 export const tipoDef = (id: string) => TIPOS.find((t) => t.id === id) ?? TIPOS[0];
@@ -24,6 +30,7 @@ export const isTipo = (v: unknown): v is Tipo => TIPO_IDS.includes(v as Tipo);
 export const GROUPS: { id: Group; name: string }[] = [
   { id: 'vivienda', name: 'Para vivir' }, { id: 'terreno', name: 'Terrenos' }, { id: 'campo', name: 'Fincas y campos' },
   { id: 'comercial', name: 'Comercios y oficinas' }, { id: 'industrial', name: 'Galpones e industria' },
+  { id: 'otros', name: 'Hoteles, edificios y cocheras' },
 ];
 
 /** Datos propios de cada grupo. Se guardan en listings.attrs (JSON). */
@@ -47,6 +54,10 @@ export const ATTRS: AttrDef[] = [
   { k: 'trifasica', label: 'Energía trifásica', type: 'bool', groups: ['industrial', 'comercial'] },
   { k: 'oficinas', label: 'Oficinas y baños', type: 'bool', groups: ['industrial'] },
   { k: 'playa', label: 'Playa de maniobras', type: 'bool', groups: ['industrial'] },
+  { k: 'unidades', label: 'Habitaciones o unidades', type: 'num', groups: ['otros'], tipos: ['Hotel', 'Edificio'] },
+  { k: 'habilitado', label: 'Habilitado y funcionando', type: 'bool', groups: ['otros'], tipos: ['Hotel'] },
+  { k: 'cubierta', label: 'Cubierta', type: 'bool', groups: ['otros'], tipos: ['Cochera'] },
+  { k: 'pista', label: 'Acceso a pista', type: 'bool', groups: ['industrial'], tipos: ['Hangar'] },
 ];
 export const attrsFor = (tipo: Tipo) => {
   const t = tipoDef(tipo);
@@ -72,13 +83,19 @@ export function attrsLine(tipo: Tipo, a: Attrs = {}) {
 export function guessTipo(text: string, fallback: Tipo = 'Casa'): Tipo {
   const t = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   if (/fondo de comercio|\bllave\b/.test(t)) return 'Fondo';
+  if (/hangar/.test(t)) return 'Hangar';
+  if (/\bbodega\b(?! para guardar)/.test(t) && !/con bodega/.test(t)) return 'Bodega';
+  if (/\bhotel|hostel|hosteria|cabanas|apart ?hotel|posada/.test(t)) return 'Hotel';
+  if (/edificio en block|edificio completo|edificio entero/.test(t)) return 'Edificio';
+  if (/\bcochera|garage|garaje|estacionamiento/.test(t) && !/casa|depto|departamento/.test(t)) return 'Cochera';
+  if (/consultorio/.test(t)) return 'Consultorio';
   if (/galpon|deposito|\bnave\b|warehouse/.test(t)) return 'Galpon';
   if (/fabrica|industria|planta industrial|factory/.test(t)) return 'Industria';
   if (/\bfinca|vinedo|olivar|\bchacra\b/.test(t)) return 'Finca';
   if (/estancia|\bcampo\b|ranch|farm/.test(t)) return 'Estancia';
-  if (/terreno|\blote\b|\bland\b/.test(t)) return 'Terreno';
+  if (/terreno|\blote\b|baldio|\bland\b/.test(t)) return 'Terreno';
   if (/\blocal\b|comercial|\bstore\b|\bshop\b/.test(t)) return 'Local';
-  if (/oficina|consultorio|office/.test(t)) return 'Oficina';
+  if (/oficina|office/.test(t)) return 'Oficina';
   if (/fin de semana|\bquinta\b|casa de campo/.test(t)) return 'Quinta';
   if (/depto|departamento|dpto|monoamb|apartment|duplex en edificio/.test(t)) return 'Depto';
   if (/\bph\b|duplex|triplex/.test(t)) return 'PH';

@@ -289,3 +289,21 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .pt-save .btn { box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.35); }
 .temp-prev { border-radius: 10px; padding: 8px 12px; color: #fff; font-size: 13px; background: linear-gradient(90deg, var(--temp-a), var(--temp-b)); }
 .temp-prev b { text-decoration: underline; }
+
+/* ——— Crear posteo para Instagram ——— */
+.pst { align-items: start; }
+.pst-prev { position: sticky; top: 80px; align-items: center; }
+.pst-frame { position: relative; width: 100%; margin: 0 auto; border-radius: 14px; overflow: hidden; background: var(--line); box-shadow: var(--shadow-lg, 0 10px 30px rgba(0,0,0,.15)); }
+.pst-frame img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.2s; }
+.pst-wait { position: absolute; inset: auto 0 16px; text-align: center; font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.pst-photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.pst-photos button { flex: none; width: 72px; height: 72px; padding: 0; border-radius: 12px; overflow: hidden; border: 3px solid transparent; background: none; cursor: pointer; }
+.pst-photos button[aria-pressed='true'] { border-color: var(--text); }
+.pst-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pst-colors { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pst-colors > button { width: 40px; height: 40px; border-radius: 999px; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.pst-colors > button[aria-pressed='true'] { outline: 3px solid var(--text); outline-offset: 2px; }
+.pst-custom { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.pst-custom input { width: 40px; height: 40px; border: 0; padding: 0; background: none; cursor: pointer; }
+.pst-url { background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 14px; word-break: break-all; }
+@media (max-width: 1000px) { .pst-prev { position: static; } }

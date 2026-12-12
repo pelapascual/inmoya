@@ -14,7 +14,7 @@ const LISTS: Record<Tab, typeof PROPS> = {
 export function NewsTabs({ eyebrow = 'Al día', title = 'Lo nuevo de esta semana' }: { eyebrow?: string; title?: string }) {
   const [tab, setTab] = useState<Tab>('nuevas');
   return (
-    <section className="section reveal" aria-label="Novedades">
+    <section id="novedades" className="section reveal" aria-label="Novedades">
       <div className="section-head">
         <div>
           <p className="eyebrow">{eyebrow}</p>
