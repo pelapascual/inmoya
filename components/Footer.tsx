@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { InstallButton } from '@/components/pwa/InstallApp';
 import { PushButton } from '@/components/pwa/PushButton';
+import { PopularLinks } from '@/components/seo/PopularLinks';
 
 export function Footer() {
   return (
     <footer className="ftr">
+      <PopularLinks />
       <div className="wrap ftr-in">
         <Link href="/" className="logo" style={{ fontSize: 22 }}>
           inmo<b>ya</b>

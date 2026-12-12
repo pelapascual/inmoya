@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { country, province, region } = await params;
   const r = findRegion(country, province, region);
   if (!r) return {};
-  return { title: `Propiedades en ${r.region.name}, ${r.province.name}` };
+  // Gran Mendoza es la portada: esta dirección apunta a "/" para no duplicar. Las regiones que todavía no arrancan no se indexan.
+  if (r.region.live) return { title: `Propiedades en ${r.region.name}, ${r.province.name}`, alternates: { canonical: country === 'ar' && province === 'mendoza' && region === 'gran-mendoza' ? '/' : `/${country}/${province}/${region}` } };
+  return { title: `Propiedades en ${r.region.name}, ${r.province.name}`, robots: { index: false, follow: true } };
 }
 
 export default async function RegionPage({ params }: P) {

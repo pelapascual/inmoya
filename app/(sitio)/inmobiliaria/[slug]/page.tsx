@@ -7,6 +7,7 @@ import { businessProps } from '@/lib/server/listings';
 import { kindLabel } from '@/lib/plans';
 import { ShareButton } from '@/components/ShareButton';
 import type { Business } from '@/lib/server/auth';
+import { abs, ldJson } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -23,8 +24,20 @@ export default async function BizPage({ params }: { params: Promise<{ slug: stri
   if (!b) notFound();
   const props = businessProps(b.id);
   const wa = (b.whatsapp || '').replace(/\D/g, '');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'RealEstateAgent',
+    name: b.name,
+    url: abs(`/inmobiliaria/${b.slug}`),
+    ...(b.about ? { description: b.about.slice(0, 500) } : {}),
+    ...(wa ? { telephone: '+' + wa } : {}),
+    address: { '@type': 'PostalAddress', addressRegion: 'Mendoza', addressCountry: 'AR' },
+    areaServed: 'Gran Mendoza',
+    ...(b.website || b.instagram ? { sameAs: [b.website, b.instagram ? `https://www.instagram.com/${b.instagram}/` : null].filter(Boolean) } : {}),
+  };
   return (
     <main className="wrap" style={{ paddingTop: 24, paddingBottom: 48 }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />
       <section className="panel" style={{ padding: 24, borderRadius: 24, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
           <div style={{ width: 72, height: 72, borderRadius: 20, background: 'var(--mint)', display: 'grid', placeItems: 'center', fontFamily: 'var(--display)', fontWeight: 700, fontSize: 26 }}>

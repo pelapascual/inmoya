@@ -8,6 +8,7 @@ import { BannerSlot } from '@/components/ads/Banner';
 import { NearPlaces } from '@/components/NearPlaces';
 import { PROPS, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
 import { publicPropById, publicProps } from '@/lib/server/listings';
+import { breadcrumbLd, isRealProp, landingPath, ldJson, opDef, propImages, propLd, zoneSeoName } from '@/lib/seo';
 
 export const dynamicParams = true;
 // Las propiedades reales se generan al pedirlas y se refrescan cada minuto.
@@ -25,12 +26,16 @@ const get = (slug: string) => {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = get((await params).slug);
   if (!p) return {};
-  const title = `${p.title || propTitle(p)} ${p.op === 'venta' ? 'en venta' : 'en alquiler'} en ${p.barrio}, ${zoneName(p.zona)}`;
+  const title = `${p.title || propTitle(p)} ${p.op === 'venta' ? 'en venta' : 'en alquiler'} en ${p.barrio}, ${zoneSeoName(p.zona)}`;
+  const desc = `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${propTitle(p)}${p.m2 > 1 ? `, ${p.m2} m²` : ''}${p.baths ? `, ${p.baths} baño${p.baths > 1 ? 's' : ''}` : ''}${p.cochera ? ', cochera' : ''}${p.pileta ? ', pileta' : ''}. ${p.calle ? p.calle + ', ' : ''}${p.barrio}, ${zoneSeoName(p.zona)}, Mendoza.${p.description ? ' ' + p.description.slice(0, 80) : ''}`;
+  const imgs = propImages(p);
   return {
     title,
-    description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${propTitle(p)}. ${p.calle}, ${p.barrio}.`,
+    // Las propiedades de ejemplo no se indexan: solo los avisos reales.
+    robots: isRealProp(p) ? undefined : { index: false, follow: true },
+    description: desc.slice(0, 300),
     alternates: { canonical: `/propiedad/${propSlug(p)}` },
-    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: `/og/propiedad/${p.id}`, width: 1200, height: 630, alt: title }] },
+    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: `/og/propiedad/${p.id}`, width: 1200, height: 630, alt: title }, ...imgs.slice(0, 3).map((url) => ({ url, alt: title }))] },
     twitter: { card: 'summary_large_image' },
   };
 }
@@ -42,13 +47,26 @@ export default async function PropPage({ params }: { params: Promise<{ slug: str
   if (slug !== propSlug(p)) permanentRedirect(`/propiedad/${propSlug(p)}`);
   const pool = p.business ? [...publicProps(), ...PROPS] : PROPS;
   const similar = pool.filter((x) => x.id !== p.id && x.op === p.op && x.zona === p.zona && tipoDef(x.tipo).group === tipoDef(p.tipo).group).slice(0, 4);
+  const op = opDef(p.op);
+  const tipoPl = tipoDef(p.tipo).plural.replace(/^./, (c) => c.toUpperCase());
+  const crumbs = [
+    { name: 'Inicio', path: '/' },
+    { name: op.verbo, path: landingPath({ op: p.op }) },
+    { name: zoneSeoName(p.zona), path: landingPath({ op: p.op, zona: p.zona }) },
+    { name: `${tipoPl} ${op.label} en ${zoneSeoName(p.zona)}`, path: landingPath({ op: p.op, tipo: p.tipo, zona: p.zona }) },
+    { name: p.barrio, path: landingPath({ op: p.op, tipo: p.tipo, zona: p.zona, barrio: p.barrio }) },
+    { name: propTitle(p), path: `/propiedad/${propSlug(p)}` },
+  ];
   return (
     <main className="wrap" style={{ paddingTop: 20 }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson([propLd(p), breadcrumbLd(crumbs)]) }} />
       <nav aria-label="Migas" className="small" style={{ marginBottom: 12, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        <Link href="/">Inicio</Link> ›
-        <Link href={p.op === 'venta' ? '/buscar' : '/buscar?op=alquiler'}>{p.op === 'venta' ? 'Comprar' : 'Alquilar'}</Link> ›
-        <Link href={`/buscar?${p.op === 'alquiler' ? 'op=alquiler&' : ''}zonas=${p.zona}`}>{zoneName(p.zona)}</Link> ›
-        <span>{p.barrio}</span>
+        {crumbs.map((c, i) => (
+          <span key={c.path + i}>
+            {i < crumbs.length - 1 ? <Link href={c.path}>{c.name}</Link> : <span aria-current="page">{c.name}</span>}
+            {i < crumbs.length - 1 && ' ›'}
+          </span>
+        ))}
       </nav>
       <div className="panel" style={{ overflow: 'hidden', borderRadius: 24 }}>
         <Ficha p={p} />
@@ -63,6 +81,9 @@ export default async function PropPage({ params }: { params: Promise<{ slug: str
               <PropertyCard key={s.id} p={s} index={i} />
             ))}
           </div>
+          <p style={{ marginTop: 14 }}>
+            <Link href={landingPath({ op: p.op, tipo: p.tipo, zona: p.zona })}>Ver todas las {tipoDef(p.tipo).plural} {opDef(p.op).label} en {zoneSeoName(p.zona)}</Link>
+          </p>
         </section>
       )}
     </main>
