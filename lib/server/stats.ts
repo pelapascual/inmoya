@@ -14,7 +14,7 @@ export const CLICK_LABELS: Record<string, string> = {
   nav: 'Menú', publica_gratis: 'Publicá tu propiedad', registrar_inmo: 'Sumar mi negocio', ingresar: 'Ingresar', stage_btc: 'Portada: Buscá tu casa',
   stage_filtros: 'Portada: filtros', zone_card: 'Tarjeta de zona', featured: 'Destacadas', ver_mas: 'Ver más resultados', promo_btc: 'Promo Buscá tu casa',
   region: 'Elegir región', region_pill: 'Cambiar región', hdr_region: 'Región (menú)', service: 'Servicios', sim_bancos: 'Simulador de crédito',
-  seg: 'Selector', ficha_view: 'Ver ficha', filter: 'Usar un filtro', filters_open: 'Abrir filtros', ya_open: 'Abrir Moya', ya_option: 'Elegir opción en Moya',
+  seg: 'Selector', ficha_view: 'Ver ficha', filter: 'Usar un filtro', filters_open: 'Abrir filtros', ya_open: 'Abrir Moya', ya_owner: 'Elegir vender o alquilar su propiedad en Moya', ya_option: 'Elegir opción en Moya',
   ya_text: 'Escribirle a Moya', stage_ask: 'Preguntar en la portada', stage_zone: 'Tocar zona en el mapa', btc_input: 'Completar Buscá tu casa', btc_select: 'Elegir casa en Buscá tu casa',
 };
 export const clickLabel = (n: string) => CLICK_LABELS[n] ?? n.replace(/_/g, ' ');
