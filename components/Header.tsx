@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { IconClose, IconMenu } from './Icons';
+import { HeaderBell } from './pwa/HeaderBell';
 
 const LINKS = [
   { href: '/buscar', label: 'Comprar' },
@@ -59,6 +60,7 @@ export function Header() {
             </Suspense>
           </nav>
           <div className="hdr-cta">
+            <HeaderBell />
             <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>
             <Link href="/sumate" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_gratis">
               Publicá tu propiedad
