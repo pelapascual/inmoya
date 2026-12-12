@@ -1,4 +1,5 @@
 'use client';
+import { ShareButton } from '../ShareButton';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -409,6 +410,7 @@ export function SearchApp() {
                 <option value="new">Más nuevas</option>
               </select>
               <button className="btn btn-primary" data-track="alerta_boton" onClick={() => setAlert('boton')}>Avisame cuando entre algo</button>
+              <ShareButton path={'/buscar?' + filtersToQuery(f)} title={`${list.length} ${tipoTxt} ${isV ? 'en venta' : 'en alquiler'} en ${where} · inmoya`} text={`Mirá estas ${tipoTxt} ${isV ? 'en venta' : 'en alquiler'} en ${where} que encontré en inmoya`} campaign="busqueda" />
             </div>
           </div>
 

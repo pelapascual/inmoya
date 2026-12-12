@@ -9,7 +9,13 @@ type Ev = { t?: unknown; ts?: unknown; path?: unknown; prop?: unknown; data?: Re
 const str = (v: unknown, max = 120) => (typeof v === 'string' ? v.slice(0, max) : null);
 const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
 
-function channel(ref: string | null, host: string | null) {
+const UTM: Record<string, string> = { whatsapp: 'WhatsApp', facebook: 'Facebook', x: 'X', email: 'Mail', copia: 'Link copiado', nativo: 'Menú del celu', instagram: 'Instagram' };
+function channel(ref: string | null, host: string | null, utm?: string | null) {
+  if (utm) {
+    const [src, med] = utm.split('|');
+    const name = UTM[src.toLowerCase()] || src;
+    return med === 'compartir' ? `Compartido · ${name}` : name;
+  }
   if (!ref) return 'Directo';
   try {
     const h = new URL(ref).hostname.replace(/^www\./, '');
@@ -41,7 +47,7 @@ function bizOf(publicId: number | null) {
 let lastCleanup = 0;
 
 export async function POST(req: NextRequest) {
-  let body: { sid?: unknown; ref?: unknown; events?: unknown };
+  let body: { sid?: unknown; ref?: unknown; utm?: unknown; events?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -65,7 +71,7 @@ export async function POST(req: NextRequest) {
   const ua = h.get('user-agent') ?? '';
   const device = /ipad|tablet/i.test(ua) ? 'Tablet' : /mobile|android|iphone/i.test(ua) ? 'Celular' : 'Computadora';
   const sid = str(body.sid, 40);
-  const src = channel(str(body.ref, 300), h.get('x-forwarded-host') ?? h.get('host'));
+  const src = channel(str(body.ref, 300), h.get('x-forwarded-host') ?? h.get('host'), str(body.utm, 60));
 
   try {
     const ins = db().prepare(

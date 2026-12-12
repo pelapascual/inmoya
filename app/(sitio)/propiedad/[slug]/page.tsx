@@ -30,7 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title,
     description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${propTitle(p)}. ${p.calle}, ${p.barrio}.`,
     alternates: { canonical: `/propiedad/${propSlug(p)}` },
-    openGraph: p.photos?.length ? { images: [p.photos[0] + '-1600.webp'] } : undefined,
+    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: `/og/propiedad/${p.id}`, width: 1200, height: 630, alt: title }] },
+    twitter: { card: 'summary_large_image' },
   };
 }
 

@@ -4,8 +4,9 @@ import { priceLines } from './PropertyCard';
 import { Stories } from './Stories';
 import { IconInstagram, IconWhatsapp } from './Icons';
 import { Seg } from './Seg';
+import { ShareButton } from './ShareButton';
 import { ZONE_ART } from '@/lib/zone-art';
-import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propTitle, tipoLargo, zoneName } from '@/lib/data';
+import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
 import { attrsFor, tipoDef } from '@/lib/tipos';
@@ -155,11 +156,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             </div>
             <a href="#" className="btn btn-primary" style={{ marginTop: 8 }} data-track="agendar_visita" data-prop={p.id}>Agendar visita</a>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-line" style={{ flex: 1 }} data-track="compartir" data-prop={p.id} onClick={() => {
-                const url = location.origin + '/propiedad/' + p.id;
-                if (navigator.share) navigator.share({ title: 'inmoya', url }).catch(() => {});
-                else navigator.clipboard?.writeText(url);
-              }}>Compartir</button>
+              <ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
               <a href="#" className="btn btn-line" style={{ flex: 1 }} data-track="alerta_precio" data-prop={p.id}>Avisame si baja</a>
             </div>
           </div>

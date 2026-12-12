@@ -40,3 +40,6 @@ export const IconFilter = ({ size }: P) => (
 export const IconWhatsapp = ({ size }: P) => (
   <svg {...base(size)}><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z" /></svg>
 );
+export const IconShare = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M12 3v12" /><path d="m7.5 7.5 4.5-4.5 4.5 4.5" /><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12" /></svg>
+);

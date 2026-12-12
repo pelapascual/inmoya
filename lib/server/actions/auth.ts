@@ -1,8 +1,8 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
-import { db, now, slugify, tx } from '../db';
-import { businessOf, checkPassword, clearTries, currentUser, endSession, hashPassword, isAdminEmail, startSession, tooManyTries } from '../auth';
+import { db, getSetting, now, setSetting, slugify, tx } from '../db';
+import { OWNER_TEMP_PASS, businessOf, checkPassword, clearTries, currentUser, endSession, hashPassword, isAdminEmail, isOwnerEmail, startSession, tooManyTries } from '../auth';
 import { KINDS } from '@/lib/plans';
 import { touchContact } from '../crm';
 import { ZONES } from '@/lib/data';
@@ -17,10 +17,17 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const pass = String(fd.get('password') || '');
   if (!emailOk(email) || !pass) return { error: 'Revisá el email y la contraseña.' };
   if (tooManyTries(email)) return { error: 'Demasiados intentos. Esperá 15 minutos y probá de nuevo.' };
-  const u = db().prepare('SELECT id, pass, role FROM users WHERE email = ?').get(email) as { id: number; pass: string | null; role: string } | undefined;
-  if (!u || !checkPassword(pass, u.pass)) return { error: 'El email o la contraseña no coinciden.' };
+  let u = db().prepare('SELECT id, pass, role FROM users WHERE email = ?').get(email) as { id: number; pass: string | null; role: string } | undefined;
+  // Primer ingreso de la dueña/dueño con la contraseña temporal: crea la cuenta si no existe y pide cambiarla.
+  const temp = isOwnerEmail(email) && getSetting<string>('owner_temp_done', '') !== '1' && checkPassword(pass, OWNER_TEMP_PASS);
+  if (temp && !u) {
+    const id = Number(db().prepare("INSERT INTO users (email, name, pass, role, created_at) VALUES (?, NULL, NULL, 'admin', ?)").run(email, now()).lastInsertRowid);
+    u = { id, pass: null, role: 'admin' };
+  }
+  if (!u || !(temp || checkPassword(pass, u.pass))) return { error: 'El email o la contraseña no coinciden.' };
   clearTries(email);
   await startSession(u.id);
+  if (temp) redirect('/admin/clave');
   const next = safeNext(fd.get('next'));
   if (next) redirect(next);
   redirect(u.role === 'admin' || isAdminEmail(email) ? (businessOf(u.id) ? '/panel' : '/admin') : '/panel');
@@ -83,8 +90,10 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   const cur = String(fd.get('current') || '');
   const next = String(fd.get('next') || '');
   const row = db().prepare('SELECT pass FROM users WHERE id = ?').get(me.id) as { pass: string | null };
-  if (row.pass && !checkPassword(cur, row.pass)) return { error: 'La contraseña actual no coincide.' };
+  const tempOk = isOwnerEmail(me.email) && getSetting<string>('owner_temp_done', '') !== '1' && checkPassword(cur, OWNER_TEMP_PASS);
+  if (row.pass && !tempOk && !checkPassword(cur, row.pass)) return { error: 'La contraseña actual no coincide.' };
   if (next.length < 8) return { error: 'La nueva tiene que tener al menos 8 caracteres.' };
   db().prepare('UPDATE users SET pass = ? WHERE id = ?').run(hashPassword(next), me.id);
+  if (isOwnerEmail(me.email)) setSetting('owner_temp_done', '1'); // la temporal deja de valer
   return { ok: 'Contraseña cambiada.' };
 }

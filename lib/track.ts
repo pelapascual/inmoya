@@ -24,9 +24,24 @@ function sid() {
   }
 }
 
+/** utm_source / utm_medium de la primera página de la visita (links compartidos, campañas). */
+function utm() {
+  try {
+    let u = sessionStorage.getItem('iy_utm');
+    if (u === null) {
+      const q = new URLSearchParams(location.search);
+      u = q.get('utm_source') ? [q.get('utm_source'), q.get('utm_medium') || ''].join('|').slice(0, 60) : '';
+      sessionStorage.setItem('iy_utm', u);
+    }
+    return u || null;
+  } catch {
+    return null;
+  }
+}
+
 function flush() {
   if (!queue.length) return;
-  const body = JSON.stringify({ sid: sid(), ref: document.referrer || null, vw: window.innerWidth, events: queue });
+  const body = JSON.stringify({ sid: sid(), ref: document.referrer || null, utm: utm(), vw: window.innerWidth, events: queue });
   queue = [];
   timer = null;
   const ok = navigator.sendBeacon?.('/api/track', new Blob([body], { type: 'application/json' }));

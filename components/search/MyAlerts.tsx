@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { ShareButton } from '../ShareButton';
 
 type A = { token: string; summary: string; query: string; status: string; created_at: number; matches: { id: number; name: string }[] };
 
@@ -37,6 +38,7 @@ export function MyAlerts() {
           ) : <p>Todavía no entró nada así. Te avisamos.</p>}
           <div className="row">
             <Link href={'/buscar?' + a.query} className="btn btn-line">Ver la búsqueda</Link>
+            <ShareButton path={'/buscar?' + a.query} title={`${a.summary} · inmoya`} text={`Mirá esta búsqueda en inmoya: ${a.summary}`} campaign="busqueda_guardada" />
             {a.status === 'activa' && <button className="btn btn-line" onClick={() => load(a.token)}>Cancelar alerta</button>}
           </div>
         </div>

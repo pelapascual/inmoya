@@ -5,6 +5,7 @@ import { IconInstagram, IconWhatsapp } from '@/components/Icons';
 import { db } from '@/lib/server/db';
 import { businessProps } from '@/lib/server/listings';
 import { kindLabel } from '@/lib/plans';
+import { ShareButton } from '@/components/ShareButton';
 import type { Business } from '@/lib/server/auth';
 
 export const revalidate = 60;
@@ -14,7 +15,7 @@ const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE sl
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const b = getBiz((await params).slug);
   if (!b) return {};
-  return { title: `${b.name}: propiedades en venta y alquiler`, description: b.about?.slice(0, 160) || `Todas las propiedades de ${b.name} en inmoya.`, alternates: { canonical: `/inmobiliaria/${b.slug}` } };
+  return { title: `${b.name}: propiedades en venta y alquiler`, description: b.about?.slice(0, 160) || `Todas las propiedades de ${b.name} en inmoya.`, alternates: { canonical: `/inmobiliaria/${b.slug}` }, openGraph: { title: `${b.name} en inmoya`, description: b.about?.slice(0, 160) || `Todas las propiedades de ${b.name}.`, images: [`/og/negocio/${b.slug}`] } };
 }
 
 export default async function BizPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,6 +39,7 @@ export default async function BizPage({ params }: { params: Promise<{ slug: stri
           {wa && <a className="btn btn-dark" href={`https://wa.me/${wa}?text=${encodeURIComponent('Hola! Los encontré en inmoya.')}`} target="_blank" rel="noopener noreferrer" data-track="whatsapp" data-label={b.name}><IconWhatsapp size={16} /> WhatsApp</a>}
           {b.instagram && <a className="btn btn-line" href={`https://www.instagram.com/${b.instagram}/`} target="_blank" rel="noopener noreferrer" data-track="instagram"><IconInstagram size={16} /> @{b.instagram}</a>}
           {b.website && <a className="btn btn-line" href={b.website} target="_blank" rel="noopener noreferrer nofollow">Sitio web</a>}
+          <ShareButton path={`/inmobiliaria/${b.slug}`} title={`${b.name} en inmoya`} text={`Mirá ${b.name} en inmoya: ${props.length} ${props.length === 1 ? 'propiedad' : 'propiedades'}`} campaign={b.kind || 'negocio'} />
         </div>
         {b.about && <p style={{ flexBasis: '100%', margin: 0 }}>{b.about}</p>}
       </section>

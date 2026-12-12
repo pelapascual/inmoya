@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { onFavAdded, onFavRemoved } from '@/lib/watch-client';
 import { useEffect, useRef } from 'react';
 import { ZoneArt } from './ZoneArt';
+import { ShareButton } from './ShareButton';
 import { Icon360, IconHeart, IconHeartFill, IconInstagram, IconVideo } from './Icons';
 import { ZONE_ART } from '@/lib/zone-art';
 import { attrsLine, tipoDef } from '@/lib/tipos';
@@ -98,10 +99,11 @@ export function PropertyCard({
         ) : (
           <ZoneArt id={p.zona} className="art" />
         )}
-        <div className="tl" style={{ right: 56 }}>
+        <div className="tl" style={{ right: 104 }}>
           {p.featured && <span className="badge gold">Destacada</span>}
           <Badges p={p} />
         </div>
+        <ShareButton variant="icon" path={`/propiedad/${propSlug(p)}`} title={propTitle(p)} text={`Mirá esta propiedad en inmoya: ${propTitle(p)}, ${main}`} campaign="propiedad" prop={p.id} />
         <FavButton id={p.id} />
         <div className="br">
           {hasVideo && <span className="badge media-dot"><IconVideo size={14} /> Video</span>}

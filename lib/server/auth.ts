@@ -33,6 +33,12 @@ export function checkPassword(pw: string, stored: string | null) {
  * Super admin: los mails de ADMIN_EMAILS (separados por coma) y, siempre, la dueña/dueño del sitio.
  * El mail fijo va como huella (sha256) y no en texto, porque el repositorio es público.
  */
+/**
+ * Contraseña temporal de la dueña/dueño (solo su huella scrypt, nunca el texto). Sirve para el primer ingreso
+ * y deja de valer apenas se cambia la contraseña (setting owner_temp_done).
+ */
+export const OWNER_TEMP_PASS = 'scrypt$0df8e9f9b4736e8bd6137f1040106e65$1ee0d3d09e4386f17b96255780f99fa818416f75bdbd50f16205ece8cc1f36bdc052d58806d48f8af78a5361b7725357437b6511ef5a4ceb7ffcbafc783eca1b';
+export const isOwnerEmail = (email: string) => OWNER_HASHES.includes(crypto.createHash('sha256').update(email.trim().toLowerCase()).digest('hex'));
 const OWNER_HASHES = ['53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962'];
 export const isAdminEmail = (email: string) => {
   const e = email.trim().toLowerCase();
