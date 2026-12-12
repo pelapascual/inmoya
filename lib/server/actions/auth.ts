@@ -5,6 +5,7 @@ import { db, getSetting, now, setSetting, slugify, tx } from '../db';
 import { OWNER_TEMP_PASS, businessOf, checkPassword, clearTries, currentUser, endSession, hashPassword, isAdminEmail, isOwnerEmail, startSession, tooManyTries } from '../auth';
 import { KINDS } from '@/lib/plans';
 import { touchContact } from '../crm';
+import { mailSignup } from '../notify';
 import { ZONES } from '@/lib/data';
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -78,9 +79,10 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(uid, name, slug, kind, country, province, region, JSON.stringify(zones), whatsapp || null, me?.email ?? email, kind === 'inmobiliaria' ? 'inicial' : kind === 'particular' ? 'particular' : 'servicios', now()).lastInsertRowid);
     touchContact({ kind: 'negocio', name, whatsapp: whatsapp || null, email: me?.email ?? email, source: 'alta', businessId: bizId, consent: true });
-    return uid;
+    return { uid, bizId };
   });
-  if (!me) await startSession(userId);
+  mailSignup(userId.bizId);
+  if (!me) await startSession(userId.uid);
   redirect('/panel?bienvenida=1');
 }
 

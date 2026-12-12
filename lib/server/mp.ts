@@ -1,4 +1,5 @@
 import 'server-only';
+import { mailApproved } from './notify';
 import { db } from './db';
 import { approveCharge, payInfo, type Charge } from './billing';
 
@@ -50,6 +51,6 @@ export async function mpHandlePayment(paymentId: string) {
   if (!c) return 'sin cobro';
   if (p.status !== 'approved') return p.status;
   if (p.currency_id !== 'ARS' || p.transaction_amount + 0.5 < c.amount) return 'monto distinto';
-  approveCharge(id, 'mercadopago', paymentId);
+  if (approveCharge(id, 'mercadopago', paymentId)) mailApproved(id);
   return 'aprobado';
 }

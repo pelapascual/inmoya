@@ -102,6 +102,9 @@ const MIGRATIONS: string[] = [
    CREATE TABLE watch_events (id INTEGER PRIMARY KEY, watch_id INTEGER NOT NULL REFERENCES watches(id) ON DELETE CASCADE, kind TEXT NOT NULL,
      old_price REAL, new_price REAL, ts INTEGER NOT NULL, sent_at INTEGER);`,
   `ALTER TABLE listings ADD COLUMN attrs TEXT;`,
+  `CREATE TABLE mail_log (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, to_addr TEXT NOT NULL, subject TEXT NOT NULL, kind TEXT NOT NULL,
+     ref TEXT, status TEXT NOT NULL, error TEXT);
+   CREATE UNIQUE INDEX mail_log_ref ON mail_log(kind, ref) WHERE ref IS NOT NULL AND status = 'enviado';`,
 ];
 
 function seedRegions(db: DatabaseSync) {

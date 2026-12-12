@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { mailReceipt } from '@/lib/server/notify';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { currentUser, businessOf } from '@/lib/server/auth';
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return new Response('No pudimos leer el archivo. Mandá una foto o captura (JPG, PNG) o un PDF.', { status: 415 });
   }
+  mailReceipt(id);
   revalidatePath('/panel/pagos');
   revalidatePath('/admin/cobros');
   return Response.json({ ok: true });
