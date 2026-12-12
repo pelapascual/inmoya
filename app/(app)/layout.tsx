@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import { TAB_ICONS } from '@/lib/seo';
 import './app.css';
 
 export const metadata: Metadata = {
   manifest: '/negocios.webmanifest',
-  icons: { apple: '/icons/apple-neg.png' },
+  icons: { icon: TAB_ICONS, apple: '/icons/apple-neg.png' },
   appleWebApp: { capable: true, title: 'inmoya Neg.', statusBarStyle: 'default' },
 };
 

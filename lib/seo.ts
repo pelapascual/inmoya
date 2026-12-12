@@ -7,6 +7,16 @@ import type { Op, Prop, Tipo, Zone, ZoneId } from './types';
 export const SITE_URL = (process.env.SITE_URL || 'https://inmoya.com.ar').replace(/\/$/, '');
 export const abs = (path: string) => SITE_URL + (path.startsWith('/') ? path : '/' + path);
 
+/**
+ * Íconos de la pestaña. Van escritos acá (y no solo como archivo en app/) porque los layouts que
+ * definen su propio ícono de iPhone pisaban el favicon y la pestaña quedaba sin logo.
+ */
+// El favicon.ico (16, 32 y 48 px) lo agrega Next solo desde app/favicon.ico.
+export const TAB_ICONS = [{ url: '/brand/favicon.svg', type: 'image/svg+xml', sizes: 'any' }];
+
+/** Logo cuadrado que se ve al compartir un link general del sitio (WhatsApp, Facebook, X…). */
+export const OG_LOGO = { url: '/brand/compartir.png', width: 1200, height: 1200, alt: 'inmoya · Tu lugar, ya.' };
+
 export const slug = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/º/g, 'o').replace(/ª/g, 'a').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
