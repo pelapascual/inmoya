@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { db, getSetting, now } from '@/lib/server/db';
-import { CHARGE_STATUS, expireListings, money, payInfo, prices, statement, statementText, waLink, type Charge } from '@/lib/server/billing';
+import { CHARGE_STATUS, expireListings, money, payInfo, prices, refreshPacks, statement, statementText, waLink, type Charge } from '@/lib/server/billing';
 import { mpConfigured } from '@/lib/server/mp';
 import { addCharge, genMonthly, reviewCharge, savePayment } from '@/lib/server/actions/pagos';
 import { Kpi } from '@/components/app/Charts';
@@ -27,6 +27,7 @@ export default async function Cobros({ searchParams }: { searchParams: Promise<{
   ).get(t, new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()) as { owed: number; late: number; month: number; review: number };
   const pay = payInfo();
   const pr = prices();
+  const rp = refreshPacks();
   const okMsg = sp.ok?.startsWith('cuotas-') ? `Se generaron ${sp.ok.slice(7)} cuotas de este mes.` : sp.ok && OK[sp.ok];
   const d = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '');
   const bizs = db().prepare("SELECT id, name, whatsapp FROM businesses WHERE status = 'activo' ORDER BY name").all() as { id: number; name: string; whatsapp: string | null }[];
@@ -157,6 +158,15 @@ export default async function Cobros({ searchParams }: { searchParams: Promise<{
               <label className="fld"><span>Aviso destacado 30 días</span><input className="inp" name="p_aviso_dest" inputMode="numeric" defaultValue={pr.aviso_dest} /></label>
               <label className="fld"><span>Renovación 30 días</span><input className="inp" name="p_renov" inputMode="numeric" defaultValue={pr.renov} /></label>
               <label className="fld"><span>Destacar un aviso 30 días</span><input className="inp" name="p_destacado" inputMode="numeric" defaultValue={pr.destacado} /></label>
+            </div>
+            <h3>Refresh (subir al principio)</h3>
+            <p className="small muted" style={{ margin: 0 }}>Cada plan trae refresh por mes (se edita en Planes y precios). Estos packs se compran aparte y no vencen.</p>
+            <div className="f2">
+              <label className="fld"><span>Pack chico: cantidad</span><input className="inp" name="rp_s" inputMode="numeric" defaultValue={rp.s} /></label>
+              <label className="fld"><span>Pack chico: precio</span><input className="inp" name="p_refresh_s" inputMode="numeric" defaultValue={pr.refresh_s} /></label>
+              <label className="fld"><span>Pack grande: cantidad</span><input className="inp" name="rp_l" inputMode="numeric" defaultValue={rp.l} /></label>
+              <label className="fld"><span>Pack grande: precio</span><input className="inp" name="p_refresh_l" inputMode="numeric" defaultValue={pr.refresh_l} /></label>
+              <label className="fld"><span>Horas de espera para volver a subir la misma propiedad</span><input className="inp" name="rp_cooldown" inputMode="numeric" defaultValue={rp.cooldown_h} /></label>
             </div>
             <h3>Planes sin cuota por ahora</h3>
             <p className="small muted" style={{ margin: 0 }}>Los planes que marques no generan cuota mensual (por ejemplo, si algún día querés regalar un plan).</p>

@@ -117,6 +117,13 @@ const MIGRATIONS: string[] = [
      status TEXT NOT NULL DEFAULT 'enviada', targets INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
      received INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, author TEXT, created_at INTEGER NOT NULL);
    CREATE TABLE push_sent (ref TEXT PRIMARY KEY, ts INTEGER NOT NULL);`,
+  // Refresh: "subir al principio" de las más nuevas sin tocar la fecha real de publicación.
+  `ALTER TABLE listings ADD COLUMN bumped_at INTEGER;
+   ALTER TABLE businesses ADD COLUMN bump_credits INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE bumps (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     listing_id INTEGER NOT NULL, source TEXT NOT NULL, ts INTEGER NOT NULL);
+   CREATE INDEX bumps_biz ON bumps(business_id, ts);
+   CREATE INDEX bumps_listing ON bumps(listing_id, ts);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

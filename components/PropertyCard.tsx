@@ -7,7 +7,7 @@ import { ShareButton } from './ShareButton';
 import { Icon360, IconHeart, IconHeartFill, IconInstagram, IconVideo } from './Icons';
 import { ZONE_ART } from '@/lib/zone-art';
 import { attrsLine, tipoDef } from '@/lib/tipos';
-import { DOLAR, conv, daysLabel, fmtC, m2Compare, native, propSlug, propTitle, zoneName } from '@/lib/data';
+import { DOLAR, conv, freshLabel, fmtC, m2Compare, native, propSlug, propTitle, zoneName } from '@/lib/data';
 import { toggleFav, useFavs } from '@/lib/favs';
 import { observeSeen, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
@@ -109,7 +109,7 @@ export function PropertyCard({
           {hasVideo && <span className="badge media-dot"><IconVideo size={14} /> Video</span>}
           {has360 && <span className="badge media-dot"><Icon360 size={14} /> 360°</span>}
           {p.instagram && <span className="badge media-dot"><IconInstagram size={14} /></span>}
-          <span className="badge">{daysLabel(p.days)}</span>
+          <span className="badge">{freshLabel(p)}</span>
         </div>
       </div>
       <div className="pbody">

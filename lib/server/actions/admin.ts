@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { db, getSetting, now, setSetting, slugify } from '../db';
 import { requireAdmin } from '../auth';
 import { PUBLIC_OFFSET } from '../listings';
-import { DEFAULT_PLANS, PLAN_IDS, type Plan } from '@/lib/plans';
+import { DEFAULT_PLANS, PLAN_IDS, planRefresh, type Plan } from '@/lib/plans';
 import type { FormState } from './auth';
 
 export async function moderate(fd: FormData) {
@@ -73,7 +73,7 @@ export async function savePlans(_: FormState, fd: FormData): Promise<FormState> 
       const v = String(fd.get(`${p.id}_${k}`) ?? '').replace(/[^\d]/g, '');
       return v === '' ? null : Number(v);
     };
-    return { ...p, price: n('price') ?? p.price, limit: fd.get(`${p.id}_limit`) === '' ? null : n('limit') ?? p.limit, featured: n('featured') ?? p.featured };
+    return { ...p, price: n('price') ?? p.price, limit: fd.get(`${p.id}_limit`) === '' ? null : n('limit') ?? p.limit, featured: n('featured') ?? p.featured, refresh: n('refresh') ?? planRefresh(p) };
   });
   setSetting('plans', plans);
   setSetting('promo', String(fd.get('promo') || '').slice(0, 300));

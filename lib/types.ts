@@ -68,6 +68,8 @@ export interface Prop extends RawProp {
   lon?: number;
   business?: { name: string; slug: string; whatsapp?: string | null; instagram?: string | null; verified?: boolean };
   featured?: boolean;
+  /** Días desde el último refresh ("subir al principio"); solo si se subió después de publicarse. Ordena "Más nuevas". */
+  fresh?: number;
 }
 
 export interface Zone {
