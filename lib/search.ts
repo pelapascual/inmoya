@@ -117,8 +117,8 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPrice?: boolean } = {}) {
   if (p.op !== f.op) return false;
-  // "Todos" es para vivir: casas, deptos, PH, fin de semana y terrenos. Fincas, locales y galpones se buscan eligiendo el tipo.
-  if (f.tipo === 'all' ? !['vivienda', 'terreno'].includes(tipoDef(p.tipo).group) : p.tipo !== f.tipo) return false;
+  // "Todos" muestra todos los tipos: casas, terrenos, fincas, locales, galpones, hoteles, cocheras...
+  if (f.tipo !== 'all' && p.tipo !== f.tipo) return false;
   if (f.ax.length && !f.ax.every((k) => { const v = p.attrs?.[k]; return v === true || (typeof v === 'string' && v !== '' && v !== 'Sin derecho') || (typeof v === 'number' && v > 0); })) return false;
   for (const [k, min] of Object.entries(f.amin)) if (!(Number(p.attrs?.[k] ?? 0) >= min)) return false;
   if (!opts.skipZona && f.zonas.length && !f.zonas.includes(p.zona)) return false;
@@ -181,14 +181,20 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   }
   const otros: [Tipo, RegExp, string][] = [
     ['Fondo', /fondo de comercio|\bllave\b/, 'fondo de comercio'],
+    ['Hangar', /hangar/, 'hangar'],
+    ['Hotel', /\bhotel|hostel|hosteria|cabanas|apart ?hotel|posada/, 'hotel o cabañas'],
+    ['Edificio', /edificio (en block|completo|entero)/, 'edificio en block'],
+    ['Cochera', /^(?!.*\b(casa|depto|departamento|ph)\b).*\b(cochera|garage|garaje|estacionamiento)/, 'cochera'],
+    ['Consultorio', /consultorio/, 'consultorio'],
+    ['Bodega', /^(?!.*con bodega).*\bbodega\b(?! para guardar)/, 'bodega'],
     ['Quinta', /fin de semana|finde|\bquinta|casa de campo/, 'casa de fin de semana'],
     ['Finca', /\bfinca|vinedo|vinas?\b|olivar/, 'finca'],
     ['Estancia', /estancia|\bcampo\b/, 'estancia o campo'],
-    ['Terreno', /terreno|\blote\b|\blotes\b/, 'terreno'],
+    ['Terreno', /terreno|\blote\b|\blotes\b|baldio/, 'terreno'],
     ['Galpon', /galpon|deposito|\bnave\b|bodega para guardar/, 'galpón'],
     ['Industria', /fabrica|industria|planta industrial|parque industrial/, 'fábrica'],
     ['Local', /\blocal\b|locales|comercial/, 'local'],
-    ['Oficina', /oficina|consultorio/, 'oficina'],
+    ['Oficina', /oficina/, 'oficina'],
   ];
   const ot = otros.find(([, re]) => re.test(t));
   if (ot) {

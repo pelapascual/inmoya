@@ -20,7 +20,10 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           <h1>{l.title || 'Editar propiedad'}</h1>
           <p>Estado: <b>{STATUS_LABEL[l.status]}</b>{l.reject_reason ? ` · Motivo: ${l.reject_reason}` : ''}{tips.length ? ` · Para mejorarla: ${tips.join(', ').toLowerCase()}.` : ''}</p>
         </div>
-        <Link href={`/panel/estadisticas?p=${l.id}`} className="btn btn-line">Ver sus estadísticas</Link>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <Link href={`/panel/propiedades/${l.id}/posteo`} className="btn btn-mint">Crear posteo para Instagram</Link>
+          <Link href={`/panel/estadisticas?p=${l.id}`} className="btn btn-line">Ver sus estadísticas</Link>
+        </div>
       </div>
       <ListingForm
         bizInstagram={biz.instagram}

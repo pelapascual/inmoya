@@ -1,5 +1,5 @@
 export type Op = 'venta' | 'alquiler';
-export type Tipo = 'Casa' | 'Depto' | 'PH' | 'Quinta' | 'Terreno' | 'Finca' | 'Estancia' | 'Local' | 'Oficina' | 'Fondo' | 'Galpon' | 'Industria';
+export type Tipo = 'Casa' | 'Depto' | 'PH' | 'Quinta' | 'Terreno' | 'Finca' | 'Estancia' | 'Local' | 'Oficina' | 'Fondo' | 'Galpon' | 'Industria' | 'Hangar' | 'Consultorio' | 'Bodega' | 'Hotel' | 'Edificio' | 'Cochera';
 export type ZoneId = 'ciudad' | 'gc' | 'guay' | 'lasheras' | 'maipu' | 'chacras' | 'lujan';
 export type Currency = 'USD' | 'ARS';
 
