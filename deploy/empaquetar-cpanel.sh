@@ -16,7 +16,7 @@ npm run build
 rm -rf dist && mkdir -p dist/pkg/sitio
 cp -r .next/standalone/. dist/pkg/sitio/
 cp -r .next/static dist/pkg/sitio/.next/static
-cp -r public dist/pkg/sitio/public
+rm -rf dist/pkg/sitio/public && cp -r public dist/pkg/sitio/public
 rm -rf dist/pkg/sitio/data dist/pkg/sitio/.next/server/route-cache dist/pkg/sitio/.next/cache
 cp deploy/app.js dist/pkg/app.js
 # Qué versión es (la muestra el super admin en "Actualizar sitio").
