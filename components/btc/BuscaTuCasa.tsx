@@ -8,8 +8,8 @@ import { PROPS, ZONES, fmtC, propSlug, zoneById } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import { track } from '@/lib/track';
 import type { Op, Prop, ZoneId } from '@/lib/types';
+import { LINES, MODES, NEAR, km, lineKm, linesNear, modeShort, type Mode, type ModeId, type Pt } from '@/lib/btc-config';
 
-type Pt = { x: number; y: number };
 const WORKS = [
   { id: 'centro', name: 'Microcentro', x: 310, y: 160 },
   { id: 'palmares', name: 'Palmares', x: 245, y: 300 },
@@ -28,15 +28,8 @@ const SPORTS: Record<string, { name: string; spots: { n: string; x: number; y: n
   gimnasio: { name: 'Gimnasio', spots: [] },
   ninguno: { name: 'No hago', spots: [] },
 };
-const MODES = [
-  { id: 'auto', name: 'Auto', f: (km: number) => 3 + km * 2 },
-  { id: 'bus', name: 'Colectivo', f: (km: number) => 8 + km * 4 },
-  { id: 'bike', name: 'Bici', f: (km: number) => 1 + km * 4 },
-  { id: 'walk', name: 'A pie', f: (km: number) => km * 12 },
-] as const;
-type ModeId = (typeof MODES)[number]['id'];
 
-const km = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) * 0.05;
+
 const fmtMin = (m: number) => Math.max(2, Math.round(m)) + ' min';
 
 interface S {
@@ -53,6 +46,16 @@ interface S {
   moves: ZoneId[];
   likes: ZoneId[];
   loved: Loved[];
+  near: string[];
+}
+
+/** Minutos y pesos de un viaje. En colectivo cuenta si hay una línea directa (sin trasbordo). */
+function trip(mode: Mode, a: Pt, b: Pt) {
+  const k = km(a, b);
+  if (mode.id !== 'bus') return { t: mode.t(k), c: mode.c(k) };
+  const direct = LINES.find((l) => lineKm(a, l) < 0.9 && lineKm(b, l) < 0.9);
+  if (direct) return { t: 5 + (lineKm(a, direct) + lineKm(b, direct)) * 12 + k * 3, c: mode.c(k), line: direct.name };
+  return { t: 8 + k * 4 + 12, c: mode.c(k) * 2 };
 }
 
 // Seres queridos: dónde viven y cuántas veces por semana los visitás. Suma al tiempo de viaje y al match.
@@ -62,12 +65,14 @@ const WHO = ['Mis viejos', 'Mis hijos', 'Mi pareja', 'Abuelos', 'Hermanos', 'Ami
 function evalPoint(p: Pt & { zone: ZoneId; sch: number; park: number; pi: number }, s: S) {
   const mode = MODES.find((m) => m.id === s.mode)!;
   const work = WORKS.find((w) => w.id === s.work)!;
-  const tw = work.x === null ? 0 : mode.f(km(p, work as unknown as Pt));
+  let cost = 0;
+  const tripW = work.x === null ? null : trip(mode, p, work as unknown as Pt);
+  const tw = tripW ? tripW.t : 0;
   const sp = SPORTS[s.sport];
   let ts = 0;
   let spot: (typeof sp.spots)[number] | null = null;
   sp.spots.forEach((o) => {
-    const t = mode.f(km(p, o));
+    const t = trip(mode, p, o).t;
     if (spot === null || t < ts) {
       ts = t;
       spot = o;
@@ -77,19 +82,34 @@ function evalPoint(p: Pt & { zone: ZoneId; sch: number; park: number; pi: number
   const days = work.x === null ? 0 : s.days;
   const freq = s.sport === 'ninguno' ? 0 : s.sportFreq;
   let tm = 0;
-  s.moves.forEach((id) => (tm += 2 * mode.f(km(p, zoneById(id)))));
+  s.moves.forEach((id) => {
+    const r = trip(mode, p, zoneById(id));
+    tm += 2 * r.t;
+    cost += 2 * r.c;
+  });
   let tl = 0;
   const loved = s.loved.map((l) => {
-    const t = mode.f(km(p, zoneById(l.zone)));
-    tl += 2 * l.times * t;
-    return { ...l, t };
+    const r = trip(mode, p, zoneById(l.zone));
+    tl += 2 * l.times * r.t;
+    cost += 2 * l.times * r.c;
+    return { ...l, t: r.t, line: 'line' in r ? r.line : undefined };
   });
   const weekly = 2 * days * tw + 2 * freq * ts + tm + tl;
+  if (tripW) cost += 2 * days * tripW.c;
+  if (spot) cost += 2 * freq * trip(mode, p, spot).c;
+  // Lo que querés tener cerca: distancia a lo más cercano de cada cosa.
+  const near = s.near.map((id) => {
+    const k = Math.min(...NEAR[id].spots.map((o) => km(p, o)));
+    return { id, name: NEAR[id].name, m: Math.round(k * 1000 / 50) * 50 };
+  });
+  const Sn = near.length ? near.reduce((a, n) => a + Math.max(0, 1 - n.m / 2500), 0) / near.length : 0;
+  const lines = linesNear(p).map((l) => ({ name: l.name, color: l.color, m: Math.round(lineKm(p, l) * 1000 / 50) * 50 }));
   const St = Math.max(0, Math.min(1, 1 - Math.max(0, weekly - 40) / 520));
   const Sc = s.kids ? 0.6 * p.sch + 0.4 * p.park : s.pets ? 0.3 * p.sch + 0.7 * p.park : 0.5 * p.sch + 0.5 * p.park;
   const Sz = s.likes.length === 0 ? 0.5 : s.likes.includes(p.zone) ? 1 : 0.2;
-  const match = Math.min(99, Math.round(100 * (0.45 * St + 0.25 * Sc + 0.15 * Sz + 0.15 * p.pi)));
-  return { match, tw, ts, tl, loved, spot: spot as { n: string; x: number; y: number } | null, weekly: Math.round(weekly), mode, work };
+  const match = Math.min(99, Math.round(100 * (near.length ? 0.38 * St + 0.2 * Sc + 0.15 * Sn + 0.12 * Sz + 0.15 * p.pi : 0.45 * St + 0.25 * Sc + 0.15 * Sz + 0.15 * p.pi)));
+  const workLine = tripW && 'line' in tripW ? tripW.line : undefined;
+  return { match, tw, ts, tl, loved, near, lines, workLine, cost: Math.round(cost / 100) * 100, spot: spot as { n: string; x: number; y: number } | null, weekly: Math.round(weekly), mode, work };
 }
 
 function Ring({ v, size = 54 }: { v: number; size?: number }) {
@@ -115,12 +135,13 @@ function Stepper({ label, value, onChange, min, max, unit }: { label: string; va
 }
 
 export function BuscaTuCasa() {
-  const [s, setS] = useState<S>({ op: 'venta', budget: 200000, people: 4, kids: true, pets: false, work: 'centro', mode: 'auto', days: 5, sport: 'padel', sportFreq: 3, moves: ['lujan'], likes: ['gc', 'ciudad'], loved: [] });
+  const [s, setS] = useState<S>({ op: 'venta', budget: 200000, people: 4, kids: true, pets: false, work: 'centro', mode: 'auto', days: 5, sport: 'padel', sportFreq: 3, moves: ['lujan'], likes: ['gc', 'ciudad'], loved: [], near: ['super', 'farmacia'] });
   const [selId, setSel] = useState<number | null>(null);
   const set = (patch: Partial<S>) => {
     setS((x) => ({ ...x, ...patch }));
     track('btc_input', { patch });
   };
+  const toggleNear = (id: string) => set({ near: s.near.includes(id) ? s.near.filter((x) => x !== id) : [...s.near, id] });
   const toggle = (k: 'moves' | 'likes', id: ZoneId) => set({ [k]: s[k].includes(id) ? s[k].filter((x) => x !== id) : [...s[k], id] } as Partial<S>);
   const isV = s.op === 'venta';
   const minDorms = s.people <= 2 ? 1 : s.people === 3 ? 2 : 3;
@@ -148,6 +169,10 @@ export function BuscaTuCasa() {
     if (e.work.x !== null) w.push(`${fmtMin(e.tw)} al trabajo en ${e.mode.name.toLowerCase()}`);
     else w.push('Trabajás remoto: el barrio pesa más');
     if (e.spot) w.push(`${fmtMin(e.ts)} a ${e.spot.n}`);
+    if (e.workLine) w.push(`Colectivo directo al trabajo (${e.workLine})`);
+    else if (e.lines.length) w.push(`${e.lines[0].name} a ${e.lines[0].m} m`);
+    const close = [...e.near].sort((a, b) => a.m - b.m)[0];
+    if (close && close.m <= 600) w.push(`${close.name} a ${close.m} m`);
     const near = [...e.loved].sort((a, b) => a.t - b.t)[0];
     if (near) w.unshift(`${fmtMin(near.t)} a ${near.who.replace(/^Mis? /, 'tus ').replace(/^Mi /, 'tu ').toLowerCase()}`);
     if (s.kids && p.sch >= 0.75) w.push('Escuela a pocas cuadras');
@@ -190,7 +215,9 @@ export function BuscaTuCasa() {
             ))}
           </div>
           <div className="small" style={{ margin: '10px 0 6px' }}>Te movés en</div>
-          <Seg label="Transporte" options={MODES.map((m) => [m.id, m.name]) as [ModeId, string][]} value={s.mode} onChange={(mode) => set({ mode })} />
+          <div className="chips" role="group" aria-label="Cómo te movés">
+            {MODES.map((m) => <button key={m.id} className="chip" aria-pressed={s.mode === m.id} onClick={() => set({ mode: m.id as ModeId })}>{m.name}</button>)}
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10 }}>
             <span className="small">Días presenciales</span>
             <Stepper label="Días" value={s.days} min={0} max={7} onChange={(days) => set({ days })} />
@@ -230,7 +257,14 @@ export function BuscaTuCasa() {
           </div>
         </div>
         <div className="step">
-          <h2><span>6</span>¿Por dónde más te movés?</h2>
+          <h2><span>6</span>¿Qué querés tener cerca?</h2>
+          <div className="chips">
+            {Object.entries(NEAR).map(([k, v]) => <button key={k} className="chip" aria-pressed={s.near.includes(k)} onClick={() => toggleNear(k)}>{v.name}</button>)}
+          </div>
+          <p className="small" style={{ margin: '8px 0 0' }}>Las paradas de colectivo y metrotranvía se tienen en cuenta siempre que te muevas en colectivo.</p>
+        </div>
+        <div className="step">
+          <h2><span>7</span>¿Por dónde más te movés?</h2>
           <p className="small" style={{ margin: '0 0 8px' }}>Facultad, salidas, compras. Sumamos un viaje ida y vuelta por semana a cada zona.</p>
           <div className="chips">
             {ZONES.map((z) => (
@@ -239,7 +273,7 @@ export function BuscaTuCasa() {
           </div>
         </div>
         <div className="step">
-          <h2><span>7</span>Zonas que te gustan</h2>
+          <h2><span>8</span>Zonas que te gustan</h2>
           <div className="chips">
             {ZONES.map((z) => (
               <button key={z.id} className="chip" aria-pressed={s.likes.includes(z.id)} onClick={() => toggle('likes', z.id)}>{z.name}</button>
@@ -268,6 +302,12 @@ export function BuscaTuCasa() {
                 const on = p.id === sel?.p.id;
                 return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={on ? 10 : fitIds.has(p.id) ? 6 : 3.5} fill={on ? '#17153B' : fitIds.has(p.id) ? '#FF5B36' : '#CFC5B6'} stroke="#fff" strokeWidth={2} />;
               })}
+              {LINES.map((l) => (
+                <polyline key={l.id} points={l.pts.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={l.color} strokeWidth={s.mode === 'bus' ? 4 : 2} strokeOpacity={s.mode === 'bus' ? 0.75 : 0.25} strokeDasharray={l.id.startsWith('mt') ? undefined : '6 5'} strokeLinecap="round" />
+              ))}
+              {s.near.flatMap((id) => NEAR[id].spots.map((q, i) => (
+                <g key={id + i}><circle cx={q.x} cy={q.y} r={7} fill="#fff" stroke="#17153B" strokeWidth={1.5} /><text x={q.x} y={q.y + 3.5} textAnchor="middle" fontSize="9" fontWeight={700} fill="#17153B">{NEAR[id].icon}</text></g>
+              )))}
               {pins.map((p, i) => (
                 <g key={i} style={{ animation: 'pop .5s var(--spring) backwards', animationDelay: `${i * 80}ms`, transformBox: 'fill-box', transformOrigin: 'center' }}>
                   <rect x={p.x - 11} y={p.y - 11} width={22} height={22} rx={6} fill={p.icon === "♥" ? "#D6336C" : "#C2410C"} />
@@ -352,12 +392,12 @@ export function BuscaTuCasa() {
           <section key={sel.p.id} id="ficha-barrio" className="panel" aria-label="Ficha de barrio" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, animation: 'cardin .45s var(--ease)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
               <h2 className="h2" style={{ fontSize: 22 }}>Tu semana desde {sel.p.calle}, {sel.p.barrio}</h2>
-              <span style={{ fontSize: 14, color: 'var(--green-d)', fontWeight: 700 }}>{sel.e.match}% match · {sel.e.weekly} min de viaje por semana</span>
+              <span style={{ fontSize: 14, color: 'var(--green-d)', fontWeight: 700 }}>{sel.e.match}% match · {sel.e.weekly} min de viaje por semana{sel.e.cost ? ` · ~$ ${sel.e.cost.toLocaleString('es-AR')} por semana en ${modeShort(sel.e.mode).toLowerCase()}` : ''}</span>
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table className="table">
                 <thead>
-                  <tr><th>Tu lugar</th><th>Auto</th><th>Colectivo</th><th>Bici</th><th>A pie</th></tr>
+                  <tr><th>Tu lugar</th>{MODES.map((m) => <th key={m.id} style={{ fontWeight: m.id === s.mode ? 800 : undefined }}>{modeShort(m)}</th>)}</tr>
                 </thead>
                 <tbody>
                   {[
@@ -366,16 +406,23 @@ export function BuscaTuCasa() {
                     ...s.loved.map((l) => ({ name: `♥ ${l.who} · ${zoneById(l.zone).name} (${l.times}× sem.)`, x: zoneById(l.zone).x, y: zoneById(l.zone).y })),
                     ...s.moves.map((id) => ({ name: 'Te movés a · ' + zoneById(id).name, x: zoneById(id).x, y: zoneById(id).y })),
                   ].map((o) => {
-                    const d = km(sel.p, o);
                     return (
                       <tr key={o.name}>
                         <td style={{ fontWeight: 600 }}>{o.name}</td>
-                        {MODES.map((m) => <td key={m.id} style={{ fontWeight: m.id === s.mode ? 700 : 400 }}>{fmtMin(m.f(d))}</td>)}
+                        {MODES.map((m) => {
+                          const r = trip(m, sel.p, o);
+                          return <td key={m.id} style={{ fontWeight: m.id === s.mode ? 700 : 400, whiteSpace: 'nowrap' }}>{fmtMin(r.t)}{r.c ? <div className="tiny" style={{ color: 'var(--muted)' }}>$ {r.c.toLocaleString('es-AR')}</div> : null}</td>;
+                        })}
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
+            </div>
+            <div className="near-row">
+              <div><b>Colectivos cerca</b>{sel.e.lines.length ? sel.e.lines.map((l) => <span key={l.name} className="line-pill" style={{ borderColor: l.color }}><i style={{ background: l.color }} />{l.name} · {l.m} m</span>) : <span className="small">Ninguna línea a menos de 900 m</span>}{sel.e.workLine && <span className="small" style={{ color: 'var(--green-d)', fontWeight: 600 }}> · directo a tu trabajo</span>}</div>
+              {sel.e.near.length > 0 && <div><b>Cerca</b>{sel.e.near.map((n) => <span key={n.id} className="line-pill">{n.name} · {n.m < 1000 ? `${n.m} m` : `${(n.m / 1000).toFixed(1)} km`}</span>)}</div>}
+              <p className="tiny" style={{ margin: 0, color: 'var(--muted)' }}>Lugares y recorridos de ejemplo hasta cargar los datos reales de mapas y colectivos. Costos aproximados.</p>
             </div>
             <div className="stats">
               <div className="stat"><div className="k">Precio m² vs. barrio</div><div className="v" style={{ fontSize: 17 }}>{sel.p.pi >= 0.5 ? Math.round((sel.p.pi - 0.5) * 40) + ' % más barato' : Math.round((0.5 - sel.p.pi) * 40) + ' % más caro'}</div></div>
