@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ColsPicker } from '../ColsPicker';
 import { PropertyCard } from '@/components/PropertyCard';
 import { ZONES, fmtC } from '@/lib/data';
 import { TIPOS, tipoDef } from '@/lib/tipos';
@@ -151,6 +152,7 @@ export async function LandingPage({ op, params }: { op: Op; params: LandingParam
 
       {n > 0 && (
         <section className="section" aria-label="Avisos">
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}><ColsPicker /></div>
           <div className="grid-cards">
             {list.slice(0, 60).map((p, i) => (
               <PropertyCard key={p.id} p={p} index={i} />
