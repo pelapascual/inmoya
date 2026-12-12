@@ -127,7 +127,7 @@ export function YaGame() {
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 12, fontSize: 14 }} className="muted">
         <span>Un toque: salta. Las llaves suman 50 puntos. Cada 300 puntos, el barrio va más rápido.</span>
-        <span>Tu récord: <strong style={{ color: 'var(--ink)' }}>{best}</strong></span>
+        <span>Tu récord: <strong style={{ color: 'var(--text)' }}>{best}</strong></span>
       </div>
     </>
   );

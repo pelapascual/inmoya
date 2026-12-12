@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@/components/Analytics';
+import { A11yPrefs } from '@/components/A11yPrefs';
+import { PREF_SCRIPT } from '@/lib/prefs';
 
 // Las fuentes se descargan al compilar y se sirven desde nuestro dominio: sin pedidos a Google y sin saltos de texto.
 const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
@@ -23,10 +25,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-AR" className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + PREF_SCRIPT }} />
       </head>
       <body>
         {children}
+        <A11yPrefs />
         <Analytics />
       </body>
     </html>

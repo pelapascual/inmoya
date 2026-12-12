@@ -31,7 +31,7 @@ export default async function Redes() {
           {!withMedia.length && <p className="small muted" style={{ margin: 0 }}>Todavía ninguna. Las fichas con video reciben más consultas.</p>}
           {withMedia.map((r) => (
             <div className="mrow" key={r.id}>
-              <span className="u" style={{ color: 'var(--ink)' }}>{r.title || `${r.tipo} ${r.barrio ?? ''}`}</span>
+              <span className="u" style={{ color: 'var(--text)' }}>{r.title || `${r.tipo} ${r.barrio ?? ''}`}</span>
               {parseJSON<MediaLink[]>(r.media, []).map((m, i) => <span key={i} className="pill n">{parseMedia(m.url).label}</span>)}
               {r.instagram && <span className="pill n">Posteo</span>}
               <Link href={`/panel/propiedades/${r.id}`} className="btn sm btn-line">Editar</Link>
@@ -43,7 +43,7 @@ export default async function Redes() {
           {!without.length && <p className="small muted" style={{ margin: 0 }}>¡Todas tienen! 🎉</p>}
           {without.slice(0, 12).map((r) => (
             <div className="mrow" key={r.id}>
-              <span className="u" style={{ color: 'var(--ink)' }}>{r.title || `${r.tipo} ${r.barrio ?? ''}`}</span>
+              <span className="u" style={{ color: 'var(--text)' }}>{r.title || `${r.tipo} ${r.barrio ?? ''}`}</span>
               <Link href={`/panel/propiedades/${r.id}`} className="btn sm btn-mint">Pegar link</Link>
             </div>
           ))}

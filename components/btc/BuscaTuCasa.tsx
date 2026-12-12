@@ -200,7 +200,7 @@ export function BuscaTuCasa() {
           <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']] as [Op, string][]} value={s.op} onChange={(op) => set({ op, budget: op === 'venta' ? 200000 : 1500000 })} />
           <label htmlFor="budget" className="small" style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
             <span>Presupuesto máximo</span>
-            <strong style={{ color: 'var(--ink)' }}>{fmt(s.budget)}</strong>
+            <strong style={{ color: 'var(--text)' }}>{fmt(s.budget)}</strong>
           </label>
           <input id="budget" type="range" min={isV ? 60000 : 300000} max={isV ? 350000 : 2800000} step={isV ? 5000 : 50000} value={s.budget} onChange={(e) => set({ budget: Number(e.target.value) })} />
         </div>
@@ -360,7 +360,7 @@ export function BuscaTuCasa() {
             <span className="small">Ordenadas por match · {pool.length - ranked.length} descartadas por presupuesto, tamaño o mascotas</span>
           </div>
           {ranked.length === 0 && (
-            <div style={{ background: '#fff', border: '1px dashed #D3C8B8', borderRadius: 18, padding: 24, color: 'var(--muted)' }}>
+            <div style={{ background: 'var(--card)', border: '1px dashed #D3C8B8', borderRadius: 18, padding: 24, color: 'var(--muted)' }}>
               No hay propiedades con estos filtros. Probá subir el presupuesto o bajar la cantidad de personas.
             </div>
           )}

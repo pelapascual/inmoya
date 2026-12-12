@@ -117,7 +117,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                         <div className="row" style={{ flexWrap: 'nowrap', gap: 10 }}>
                           <Thumb photo={photos[0]} zona={l.zona} />
                           <div style={{ minWidth: 0 }}>
-                            <Link href={`/panel/propiedades/${l.id}`} style={{ color: 'var(--ink)', fontWeight: 700, textDecoration: 'none' }}>
+                            <Link href={`/panel/propiedades/${l.id}`} style={{ color: 'var(--text)', fontWeight: 700, textDecoration: 'none' }}>
                               {l.title || `${l.tipo === 'Depto' ? 'Departamento' : l.tipo} de ${l.dorms} dorm.`}
                             </Link>
                             <div className="small muted">{l.op === 'venta' ? 'Venta' : 'Alquiler'} · {l.barrio || zoneName(l.zona as ZoneId)}</div>
