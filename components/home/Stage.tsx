@@ -47,14 +47,14 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
     <section className="stage" aria-label="Portada">
       <div className="stars" aria-hidden="true" />
       <svg className="ridge" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 220 L0 120 L80 70 L140 110 L230 40 L300 95 L380 55 L470 120 L560 80 L640 130 L760 90 L860 140 L980 100 L1080 150 L1200 110 L1320 150 L1440 120 L1440 220 Z" fill="#221F4F" />
-        <path d="M0 220 L0 170 L120 130 L220 165 L340 120 L460 170 L600 140 L760 180 L920 150 L1100 185 L1260 160 L1440 180 L1440 220 Z" fill="#1B1945" />
+        <path d="M0 220 L0 120 L80 70 L140 110 L230 40 L300 95 L380 55 L470 120 L560 80 L640 130 L760 90 L860 140 L980 100 L1080 150 L1200 110 L1320 150 L1440 120 L1440 220 Z" className="ridge-a" />
+        <path d="M0 220 L0 170 L120 130 L220 165 L340 120 L460 170 L600 140 L760 180 L920 150 L1100 185 L1260 160 L1440 180 L1440 220 Z" className="ridge-b" />
       </svg>
 
       <div className="stage-map">
         <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} className="imap" role="group" aria-label={`Mapa ilustrado de ${regionName}. Elegí una zona para ver sus propiedades.`}>
           <path className="river" d="M120 470 C 230 440 330 480 430 445 S 560 405 610 430" stroke="#6FB7E0" strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.55" />
-          <path d={ROADS} stroke="#3B3778" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" fill="none" />
+          <path className="roads" d={ROADS} stroke="#3B3778" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" fill="none" />
           {HZ.map((zz, i) => (
             <g
               key={zz.id}
