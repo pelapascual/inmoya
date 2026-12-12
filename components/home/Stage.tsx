@@ -23,13 +23,25 @@ const ROADS = [['ciudad', 'gc'], ['gc', 'lujan'], ['ciudad', 'guay'], ['gc', 'ma
   .join(' ');
 const VB = { x: 30, y: -30, w: 580, h: 530 };
 
+type Mode = Op | 'vender' | 'poner';
+const MODES: [Mode, string][] = [['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['vender', 'Vender'], ['poner', 'Poner en alquiler']];
+
 const _HINTS = ['Casa con pileta en Chacras', 'Depto 2 dorm en Ciudad hasta 900 mil pesos', 'PH con patio en Maipú', 'Casa 3 dorm en Godoy Cruz'];
 
 export function Stage({ regionName, countryName, hero }: { regionName: string; countryName: string; hero: HomeContent['hero'] }) {
   const HINTS = hero.hints.length ? hero.hints : _HINTS;
   const router = useRouter();
   const [hover, setHover] = useState<ZoneId | null>(null);
-  const [op, setOp] = useState<Op>('venta');
+  // Comprar / Alquilar buscan; Vender / Poner en alquiler llevan al dueño a publicar.
+  const [mode, setMode] = useState<Mode>('venta');
+  const owner = mode === 'vender' || mode === 'poner';
+  const [lastOp, setLastOp] = useState<Op>('venta');
+  const op: Op = owner ? lastOp : (mode as Op);
+  const pick = (m: Mode) => {
+    if (m === 'venta' || m === 'alquiler') setLastOp(m);
+    else track('stage_owner', { op: m === 'vender' ? 'venta' : 'alquiler' });
+    setMode(m);
+  };
   const [q, setQ] = useState('');
   const z = hover ? hz(hover) : null;
   const go = (id: ZoneId) => {
@@ -121,19 +133,37 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
         >
           <div className="ya-composer-top">
             <span className="ya-av" aria-hidden="true">ya</span>
-            <span className="ya-hello">{hero.hello}</span>
-            <Seg dark label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']]} value={op} onChange={setOp} />
+            <span className="ya-hello">{owner ? '¿Sos dueño? Publicá tu propiedad.' : hero.hello}</span>
+            <Seg dark label="Qué querés hacer" options={MODES} value={mode} onChange={pick} />
           </div>
-          <div className="ya-composer-row">
-            <label htmlFor="stage-q" className="sr-only">Qué buscás</label>
-            <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
-            <button className="btn btn-primary" type="submit">Preguntarle a Ya</button>
-          </div>
-          <div className="ya-hints">
-            {HINTS.map((h) => (
-              <button key={h} type="button" onClick={() => ask(h)}>{h}</button>
-            ))}
-          </div>
+          {owner ? (
+            <div className="owner-cta">
+              <div>
+                <b>{mode === 'vender' ? 'Vendé tu propiedad sin vueltas' : 'Poné tu propiedad en alquiler'}</b>
+                <p>Cargala como dueño directo y las consultas te llegan a tu WhatsApp. Pagás solo por aviso.</p>
+              </div>
+              <Link
+                className="btn btn-primary"
+                href={`/sumate?tipo=particular&op=${mode === 'vender' ? 'venta' : 'alquiler'}`}
+                data-track="stage_owner_go"
+              >
+                {mode === 'vender' ? 'Publicar en venta' : 'Publicar en alquiler'}
+              </Link>
+            </div>
+          ) : (
+            <>
+            <div className="ya-composer-row">
+              <label htmlFor="stage-q" className="sr-only">Qué buscás</label>
+              <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
+              <button className="btn btn-primary" type="submit">Preguntarle a Ya</button>
+            </div>
+            <div className="ya-hints">
+              {HINTS.map((h) => (
+                <button key={h} type="button" onClick={() => ask(h)}>{h}</button>
+              ))}
+            </div>
+            </>
+          )}
         </form>
         <div className="stage-alt">
           <span>¿Preferís otra forma?</span>

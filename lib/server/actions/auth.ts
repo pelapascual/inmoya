@@ -83,7 +83,8 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   });
   mailSignup(userId.bizId);
   if (!me) await startSession(userId.uid);
-  redirect('/panel?bienvenida=1');
+  const op = String(fd.get('op') || '');
+  redirect(op === 'venta' || op === 'alquiler' ? `/panel/propiedades/nueva?op=${op}` : '/panel?bienvenida=1');
 }
 
 export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {

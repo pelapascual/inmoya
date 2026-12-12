@@ -8,10 +8,11 @@ import { GoogleButton } from './GoogleButton';
 
 export type RegionOpt = { value: string; label: string; live: boolean };
 
-export function SignupForm({ regions, loggedEmail, google }: { regions: RegionOpt[]; loggedEmail: string | null; google: boolean }) {
+export function SignupForm({ regions, loggedEmail, google, initialKind, op }: { regions: RegionOpt[]; loggedEmail: string | null; google: boolean; initialKind?: string; op?: 'venta' | 'alquiler' | null }) {
   const [state, action, pending] = useActionState(signup, undefined);
-  const [step, setStep] = useState(0);
-  const [kind, setKind] = useState('inmobiliaria');
+  // Si ya sabemos qué es (p. ej. dueño directo desde la portada), arrancamos en "Contanos dónde".
+  const [step, setStep] = useState(initialKind ? 1 : 0);
+  const [kind, setKind] = useState(initialKind ?? 'inmobiliaria');
   const [name, setName] = useState('');
   const [region, setRegion] = useState(regions.find((r) => r.live)?.value ?? regions[0]?.value ?? '');
   const steps = loggedEmail ? 2 : 3;
@@ -20,6 +21,7 @@ export function SignupForm({ regions, loggedEmail, google }: { regions: RegionOp
 
   return (
     <form action={action} onKeyDown={(e) => e.key === 'Enter' && step < steps - 1 && (e.target as HTMLElement).tagName === 'INPUT' && (e.preventDefault(), name.trim().length > 1 && setStep(step + 1))}>
+      {op && <input type="hidden" name="op" value={op} />}
       <div className="steps" aria-label={`Paso ${step + 1} de ${steps}`}>
         {Array.from({ length: steps }, (_, i) => <span key={i} className={i <= step ? 'on' : ''} />)}
       </div>
@@ -41,17 +43,17 @@ export function SignupForm({ regions, loggedEmail, google }: { regions: RegionOp
 
       <div style={{ display: step === 1 ? 'flex' : 'none', flexDirection: 'column', gap: 14 }}>
         <h1>Contanos dónde</h1>
-        <label className="fld"><span>Nombre del negocio</span>
-          <input className="inp" name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Ej.: Los Plátanos Propiedades" autoFocus={step === 1} />
+        <label className="fld"><span>{kind === 'particular' ? 'Tu nombre' : 'Nombre del negocio'}</span>
+          <input className="inp" name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={kind === 'particular' ? 'Ej.: Laura Gómez' : 'Ej.: Los Plátanos Propiedades'} autoFocus={step === 1} />
         </label>
-        <label className="fld"><span>¿Dónde trabajás?</span>
+        <label className="fld"><span>{kind === 'particular' ? '¿Dónde está tu propiedad?' : '¿Dónde trabajás?'}</span>
           <select className="inp" name="region" value={region} onChange={(e) => setRegion(e.target.value)}>
             {regions.map((r) => <option key={r.value} value={r.value}>{r.label}{r.live ? '' : ' · muy pronto'}</option>)}
           </select>
         </label>
         {isGM && (
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <legend className="lbl" style={{ marginBottom: 8 }}>Zonas donde trabajás <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></legend>
+            <legend className="lbl" style={{ marginBottom: 8 }}>{kind === 'particular' ? 'Zona de tu propiedad' : 'Zonas donde trabajás'} <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></legend>
             <div className="chips">
               {ZONES.map((z) => (
                 <label key={z.id}><input type="checkbox" name="zones" value={z.id} /><span>{z.name}</span></label>
@@ -59,13 +61,13 @@ export function SignupForm({ regions, loggedEmail, google }: { regions: RegionOp
             </div>
           </fieldset>
         )}
-        <label className="fld"><span>WhatsApp del negocio <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></span>
+        <label className="fld"><span>{kind === 'particular' ? 'Tu WhatsApp' : 'WhatsApp del negocio'} <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></span>
           <input className="inp" name="whatsapp" inputMode="tel" placeholder="+54 9 261 ..." maxLength={20} />
           <small>Ahí te llegan las consultas de los interesados.</small>
         </label>
         <div className="card" style={{ background: 'var(--bg)', flexDirection: 'row', alignItems: 'center', padding: 14 }}>
           <div className="av" style={{ width: 52, height: 52, fontSize: 18 }}>{initials}</div>
-          <div><b>{name || 'Tu negocio'}</b><br /><span className="small muted">{KINDS.find((k) => k.id === kind)?.label} · {regions.find((r) => r.value === region)?.label.split(' (')[0]}</span></div>
+          <div><b>{name || (kind === 'particular' ? 'Tu nombre' : 'Tu negocio')}</b><br /><span className="small muted">{KINDS.find((k) => k.id === kind)?.label} · {regions.find((r) => r.value === region)?.label.split(' (')[0]}</span></div>
         </div>
         <div className="row sb">
           <button type="button" className="btn btn-line" onClick={() => setStep(0)}>Atrás</button>
@@ -83,7 +85,7 @@ export function SignupForm({ regions, loggedEmail, google }: { regions: RegionOp
           {google && (
             <>
               <p className="small muted" style={{ margin: 0 }}>Con Google entrás sin contraseña. Después de elegir tu cuenta volvés acá.</p>
-              <GoogleButton next="/sumate" />
+              <GoogleButton next={op ? `/sumate?tipo=${kind}&op=${op}` : '/sumate'} />
               <div className="or">o con tu email</div>
             </>
           )}
