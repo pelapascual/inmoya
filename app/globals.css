@@ -2484,6 +2484,9 @@ input[type='range'] {
   border: none;
   padding: 0 18px;
 }
+/* .mnav a pinta todo de blanco: los botones del menú recuperan su propio color de texto */
+.mnav .btn-mint { color: var(--ink); }
+.mnav .btn-line { color: var(--text); }
 
 /* Fotos reales de las inmobiliarias */
 .slide-photo { width: 100%; height: 100%; display: block; }
