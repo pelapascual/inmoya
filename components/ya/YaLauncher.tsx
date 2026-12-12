@@ -32,8 +32,8 @@ export function YaLauncher() {
             track('ya_open');
           }}
         >
-          <span className="ya-av">ya</span>
-          <span className="ya-fab-txt">Preguntale a Ya</span>
+          <span className="ya-av">moya</span>
+          <span className="ya-fab-txt">Preguntale a Moya</span>
         </button>
       )}
       {loaded && <YaPanel open={open} ask={ask} onClose={() => setOpen(false)} />}

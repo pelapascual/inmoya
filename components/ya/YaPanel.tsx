@@ -43,7 +43,7 @@ function options(step: number, f: Filters): Opt[] {
   }
 }
 
-const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Ya. Te hago unas preguntas rápidas y te busco entre todas las propiedades del sitio.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n¿Querés comprar o alquilar?' };
+const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Moya. Te hago unas preguntas rápidas y te busco entre todas las propiedades del sitio.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n¿Querés comprar o alquilar?' };
 
 export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose: () => void; ask: { text: string; n: number } | null }) {
   useLive();
@@ -72,7 +72,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
 
   const apply = (next: Filters, navigate = false) => {
     setF(next);
-    // En el buscador, el listado se filtra en vivo detrás del chat. Desde otra página, Ya te lleva al listado.
+    // En el buscador, el listado se filtra en vivo detrás del chat. Desde otra página, Moya te lleva al listado.
     if (path === '/buscar') router.replace('/buscar' + filtersToQuery(next), { scroll: false });
     else if (navigate) router.push('/buscar' + filtersToQuery(next));
   };
@@ -151,7 +151,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
   };
 
   const reply = (next: Filters, got: string[]) => {
-    // Si faltan datos, Ya sigue preguntando; si no, muestra resultados.
+    // Si faltan datos, Moya sigue preguntando; si no, muestra resultados.
     const missing = STEPS.findIndex((k) => (k === 'tipo' && next.tipo === 'all') || (k === 'zona' && !next.zonas.length) || (k === 'precio' && next.pmax == null));
     const n = search(next).length;
     if (missing > 0 && n > 3) {
@@ -175,11 +175,11 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
   if (!open) return null;
   const opts = typing ? [] : options(step, f);
   return (
-    <section className="ya" aria-label="Asistente Ya" role="dialog">
+    <section className="ya" aria-label="Asistente Moya" role="dialog">
       <div className="ya-head">
-        <span className="ya-av">ya</span>
+        <span className="ya-av">moya</span>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700 }}>Ya, tu asistente</div>
+          <div style={{ fontWeight: 700 }}>Moya, tu asistente</div>
           <div style={{ fontSize: 12, color: 'var(--soft)' }}>{path === '/buscar' ? 'Filtra el listado mientras charlamos' : 'Busca entre todas las propiedades del sitio'}</div>
         </div>
         <button onClick={() => pick('Empezar de nuevo', { restart: true })} style={{ minHeight: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #322E6B', background: 'transparent', color: '#fff', fontSize: 12 }}>
@@ -211,7 +211,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
           </div>
         ))}
         {typing && (
-          <div className="bub bot typing" aria-label="Ya está escribiendo">
+          <div className="bub bot typing" aria-label="Moya está escribiendo">
             <i /><i /><i />
           </div>
         )}
@@ -224,7 +224,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
         ))}
       </div>
       <form className="row" style={{ padding: '10px 12px 12px', gap: 8, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <label htmlFor="ya-in" className="sr-only">Escribile a Ya</label>
+        <label htmlFor="ya-in" className="sr-only">Escribile a Moya</label>
         <input ref={input} id="ya-in" className="input" style={{ flex: 1, minWidth: 0, borderRadius: 12 }} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ej: casa con pileta en Chacras" autoComplete="off" />
         <button className="btn btn-primary" type="submit">Enviar</button>
       </form>
