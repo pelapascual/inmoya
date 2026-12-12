@@ -29,9 +29,16 @@ export function checkPassword(pw: string, stored: string | null) {
   return crypto.timingSafeEqual(k, Buffer.from(key, 'hex'));
 }
 
-/** Los mails de ADMIN_EMAILS (separados por coma) son super admin. Se configura en el server, nunca en el código. */
-export const isAdminEmail = (email: string) =>
-  (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
+/**
+ * Super admin: los mails de ADMIN_EMAILS (separados por coma) y, siempre, la dueña/dueño del sitio.
+ * El mail fijo va como huella (sha256) y no en texto, porque el repositorio es público.
+ */
+const OWNER_HASHES = ['53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962'];
+export const isAdminEmail = (email: string) => {
+  const e = email.trim().toLowerCase();
+  if (OWNER_HASHES.includes(crypto.createHash('sha256').update(e).digest('hex'))) return true;
+  return (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(e);
+};
 
 export async function startSession(userId: number) {
   const token = crypto.randomBytes(32).toString('base64url');

@@ -30,6 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/regiones', label: 'Países y zonas' },
     { href: '/admin/lugares', label: 'Lugares del mapa' },
     { href: '/admin/planes', label: 'Planes y precios' },
+    { href: '/admin/actualizar', label: 'Actualizar sitio' },
   ];
   return (
     <>

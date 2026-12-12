@@ -243,3 +243,17 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .bn-occ i { width: 14px; height: 14px; border-radius: 4px; background: var(--line-2); }
 .bn-occ i.on { background: var(--green); }
 .bn-prev-site .adb-tag { font-size: 8px; padding: 2px 5px; top: 5px; right: 5px; }
+
+/* Actualizar sitio */
+.ap-h2 { font-family: var(--display); font-size: 20px; margin: 28px 0 6px; }
+.upd-now { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.upd-now > div:first-child { display: grid; gap: 2px; }
+.upd-tag { font-family: var(--display); font-size: 26px; }
+.upd-state { font-weight: 600; }
+.upd-state.error { color: #c2410c; }
+.upd-list { gap: 0; padding: 6px 20px; }
+.upd-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.upd-row:last-child { border-bottom: 0; }
+.upd-tools { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.upd-tools p { flex-basis: 100%; margin: 0; }
+.badge.ok { background: var(--green-bg); color: var(--green-d); }

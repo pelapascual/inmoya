@@ -1,0 +1,35 @@
+# Cada vez que se sube código a la rama principal, GitHub arma el sitio y lo publica como "versión" (release).
+# Desde el super admin > Actualizar sitio se elige una versión y se instala sola en el hosting.
+name: Armar versión del sitio
+on:
+  push:
+    branches: [claude/project-thread-4pg4u9, main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: version
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Armar paquete
+        env:
+          VERSION_TAG: v${{ github.run_number }}
+          VERSION_MSG: ${{ github.event.head_commit.message }}
+        run: bash deploy/empaquetar-cpanel.sh
+      - name: Publicar versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          TITULO="v${{ github.run_number }} · $(printf '%s' "$MSG" | head -1 | cut -c1-80)"
+          printf '%s\n' "$MSG" > notas.txt
+          gh release create "v${{ github.run_number }}" dist/inmoya-sitio.tar.gz dist/inmoya-cpanel.zip \
+            --target "${{ github.sha }}" --title "$TITULO" --notes-file notas.txt --latest
+          # Se guardan las últimas 15 versiones; las más viejas se borran.
+          gh release list --limit 100 --json tagName --jq '.[15:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
