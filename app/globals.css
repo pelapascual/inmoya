@@ -1925,6 +1925,27 @@ input[type='range'] {
 .ya-composer-row .btn {
   min-height: 48px;
 }
+.owner-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 4px 6px;
+}
+.owner-cta > div {
+  flex: 1 1 260px;
+}
+.owner-cta b {
+  font-size: 18px;
+}
+.owner-cta p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.owner-cta .btn {
+  min-height: 48px;
+}
 .ya-hints {
   display: flex;
   gap: 6px;
@@ -2483,6 +2504,14 @@ input[type='range'] {
   }
   .ya-composer-top .seg {
     margin-left: 0;
+    width: 100%;
+  }
+  .ya-composer-top .seg button {
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+  .owner-cta .btn {
+    flex: 1 1 100%;
   }
   .ya-composer-row .btn {
     flex: 1 1 100%;
