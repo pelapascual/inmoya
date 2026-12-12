@@ -123,12 +123,24 @@ input[type='range'] {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--ink);
+  --h1: #17153b; --h2: #13212c; --h3: #123a4a; --h4: #1b2f4a;
+  background: var(--ink) linear-gradient(110deg, var(--h1), var(--h2) 30%, var(--h3) 55%, var(--h4) 75%, var(--h1)) 0 0 / 300% 100%;
+  animation: hdr-tono 38s ease-in-out infinite alternate;
   color: #fff;
-  transition: box-shadow 0.3s var(--ease), background 0.3s;
+  transition: box-shadow 0.3s var(--ease);
 }
+/* El header cambia de tono despacito; el color base sigue el momento del día. */
+:root[data-momento='amanecer'] .hdr { --h1: #1d1a45; --h2: #2b2357; --h3: #173f55; --h4: #22305a; }
+:root[data-momento='dia'] .hdr { --h1: #13212c; --h2: #123a4a; --h3: #0f4a48; --h4: #17153b; }
+:root[data-momento='atardecer'] .hdr { --h1: #17153b; --h2: #2c2456; --h3: #3a2a5e; --h4: #1b2f4a; }
+:root[data-momento='noche'] .hdr { --h1: #100e2c; --h2: #17153b; --h3: #13212c; --h4: #152a40; }
+.hdr::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(94, 224, 181, 0.55), transparent) 0 0 / 40% 100% no-repeat;
+  animation: hdr-brillo 14s linear infinite; }
+@keyframes hdr-tono { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+@keyframes hdr-brillo { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@media (prefers-reduced-motion: reduce) { .hdr, .hdr::after { animation: none; } }
 .hdr.scrolled {
-  background: rgba(23, 21, 59, 0.82);
   backdrop-filter: saturate(160%) blur(14px);
   -webkit-backdrop-filter: saturate(160%) blur(14px);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
@@ -2733,3 +2745,6 @@ input[type='range'] {
 .pcard .share { position: absolute; top: 10px; right: 56px; z-index: 3; }
 
 .share-grow { flex: 1; } .share-grow .share-btn { width: 100%; }
+
+.ftr-by { text-align: center; font-size: 13px; opacity: 0.85; letter-spacing: 0.01em; padding: 4px 16px 92px; }
+.ftr-by b { font-family: var(--display); font-weight: 700; color: #5ee0b5; }

@@ -16,8 +16,8 @@ export function Footer() {
           <a href="#">Denunciar un aviso</a>
           <InstallButton className="ftr-app">Instalá la app</InstallButton>
         </div>
-        <span>Datos de ejemplo · versión de prueba</span>
       </div>
+      <div className="ftr-by">Sitio by <b>PelaPascual</b></div>
     </footer>
   );
 }

@@ -5,6 +5,9 @@ import { Analytics } from '@/components/Analytics';
 import { A11yPrefs } from '@/components/A11yPrefs';
 import { PREF_SCRIPT } from '@/lib/prefs';
 
+// Momento del día para el tono del header (amanecer, día, atardecer, noche).
+const MOMENTO_SCRIPT = "try{var h=new Date().getHours();document.documentElement.dataset.momento=h>=6&&h<10?'amanecer':h>=10&&h<18?'dia':h>=18&&h<21?'atardecer':'noche'}catch(e){}";
+
 // Las fuentes se descargan al compilar y se sirven desde nuestro dominio: sin pedidos a Google y sin saltos de texto.
 const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 const display = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-display', display: 'swap' });
@@ -26,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-AR" className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + PREF_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + MOMENTO_SCRIPT + PREF_SCRIPT }} />
       </head>
       <body>
         {children}
