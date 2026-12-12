@@ -192,7 +192,7 @@ export function SearchApp() {
             <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
             <label className="sr-only" htmlFor="tipo-top">Tipo de propiedad</label>
             <select id="tipo-top" className="select sbar-tipo" value={f.tipo} onChange={(e) => pickTipo(e.target.value as Tipo | 'all')}>
-              <option value="all">Para vivir (todo)</option>
+              <option value="all">Todos los tipos</option>
               {GROUPS.map((g) => <optgroup key={g.id} label={g.name}>{TIPOS.filter((t) => t.group === g.id).map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</optgroup>)}
             </select>
             <div className="sbar-zones">
@@ -263,7 +263,7 @@ export function SearchApp() {
                 <span className="lbl">Tipo</span>
                 <div className="tipo-groups">
                   <div className="chips">
-                    <button className="chip sq" aria-pressed={f.tipo === 'all'} onClick={() => pickTipo('all')}>Todo para vivir</button>
+                    <button className="chip sq" aria-pressed={f.tipo === 'all'} onClick={() => pickTipo('all')}>Todos</button>
                     {TIPOS.filter((t) => t.group === 'vivienda').map((t) => (
                       <button key={t.id} className="chip sq" aria-pressed={f.tipo === t.id} onClick={() => pickTipo(t.id)}>
                         {t.id === 'Casa' || t.id === 'Quinta' ? <IconHouse size={16} /> : <IconBuilding size={16} />}
