@@ -19,7 +19,7 @@ export function LoginForm({ google, next, googleError }: { google: boolean; next
       {state?.error && <div className="err" role="alert">{state.error}</div>}
       <button className="btn btn-primary" disabled={pending}>{pending ? 'Entrando…' : 'Entrar'}</button>
       <p className="small muted" style={{ margin: 0 }}>
-        ¿No tenés cuenta? <Link href="/sumate">Sumá tu negocio gratis</Link>. ¿Te olvidaste la contraseña? Escribinos y te ayudamos.
+        ¿No tenés cuenta? <Link href="/sumate">Sumá tu negocio</Link>. ¿Te olvidaste la contraseña? Escribinos y te ayudamos.
       </p>
     </form>
   );

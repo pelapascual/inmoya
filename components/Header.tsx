@@ -61,7 +61,7 @@ export function Header() {
           <div className="hdr-cta">
             <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>
             <Link href="/sumate" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_gratis">
-              Publicá gratis
+              Publicá tu propiedad
             </Link>
             <button className="burger" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? <IconClose size={22} /> : <IconMenu size={22} />}
@@ -74,7 +74,7 @@ export function Header() {
           <Suspense>
             <NavLinks onClick={() => setOpen(false)} />
           </Suspense>
-          <Link href="/sumate" className="btn btn-mint" style={{ marginTop: 20 }} onClick={() => setOpen(false)}>Publicá gratis</Link>
+          <Link href="/sumate" className="btn btn-mint" style={{ marginTop: 20 }} onClick={() => setOpen(false)}>Publicá tu propiedad</Link>
           <Link href="/entrar" className="btn btn-line" style={{ marginTop: 10 }} onClick={() => setOpen(false)}>Ingresar</Link>
         </nav>
       )}

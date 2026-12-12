@@ -159,7 +159,7 @@ export default async function Cobros({ searchParams }: { searchParams: Promise<{
               <label className="fld"><span>Destacar un aviso 30 días</span><input className="inp" name="p_destacado" inputMode="numeric" defaultValue={pr.destacado} /></label>
             </div>
             <h3>Planes sin cuota por ahora</h3>
-            <p className="small muted" style={{ margin: 0 }}>Para la promo de lanzamiento: los planes marcados no generan cuota mensual.</p>
+            <p className="small muted" style={{ margin: 0 }}>Los planes que marques no generan cuota mensual (por ejemplo, si algún día querés regalar un plan).</p>
             <div className="chips">
               {getSetting<Plan[]>('plans', DEFAULT_PLANS).filter((p) => p.price).map((p) => (
                 <label key={p.id}><input type="checkbox" name="free_plans" value={p.id} defaultChecked={getSetting<string[]>('free_plans', []).includes(p.id)} /><span>{p.name} ({money(p.price)})</span></label>

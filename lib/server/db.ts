@@ -122,7 +122,9 @@ function seedRegions(db: DatabaseSync) {
 function open() {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const db = new DatabaseSync(path.join(/*turbopackIgnore: true*/ DATA_DIR, 'inmoya.db'));
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  // Primero la espera: si otro proceso tiene la base tomada (build en paralelo), espera en vez de fallar.
+  db.exec('PRAGMA busy_timeout = 15000;');
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   const ver = () => (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
   for (let i = ver(); i < MIGRATIONS.length; i++) {
     // IMMEDIATE toma el lock antes de leer: si otro proceso ya migró (build en paralelo, dos workers), no se repite.

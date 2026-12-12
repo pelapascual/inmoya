@@ -5,7 +5,7 @@ import { SignupForm, type RegionOpt } from '@/components/app/SignupForm';
 import { businessOf, currentUser, googleEnabled } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 
-export const metadata: Metadata = { title: 'Sumá tu negocio', description: 'Inmobiliarias, corredores, comercios y servicios: sumate gratis a inmoya en 1 minuto.' };
+export const metadata: Metadata = { title: 'Sumá tu negocio', description: 'Inmobiliarias, corredores, comercios y servicios: sumate a inmoya en 1 minuto.' };
 
 export default async function Sumate() {
   const u = await currentUser();

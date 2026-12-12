@@ -35,7 +35,7 @@ export default async function RegionPage({ params }: P) {
             <br />
             <em>muy pronto.</em>
           </h1>
-          <p className="lead">Estamos sumando a las inmobiliarias de {r.region.name}. Si tenés una, podés registrarte y publicar gratis desde el primer día.</p>
+          <p className="lead">Estamos sumando a las inmobiliarias de {r.region.name}. Si tenés una, te registrás en un minuto y empezás a publicar.</p>
           <div className="stage-alt" style={{ marginTop: 24 }}>
             <a href="https://claude.ai/artifact/K3rDocybfwvs8AU9vrn54D#registro" className="btn btn-primary" style={{ border: 'none' }}>Registrar mi inmobiliaria</a>
             <Link href="/" className="btn btn-line" style={{ border: 'none' }}>Ver Gran Mendoza</Link>

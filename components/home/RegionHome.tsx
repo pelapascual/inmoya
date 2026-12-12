@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { DEFAULT_PLANS } from '@/lib/plans';
 import { Stage } from './Stage';
 import { RegionsGrid } from './RegionsGrid';
 import { NewsTabs } from './NewsTabs';
@@ -114,25 +115,23 @@ export function RegionHome({ regionName, countryName }: { regionName: string; co
         <section id="inmobiliarias" className="section reveal" aria-label="Para inmobiliarias" style={{ background: 'var(--malbec-bg)', borderRadius: 24, padding: 32, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
           <div style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <p className="eyebrow">Para inmobiliarias</p>
-            <h2 className="h2" style={{ fontSize: 32, color: 'var(--malbec)' }}>Publicá todas tus propiedades. El plan Pro es gratis el primer año.</h2>
+            <h2 className="h2" style={{ fontSize: 32, color: 'var(--malbec)' }}>Publicá todas tus propiedades, desde $ 3.000 por aviso.</h2>
             <p style={{ margin: 0, color: '#4A2238' }}>
               Conectás tu sistema o cargás a mano. Sumás tus videos, reels y recorridos 360 con un link. Recibís consultas con el perfil del interesado y ves
               estadísticas de cada aviso: visitas, desde dónde, cuánto tiempo y qué botones tocaron.
             </p>
           </div>
-          <div style={{ flex: '1 1 360px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+          <div style={{ flex: '1 1 420px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
             <div className="panel" style={{ padding: 14, border: 'none' }}>
-              <strong style={{ display: 'block' }}>Inicial</strong>
-              <span className="small">Gratis · hasta 30 propiedades</span>
+              <strong style={{ display: 'block' }}>Aviso suelto</strong>
+              <span className="small">$ 3.000 por 30 días · sin plan</span>
             </div>
-            <div className="panel" style={{ padding: 14, border: '2px solid var(--malbec)' }}>
-              <strong style={{ display: 'block' }}>Pro</strong>
-              <span className="small">$ 89.000/mes · gratis el 1er año · ilimitadas + estadísticas</span>
-            </div>
-            <div className="panel" style={{ padding: 14, border: 'none' }}>
-              <strong style={{ display: 'block' }}>Red</strong>
-              <span className="small">$ 219.000/mes · varias sucursales</span>
-            </div>
+            {DEFAULT_PLANS.filter((p) => ['basico', 'pro', 'full', 'inmo'].includes(p.id)).map((p) => (
+              <div key={p.id} className="panel" style={{ padding: 14, border: p.id === 'pro' ? '2px solid var(--malbec)' : 'none' }}>
+                <strong style={{ display: 'block' }}>{p.name}</strong>
+                <span className="small">$ {p.price.toLocaleString('es-AR')}/mes + IVA · {p.limit == null ? 'avisos ilimitados' : `hasta ${p.limit} avisos`}{p.featured ? ` · ${p.featured} destacados` : ''}</span>
+              </div>
+            ))}
           </div>
           <Link href="/sumate" className="btn btn-primary" data-track="registrar_inmo">
             Sumar mi negocio en 1 minuto

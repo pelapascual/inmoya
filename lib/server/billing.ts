@@ -23,7 +23,7 @@ export const CHARGE_STATUS: Record<ChargeStatus, string> = {
 };
 
 export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number };
-export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 6000, renov: 3000, destacado: 3000 };
+export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000 };
 export const prices = () => ({ ...DEFAULT_PRICES, ...getSetting<Partial<Prices>>('prices', {}) });
 
 export type PayInfo = { alias: string; holder: string; bank: string; cvu: string; cuit: string; mp_on: boolean; due_days: number };
