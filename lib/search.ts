@@ -1,4 +1,6 @@
 import { allProps, conv, native, avgM2 } from './data';
+import { km, spotsOf } from './btc-config';
+import { PLACE_CATS } from './places-cats';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
 
 export type Extra = 'cochera' | 'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'priv' | 'drop';
@@ -27,6 +29,8 @@ export interface Filters {
   extras: Extra[];
   sort: Sort;
   q: string;
+  /** Qué tiene que tener cerca (a menos de 1 km): súper, escuela, opciones sin TACC, etc. */
+  near: string[];
 }
 
 export const freshFilters = (op: Op = 'venta'): Filters => ({
@@ -41,6 +45,7 @@ export const freshFilters = (op: Op = 'venta'): Filters => ({
   extras: [],
   sort: 'rel',
   q: '',
+  near: [],
 });
 
 type SP = { get(k: string): string | null };
@@ -65,6 +70,8 @@ export function filtersFromParams(sp: SP): Filters {
   const sort = sp.get('sort') as Sort | null;
   if (sort && ['rel', 'asc', 'desc', 'm2', 'new'].includes(sort)) f.sort = sort;
   f.q = sp.get('q') ?? '';
+  const ce = sp.get('cerca');
+  if (ce) f.near = ce.split(',').filter((c) => PLACE_CATS.some((x) => x.id === c));
   return f;
 }
 
@@ -82,6 +89,7 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   if (f.extras?.length) p.set('ex', f.extras.join(','));
   if (f.sort && f.sort !== 'rel') p.set('sort', f.sort);
   if (f.q) p.set('q', f.q);
+  if (f.near?.length) p.set('cerca', f.near.join(','));
   const s = p.toString();
   return s ? '?' + s : '';
 }
@@ -100,12 +108,17 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
   if (!opts.skipPrice && f.pmin != null && dp < f.pmin) return false;
   if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
+  if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
   if (f.q) {
     const hay = norm(`${p.calle} ${p.barrio} ${p.tipo}`);
     if (!norm(f.q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w))) return false;
   }
   return true;
 }
+
+/** Distancia (km) a lo más cercano de un rubro. Usa los lugares reales si ya se cargaron. */
+export const NEAR_KM = 1;
+export const nearKm = (p: Prop, cat: string) => spotsOf(cat).reduce((m, o) => Math.min(m, km(p, o)), 99);
 
 const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - p.days / 20 + (p.credito ? 0.5 : 0);
 
@@ -140,10 +153,10 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   const got: string[] = [];
   let next: Filters = { ...prev };
   if (/alquil|renta/.test(t)) {
-    next = { ...freshFilters('alquiler'), extras: next.extras };
+    next = { ...freshFilters('alquiler'), extras: next.extras, near: next.near };
     got.push('alquiler');
   } else if (/compr|venta|vend/.test(t)) {
-    next = { ...freshFilters('venta'), extras: next.extras };
+    next = { ...freshFilters('venta'), extras: next.extras, near: next.near };
     got.push('compra');
   }
   if (/\bcasa/.test(t)) {
@@ -169,7 +182,7 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   }
   const ex: [Extra, RegExp][] = [
     ['cochera', /cochera|garage|garaje/],
-    ['patio', /patio|jardin/],
+    ['patio', /patio|jardin(?! de infantes| maternal)/],
     ['pileta', /pileta|piscina/],
     ['parrilla', /parrilla|asado/],
     ['pets', /mascota|perro|gato/],
@@ -180,6 +193,19 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     if (re.test(t) && !next.extras.includes(k)) {
       next.extras = [...next.extras, k];
       got.push(EXTRAS.find((e) => e[0] === k)![1].toLowerCase());
+    }
+  });
+  // Qué quiere tener cerca, y dieta (celíaco, vegetariano...)
+  const nearW: [string, RegExp][] = [
+    ['sintacc', /celiac|sin tacc|sin gluten|gluten/], ['veggie', /vegetarian|vegan|veggie/], ['dietetica', /dietetica/],
+    ['super', /super(mercado)?\b|\bsuper\b/], ['farmacia', /farmacia/], ['escuela', /escuela|colegio/], ['jardin', /jardin de infantes|jardin maternal|guarderia/],
+    ['facultad', /facultad|universidad|uncuyo|\butn\b|facu\b/], ['hospital', /hospital|clinica|sanatorio/], ['plaza', /plaza|parque/],
+    ['gimnasio', /gimnasio|\bgym\b|club/], ['restaurante', /restaurant|resto\b|gastronom/], ['cafe', /\bcafe|cafeteria/], ['banco', /banco|cajero/], ['nafta', /nafta|estacion de servicio/],
+  ];
+  nearW.forEach(([c, re]) => {
+    if (re.test(t) && !next.near.includes(c)) {
+      next.near = [...next.near, c];
+      got.push('cerca de ' + (PLACE_CATS.find((x) => x.id === c)?.name.toLowerCase() ?? c));
     }
   });
   const pm = t.match(/(hasta|max\w*|menos de|tope)\s*(usd|u\$s|us\$|\$)?\s*([\d.,]+)\s*(mil|k\b|m\b|millon\w*|palos|lucas)?\s*(usd|dolar\w*|verdes|pesos|\$)?/);

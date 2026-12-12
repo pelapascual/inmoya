@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ZONES, DOLAR, conv, fmtC, native, propById, propSlug, zoneName } from '@/lib/data';
 import { useLive } from '@/lib/live';
+import { loadRealSpots } from '@/lib/places-client';
 import { Filters, filtersFromParams, filtersToQuery, freshFilters, parseNatural, search, type Extra } from '@/lib/search';
 import { ZONE_ART } from '@/lib/zone-art';
 import { ZoneArt } from '../ZoneArt';
@@ -142,6 +143,12 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
       return;
     }
     apply(next, true);
+    // Si pidió "cerca de...", primero baja los lugares reales para contar bien.
+    if (next.near.length) loadRealSpots().then(() => reply(next, got));
+    else reply(next, got);
+  };
+
+  const reply = (next: Filters, got: string[]) => {
     // Si faltan datos, Ya sigue preguntando; si no, muestra resultados.
     const missing = STEPS.findIndex((k) => (k === 'tipo' && next.tipo === 'all') || (k === 'zona' && !next.zonas.length) || (k === 'precio' && next.pmax == null));
     const n = search(next).length;

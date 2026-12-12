@@ -9,7 +9,8 @@ import { ZONE_ART } from '@/lib/zone-art';
 import { track } from '@/lib/track';
 import { BannerSlot } from '../ads/Banner';
 import type { Op, Prop, ZoneId } from '@/lib/types';
-import { LINES, MODES, NEAR, km, lineKm, linesNear, modeShort, type Mode, type ModeId, type Pt } from '@/lib/btc-config';
+import { LINES, MODES, NEAR, hasReal, km, lineKm, linesNear, modeShort, spotsOf, type Mode, type ModeId, type Pt, type Spot } from '@/lib/btc-config';
+import { useRealSpots } from '@/lib/places-client';
 
 const WORKS = [
   { id: 'centro', name: 'Microcentro', x: 310, y: 160 },
@@ -100,8 +101,8 @@ function evalPoint(p: Pt & { zone: ZoneId; sch: number; park: number; pi: number
   if (spot) cost += 2 * freq * trip(mode, p, spot).c;
   // Lo que querés tener cerca: distancia a lo más cercano de cada cosa.
   const near = s.near.map((id) => {
-    const k = Math.min(...NEAR[id].spots.map((o) => km(p, o)));
-    return { id, name: NEAR[id].name, m: Math.round(k * 1000 / 50) * 50 };
+    const best = spotsOf(id).reduce<{ k: number; o: Spot | null }>((b, o) => { const k = km(p, o); return k < b.k ? { k, o } : b; }, { k: 99, o: null });
+    return { id, name: NEAR[id].name, m: Math.round(best.k * 1000 / 50) * 50, place: best.o?.n };
   });
   const Sn = near.length ? near.reduce((a, n) => a + Math.max(0, 1 - n.m / 2500), 0) / near.length : 0;
   const lines = linesNear(p).map((l) => ({ name: l.name, color: l.color, m: Math.round(lineKm(p, l) * 1000 / 50) * 50 }));
@@ -138,6 +139,7 @@ function Stepper({ label, value, onChange, min, max, unit }: { label: string; va
 export function BuscaTuCasa() {
   const [s, setS] = useState<S>({ op: 'venta', budget: 200000, people: 4, kids: true, pets: false, work: 'centro', mode: 'auto', days: 5, sport: 'padel', sportFreq: 3, moves: ['lujan'], likes: ['gc', 'ciudad'], loved: [], near: ['super', 'farmacia'] });
   const [selId, setSel] = useState<number | null>(null);
+  const real = useRealSpots();
   const set = (patch: Partial<S>) => {
     setS((x) => ({ ...x, ...patch }));
     track('btc_input', { patch });
@@ -155,7 +157,7 @@ export function BuscaTuCasa() {
   const ranked = useMemo(
     () => fit.map((p) => ({ p, e: evalPoint({ ...p, zone: p.zona }, s) })).sort((a, b) => b.e.match - a.e.match),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s],
+    [s, real],
   );
   const fitIds = new Set(fit.map((p) => p.id));
   const pick = (id: number, match: number) => {
@@ -306,7 +308,7 @@ export function BuscaTuCasa() {
               {LINES.map((l) => (
                 <polyline key={l.id} points={l.pts.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={l.color} strokeWidth={s.mode === 'bus' ? 4 : 2} strokeOpacity={s.mode === 'bus' ? 0.75 : 0.25} strokeDasharray={l.id.startsWith('mt') ? undefined : '6 5'} strokeLinecap="round" />
               ))}
-              {s.near.flatMap((id) => NEAR[id].spots.map((q, i) => (
+              {s.near.flatMap((id) => (sel ? [...spotsOf(id)].sort((a, b) => km(sel.p, a) - km(sel.p, b)).slice(0, real ? 3 : 99) : spotsOf(id)).map((q, i) => (
                 <g key={id + i}><circle cx={q.x} cy={q.y} r={7} fill="#fff" stroke="#17153B" strokeWidth={1.5} /><text x={q.x} y={q.y + 3.5} textAnchor="middle" fontSize="9" fontWeight={700} fill="#17153B">{NEAR[id].icon}</text></g>
               )))}
               {pins.map((p, i) => (
@@ -422,8 +424,8 @@ export function BuscaTuCasa() {
             </div>
             <div className="near-row">
               <div><b>Colectivos cerca</b>{sel.e.lines.length ? sel.e.lines.map((l) => <span key={l.name} className="line-pill" style={{ borderColor: l.color }}><i style={{ background: l.color }} />{l.name} · {l.m} m</span>) : <span className="small">Ninguna línea a menos de 900 m</span>}{sel.e.workLine && <span className="small" style={{ color: 'var(--green-d)', fontWeight: 600 }}> · directo a tu trabajo</span>}</div>
-              {sel.e.near.length > 0 && <div><b>Cerca</b>{sel.e.near.map((n) => <span key={n.id} className="line-pill">{n.name} · {n.m < 1000 ? `${n.m} m` : `${(n.m / 1000).toFixed(1)} km`}</span>)}</div>}
-              <p className="tiny" style={{ margin: 0, color: 'var(--muted)' }}>Lugares y recorridos de ejemplo hasta cargar los datos reales de mapas y colectivos. Costos aproximados.</p>
+              {sel.e.near.length > 0 && <div><b>Cerca</b>{sel.e.near.map((n) => <span key={n.id} className="line-pill" title={n.place}>{n.name}{n.place ? `: ${n.place}` : ''} · {n.m < 1000 ? `${n.m} m` : `${(n.m / 1000).toFixed(1)} km`}</span>)}</div>}
+              <p className="tiny" style={{ margin: 0, color: 'var(--muted)' }}>{real || hasReal() ? 'Lugares: © OpenStreetMap. Recorridos de colectivo de ejemplo hasta cargar los reales.' : 'Lugares y recorridos de ejemplo hasta cargar los datos reales de mapas y colectivos.'} Costos aproximados.</p>
             </div>
             <div className="stats">
               <div className="stat"><div className="k">Precio m² vs. barrio</div><div className="v" style={{ fontSize: 17 }}>{sel.p.pi >= 0.5 ? Math.round((sel.p.pi - 0.5) * 40) + ' % más barato' : Math.round((0.5 - sel.p.pi) * 40) + ' % más caro'}</div></div>

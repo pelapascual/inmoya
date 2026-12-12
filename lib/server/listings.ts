@@ -12,7 +12,7 @@ export interface ListingRow {
   m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; feats: string;
   calef: string | null; orient: string | null; piso: number; description: string | null; photos: string; media: string;
   instagram: string | null; source: string; external_id: string | null; featured_until: number | null;
-  created_at: number; updated_at: number; published_at: number | null; prev_price: number | null;
+  created_at: number; updated_at: number; published_at: number | null; prev_price: number | null; lat?: number | null; lon?: number | null;
 }
 
 export type Feats = Partial<Record<'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'amob' | 'aire' | 'priv', boolean>>;
@@ -85,6 +85,7 @@ export function toProp(r: Row): Prop {
     photos: parseJSON<string[]>(r.photos, []), title: r.title || undefined, description: r.description || undefined,
     business: { name: r.b_name, slug: r.b_slug, whatsapp: r.b_whatsapp, instagram: r.b_instagram, verified: !!r.b_verified },
     featured: !!(r.featured_until && r.featured_until > now()),
+    ...(r.lat && r.lon ? { lat: r.lat, lon: r.lon } : {}),
   };
 }
 

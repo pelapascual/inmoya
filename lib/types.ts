@@ -61,6 +61,9 @@ export interface Prop extends RawProp {
   photos?: string[];
   title?: string;
   description?: string;
+  /** Ubicación real (si la dirección se pudo ubicar en el mapa). */
+  lat?: number;
+  lon?: number;
   business?: { name: string; slug: string; whatsapp?: string | null; instagram?: string | null; verified?: boolean };
   featured?: boolean;
 }

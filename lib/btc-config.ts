@@ -28,6 +28,13 @@ export const NEAR: Record<string, { name: string; icon: string; spots: Pt[] }> =
   banco: { name: 'Banco o cajero', icon: '$', spots: [{ x: 300, y: 170 }, { x: 278, y: 275 }, { x: 448, y: 190 }, { x: 452, y: 315 }] },
   plaza: { name: 'Plaza o parque', icon: 'P', spots: [{ x: 230, y: 175 }, { x: 260, y: 300 }, { x: 420, y: 170 }, { x: 160, y: 330 }, { x: 470, y: 330 }, { x: 300, y: 400 }] },
   gimnasio: { name: 'Gimnasio', icon: 'G', spots: [{ x: 310, y: 180 }, { x: 250, y: 295 }, { x: 440, y: 175 }, { x: 185, y: 345 }] },
+  jardin: { name: 'Jardín de infantes', icon: 'J', spots: [{ x: 298, y: 190 }, { x: 282, y: 268 }, { x: 446, y: 200 }, { x: 178, y: 340 }, { x: 448, y: 330 }, { x: 318, y: 380 }] },
+  facultad: { name: 'Facultad', icon: 'F', spots: [{ x: 255, y: 185 }, { x: 305, y: 160 }, { x: 290, y: 250 }, { x: 450, y: 305 }] },
+  restaurante: { name: 'Restaurantes', icon: 'R', spots: [{ x: 305, y: 170 }, { x: 275, y: 280 }, { x: 175, y: 350 }, { x: 445, y: 190 }, { x: 455, y: 320 }, { x: 325, y: 390 }] },
+  veggie: { name: 'Opciones veggie', icon: 'V', spots: [{ x: 302, y: 168 }, { x: 172, y: 352 }, { x: 285, y: 282 }] },
+  sintacc: { name: 'Opciones sin TACC', icon: 'T', spots: [{ x: 296, y: 178 }, { x: 278, y: 270 }, { x: 442, y: 188 }] },
+  dietetica: { name: 'Dietética', icon: 'D', spots: [{ x: 304, y: 182 }, { x: 288, y: 286 }, { x: 166, y: 340 }, { x: 452, y: 312 }] },
+  cafe: { name: 'Cafés', icon: 'C', spots: [{ x: 298, y: 172 }, { x: 283, y: 276 }, { x: 168, y: 348 }, { x: 440, y: 182 }] },
 };
 
 export const LINES: { id: string; name: string; color: string; pts: Pt[] }[] = [
@@ -50,3 +57,10 @@ function segDist(p: Pt, a: Pt, b: Pt) {
 /** Km caminando hasta la parada más cercana de la línea. */
 export const lineKm = (p: Pt, l: (typeof LINES)[number]) => Math.min(...l.pts.slice(1).map((b, i) => segDist(p, l.pts[i], b))) * 0.05;
 export const linesNear = (p: Pt, maxKm = 0.9) => LINES.filter((l) => lineKm(p, l) <= maxKm);
+
+// Lugares reales (OpenStreetMap y Dondi) cuando el servidor los tiene cargados. Si no, quedan los de ejemplo.
+export type Spot = Pt & { n?: string };
+let REAL: Record<string, Spot[]> | null = null;
+export const setRealSpots = (d: Record<string, Spot[]> | null) => { REAL = d; };
+export const hasReal = () => Boolean(REAL);
+export const spotsOf = (id: string): Spot[] => (REAL?.[id]?.length ? REAL[id] : NEAR[id]?.spots ?? []);

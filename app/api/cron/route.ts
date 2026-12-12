@@ -4,6 +4,7 @@ import { syncFeed } from '@/lib/server/importSync';
 import { expireListings, monthlyPlanCharges } from '@/lib/server/billing';
 import { matchNew } from '@/lib/server/alerts';
 import { expireBanners } from '@/lib/server/banners';
+import { importInfo, importOSM } from '@/lib/server/places';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -19,6 +20,9 @@ export async function GET(req: NextRequest) {
   expireBanners();
   // El día 1 de cada mes se generan solas las cuotas de los planes.
   if (new Date().getDate() === 1) out.push(`Cuotas generadas: ${monthlyPlanCharges()}`);
+  // Lugares del mapa: una vez por mes (o la primera vez).
+  const pi = importInfo();
+  if (!pi || Date.now() - pi.at > 30 * 864e5) out.push(`Lugares: ${(await importOSM()).msg}`);
   for (const b of bizs) out.push(`${b.id}: ${await syncFeed(b.id)}`);
   return new Response(out.join('\n') || 'Sin feeds', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

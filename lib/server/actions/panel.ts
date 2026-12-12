@@ -5,6 +5,7 @@ import { db, getSetting, now, tx } from '../db';
 import { requireBusiness } from '../auth';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
+import { geocodeListing } from '../geocode';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { DOLAR, ZONES } from '@/lib/data';
 import type { MediaLink } from '@/lib/types';
@@ -99,6 +100,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     ).run(biz.id, status, v.op, v.tipo, v.zona, v.title, v.barrio, v.calle, v.price, v.currency, v.exp, v.m2, v.m2t, v.amb, v.dorms, v.baths, v.cochera, v.antig, v.piso,
       v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, String(fd.get('source') || 'manual').slice(0, 30), t, t, status === 'activa' ? t : null).lastInsertRowid);
   });
+  if (!prev || prev.calle !== v.calle || prev.zona !== v.zona) void geocodeListing(newId);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);
   redirect(`/panel?ok=${intent === 'publish' ? (status === 'activa' ? 'publicada' : 'revision') : 'guardada'}`);
 }

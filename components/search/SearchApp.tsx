@@ -12,6 +12,8 @@ import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { AlertSheet } from './AlertSheet';
 import { BannerSlot, BannerView, useBanners } from '../ads/Banner';
+import { useRealSpots } from '@/lib/places-client';
+import { PLACE_CATS } from '@/lib/places-cats';
 import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import type { Op, ZoneId } from '@/lib/types';
@@ -60,8 +62,9 @@ export function SearchApp() {
   );
 
   const live = useLive();
+  const realSpots = useRealSpots(f.near.length > 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const list = useMemo(() => search(f), [f, live]);
+  const list = useMemo(() => search(f), [f, live, realSpots]);
   const adCtx = useMemo(() => ({ zonas: f.zonas, op: f.op, tipo: f.tipo === 'all' ? undefined : f.tipo }), [f.zonas, f.op, f.tipo]);
   const inline = useBanners('buscar_lista', adCtx, 3);
   const count = useAnimatedNumber(list.length);
@@ -144,6 +147,7 @@ export function SearchApp() {
   if (f.pmax != null) active.push({ label: 'Hasta ' + fmtC(f.pmax, cur), remove: { pmax: null } });
   f.extras.forEach((k) => active.push({ label: EXTRAS.find((e) => e[0] === k)![1], remove: { extras: f.extras.filter((x) => x !== k) } }));
   if (f.q) active.push({ label: `“${f.q}”`, remove: { q: '' } });
+  f.near.forEach((c) => active.push({ label: 'Cerca: ' + (PLACE_CATS.find((x) => x.id === c)?.name ?? c), remove: { near: f.near.filter((x) => x !== c) } }));
   const nActive = active.filter((a) => !('zonas' in a.remove)).length;
 
   const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : 'Gran Mendoza');
@@ -317,7 +321,17 @@ export function SearchApp() {
                   </button>
                 );
               })}
-              
+            </div>
+            <div className="chips" style={{ alignItems: 'center' }}>
+              <span className="lbl" style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginRight: 4 }}>Cerca (menos de 1 km)</span>
+              {PLACE_CATS.map((c) => {
+                const on = f.near.includes(c.id);
+                return (
+                  <button key={c.id} className="chip sq" aria-pressed={on} onClick={() => set({ near: on ? f.near.filter((x) => x !== c.id) : [...f.near, c.id] })}>
+                    {c.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
             </div>

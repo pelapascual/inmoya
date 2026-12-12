@@ -88,6 +88,13 @@ const MIGRATIONS: string[] = [
    CREATE INDEX banners_status ON banners(status);
    CREATE TABLE banner_stats (banner_id INTEGER NOT NULL REFERENCES banners(id) ON DELETE CASCADE, day TEXT NOT NULL, slot TEXT NOT NULL,
      views INTEGER NOT NULL DEFAULT 0, clicks INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (banner_id, day, slot));`,
+  `CREATE TABLE places (
+     id INTEGER PRIMARY KEY, ext TEXT UNIQUE NOT NULL, source TEXT NOT NULL DEFAULT 'osm', cat TEXT NOT NULL, name TEXT NOT NULL,
+     lat REAL NOT NULL, lon REAL NOT NULL, zona TEXT, addr TEXT, url TEXT, diet TEXT, updated_at INTEGER NOT NULL);
+   CREATE INDEX places_cat ON places(cat);
+   CREATE INDEX places_geo ON places(lat, lon);
+   ALTER TABLE listings ADD COLUMN lat REAL;
+   ALTER TABLE listings ADD COLUMN lon REAL;`,
 ];
 
 function seedRegions(db: DatabaseSync) {
