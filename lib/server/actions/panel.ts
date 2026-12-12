@@ -10,6 +10,7 @@ import { checkWatches } from '../watches';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { DOLAR, ZONES } from '@/lib/data';
 import type { MediaLink } from '@/lib/types';
+import { attrsFor, isTipo, type Attrs } from '@/lib/tipos';
 import type { FormState } from './auth';
 
 const num = (v: FormDataEntryValue | null, max = 1e12) => {
@@ -47,7 +48,17 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   if (id && !prev) return { error: 'No encontramos esa propiedad.' };
 
   const op = fd.get('op') === 'alquiler' ? 'alquiler' : 'venta';
-  const tipo = ['Casa', 'Depto', 'PH'].includes(String(fd.get('tipo'))) ? String(fd.get('tipo')) : 'Casa';
+  const rawTipo = fd.get('tipo');
+  const tipo = isTipo(rawTipo) ? rawTipo : 'Casa';
+  const attrs: Attrs = {};
+  for (const d of attrsFor(tipo)) {
+    const raw = fd.get('a_' + d.k);
+    if (d.type === 'bool') { if (raw === 'on') attrs[d.k] = true; continue; }
+    if (raw == null || String(raw).trim() === '') continue;
+    if (d.type === 'num') { const n = Number(String(raw).replace(',', '.')); if (Number.isFinite(n) && n > 0) attrs[d.k] = Math.min(n, 1e12); }
+    else if (d.type === 'select') { if (d.options?.includes(String(raw))) attrs[d.k] = String(raw); }
+    else attrs[d.k] = String(raw).trim().slice(0, 120);
+  }
   const zona = ZONES.some((z) => z.id === fd.get('zona')) ? String(fd.get('zona')) : '';
   if (!zona) return { error: 'Elegí la zona.' };
   let price = num(fd.get('price'));
@@ -66,6 +77,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     calef: txt(fd.get('calef'), 40), orient: txt(fd.get('orient'), 20), description: txt(fd.get('description'), 5000),
     feats: JSON.stringify(feats), photos: JSON.stringify(photos), media: JSON.stringify(media),
     instagram: ig && /^https:\/\/(www\.)?instagram\.com\//.test(ig) ? ig : null,
+    attrs: JSON.stringify(attrs),
   };
   if (intent === 'publish') {
     if (!price) return { error: 'Poné el precio para publicar.' };
@@ -83,6 +95,11 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   if (intent === 'draft' && (!prev || prev.status === 'borrador' || prev.status === 'rechazada')) status = 'borrador';
   const t = now();
   const newId = tx(() => {
+    const lid = write();
+    db().prepare('UPDATE listings SET attrs = ? WHERE id = ?').run(v.attrs, lid);
+    return lid;
+  });
+  function write() {
     if (prev) {
       const removed = parseJSON<string[]>(prev.photos, []).filter((u) => !photos.includes(u));
       if (removed.length) void deletePhotos(removed);
@@ -100,7 +117,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
        calef, orient, description, feats, photos, media, instagram, source, created_at, updated_at, published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(biz.id, status, v.op, v.tipo, v.zona, v.title, v.barrio, v.calle, v.price, v.currency, v.exp, v.m2, v.m2t, v.amb, v.dorms, v.baths, v.cochera, v.antig, v.piso,
       v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, String(fd.get('source') || 'manual').slice(0, 30), t, t, status === 'activa' ? t : null).lastInsertRowid);
-  });
+  }
   if (!prev || prev.calle !== v.calle || prev.zona !== v.zona) void geocodeListing(newId);
   if (prev) checkWatches(newId);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);

@@ -1,4 +1,5 @@
 'use client';
+import { tipoDef } from '@/lib/tipos';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Seg } from '../Seg';
@@ -153,7 +154,7 @@ export function BuscaTuCasa() {
 
   const zoneEval = useMemo(() => ZONES.map((z) => ({ z, e: evalPoint({ x: z.x, y: z.y, zone: z.id, sch: 0.7, park: 0.7, pi: 0.6 }, s) })), [s]);
   const best = [...zoneEval].sort((a, b) => b.e.match - a.e.match)[0];
-  const pool = PROPS.filter((p) => p.op === s.op);
+  const pool = PROPS.filter((p) => p.op === s.op && tipoDef(p.tipo).group === 'vivienda');
   const fit = pool.filter((p) => p.price <= s.budget && p.dorms >= minDorms && (!s.pets || p.pets));
   const ranked = useMemo(
     () => fit.map((p) => ({ p, e: evalPoint({ ...p, zone: p.zona }, s) })).sort((a, b) => b.e.match - a.e.match),

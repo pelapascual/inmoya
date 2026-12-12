@@ -110,7 +110,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                   const media = parseJSON<MediaLink[]>(l.media, []);
                   const q = quality(l);
                   const feat = l.featured_until && l.featured_until > now();
-                  const slug = propSlug({ id: PUBLIC_OFFSET + l.id, tipo: l.tipo, dorms: l.dorms, barrio: l.barrio || zoneName(l.zona as ZoneId) } as Prop);
+                  const slug = propSlug({ id: PUBLIC_OFFSET + l.id, tipo: l.tipo, dorms: l.dorms, m2: l.m2, m2t: l.m2t, attrs: {}, barrio: l.barrio || zoneName(l.zona as ZoneId) } as Prop);
                   return (
                     <tr key={l.id}>
                       <td>

@@ -2538,3 +2538,18 @@ input[type='range'] {
 .wt-vuelve { background: #E6EEFC; color: #2949A0; }
 .wt-off { cursor: pointer; background: #fff; border: 1px dashed var(--line); }
 .wt-off:hover { border-color: var(--ink); }
+
+/* Tipo de propiedad en la barra del buscador y grupos en filtros */
+.sbar-tipo {
+  background: var(--ink-2);
+  color: #fff;
+  border-color: var(--ink-3);
+  min-width: 0;
+  max-width: 190px;
+  font-weight: 600;
+}
+.sbar-tipo option, .sbar-tipo optgroup { color: var(--ink); background: #fff; }
+.tipo-groups { display: flex; flex-direction: column; gap: 8px; }
+.tipo-box { gap: 10px; }
+.attrs-line { display: flex; flex-wrap: wrap; gap: 6px; }
+.attrs-line span { background: var(--paper-2, #F2EBDF); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }

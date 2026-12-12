@@ -9,6 +9,7 @@ import { Filters, filtersFromParams, filtersToQuery, freshFilters, parseNatural,
 import { ZONE_ART } from '@/lib/zone-art';
 import { ZoneArt } from '../ZoneArt';
 import { track } from '@/lib/track';
+import { attrsLine, tipoDef } from '@/lib/tipos';
 
 type Msg = { from: 'bot' | 'me'; text: string; ids?: number[] };
 const STEPS = ['op', 'tipo', 'dorm', 'zona', 'precio', 'extras', 'done'] as const;
@@ -29,7 +30,7 @@ function question(step: number, f: Filters) {
 function options(step: number, f: Filters): Opt[] {
   switch (STEPS[step]) {
     case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }]];
-    case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Me da igual', { tipo: 'all' }]];
+    case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Fin de semana', { tipo: 'Quinta' }], ['Terreno', { tipo: 'Terreno' }], ['Finca o campo', { tipo: 'Finca' }], ['Local u oficina', { tipo: 'Local' }], ['Galpón', { tipo: 'Galpon' }], ['Me da igual', { tipo: 'all' }]];
     case 'dorm': return [['1', { dorm: 1 }], ['2', { dorm: 2 }], ['3', { dorm: 3 }], ['4 o más', { dorm: 4 }]];
     case 'zona': return [...ZONES.map((z): Opt => [z.name, { zonas: [z.id] }]), ['Me da igual', { zonas: [] }], ['No sé, ayudame', { btc: true }]];
     case 'precio': {
@@ -125,7 +126,8 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
       botSay({ from: 'bot', text: `Anotado. Van ${search(next).length} opciones. ¿Algo más?` });
       return;
     }
-    const s = Math.min(STEPS.length - 1, step + 1);
+    let s = Math.min(STEPS.length - 1, step + 1);
+    if (STEPS[s] === 'dorm' && next.tipo !== 'all' && !tipoDef(next.tipo).rooms) s++;
     setStep(s);
     if (STEPS[s] === 'done') botSay(results(next, ''));
     else botSay({ from: 'bot', text: `Van ${search(next).length} opciones. ${question(s, next)}` });
@@ -201,7 +203,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column' }}>
                     <strong style={{ fontSize: 14 }}>{fmtC(conv(p.price, native(p), cur, DOLAR), cur)}{p.op === 'alquiler' ? '/mes' : ''}</strong>
-                    <span className="small">{p.tipo} · {p.dorms} dorm. · {p.barrio}, {zoneName(p.zona)}</span>
+                    <span className="small">{tipoDef(p.tipo).short} · {tipoDef(p.tipo).rooms ? `${p.dorms} dorm.` : attrsLine(p.tipo, p.attrs)[0] ?? `${(p.m2 || p.m2t).toLocaleString('es-AR')} m²`} · {p.barrio}, {zoneName(p.zona)}</span>
                   </span>
                 </Link>
               );

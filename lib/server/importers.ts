@@ -1,4 +1,6 @@
 import 'server-only';
+import { guessTipo } from '@/lib/tipos';
+import type { Tipo } from '@/lib/types';
 import { ZONES } from '@/lib/data';
 import { DOLAR } from '@/lib/data';
 
@@ -6,7 +8,7 @@ import { DOLAR } from '@/lib/data';
 // Todo termina en un "borrador" que la inmobiliaria revisa antes de publicar.
 
 export interface Draft {
-  external_id?: string; op: 'venta' | 'alquiler'; tipo: 'Casa' | 'Depto' | 'PH'; title?: string; zona: string; barrio?: string; calle?: string;
+  external_id?: string; op: 'venta' | 'alquiler'; tipo: Tipo; title?: string; zona: string; barrio?: string; calle?: string;
   price: number; exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number;
   description?: string; feats: Record<string, boolean>; photoUrls: string[]; media: { url: string }[]; missing: string[];
 }
@@ -38,8 +40,10 @@ const toNum = (s: string | undefined) => {
 export function fromText(text: string): Draft {
   const t = norm(text);
   const op = /alquil|alquiler|renta|por mes|mensual/.test(t) && !/venta|vendo|se vende/.test(t) ? 'alquiler' : /alquil/.test(t) && /vend/.test(t) ? 'venta' : /alquil/.test(t) ? 'alquiler' : 'venta';
-  const tipo = /\b(depto|departamento|dpto|monoambiente|duplex en edificio)\b/.test(t) ? 'Depto' : /\b(ph|duplex|triplex)\b/.test(t) ? 'PH' : 'Casa';
   const dorm = t.match(/(\d+)\s*(dorm|habitac|cuartos|recamaras|dormitorios)/);
+  // Mira el principio del aviso (título); si habla de dormitorios es para vivir, aunque mencione "locales" cerca.
+  const g = guessTipo(t.slice(0, 160));
+  const tipo: Tipo = dorm && !['Casa', 'Depto', 'PH', 'Quinta'].includes(g) ? (/depto|departamento|dpto|monoamb/.test(t) ? 'Depto' : /\bph\b|duplex/.test(t) ? 'PH' : 'Casa') : g;
   const amb = t.match(/(\d+)\s*amb/);
   const bano = t.match(/(\d+)\s*ban/);
   const m2s = [...t.matchAll(/(\d[\d.,]*)\s*(m2|m²|mts2?|metros)/g)].map((m) => toNum(m[1])).filter((n) => n > 10 && n < 100000);
@@ -184,7 +188,7 @@ export function fromRecord(r: Record<string, string>, extraImages: string[] = []
   const tipoTxt = norm(get(r, 'tipo'));
   const base = fromText(`${get(r, 'titulo')} ${get(r, 'descripcion')}`);
   const op = /alq|rent/.test(opTxt) ? 'alquiler' : opTxt ? 'venta' : base.op;
-  const tipo = /depart|depto|dpto|apartment|monoamb/.test(tipoTxt) ? 'Depto' : /ph|duplex/.test(tipoTxt) ? 'PH' : tipoTxt ? 'Casa' : base.tipo;
+  const tipo = tipoTxt ? guessTipo(tipoTxt) : base.tipo;
   const z = guessZone(`${get(r, 'barrio')} ${get(r, 'zona')} ${get(r, 'calle')}`);
   let price = toNum(get(r, 'precio'));
   const cur = /usd|u\$|dol/.test(norm(get(r, 'moneda') || get(r, 'precio'))) ? 'USD' : get(r, 'moneda') || /\$/.test(get(r, 'precio')) ? 'ARS' : op === 'venta' ? 'USD' : 'ARS';

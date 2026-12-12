@@ -7,6 +7,7 @@ import { createCharge } from '../billing';
 import { activateBanner, deleteBannerImages, quote, safeLink, saveBannerImage, type Banner } from '../banners';
 import { SLOTS, type Target } from '@/lib/ad-slots';
 import { ZONES } from '@/lib/data';
+import { TIPO_IDS } from '@/lib/tipos';
 import { PUBLIC_OFFSET } from '../listings';
 
 type St = { error?: string; ok?: string } | undefined;
@@ -25,7 +26,7 @@ async function read(fd: FormData, prev?: Banner) {
   const target: Target = {
     zonas: list(fd, 'zonas', ZONES.map((z) => z.id)),
     ops: list(fd, 'ops', ['venta', 'alquiler']),
-    tipos: list(fd, 'tipos', ['Casa', 'Depto', 'PH']),
+    tipos: list(fd, 'tipos', TIPO_IDS),
     props,
     device: (['celu', 'compu'].includes(String(fd.get('device'))) ? fd.get('device') : 'todos') as Target['device'],
     hours: hf && ht && String(hf) !== String(ht) ? [Number(hf) % 24, Number(ht) % 24] : null,

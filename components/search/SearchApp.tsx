@@ -14,6 +14,8 @@ import { AlertSheet } from './AlertSheet';
 import { BannerSlot, BannerView, useBanners } from '../ads/Banner';
 import { useRealSpots } from '@/lib/places-client';
 import { PLACE_CATS } from '@/lib/places-cats';
+import { GROUPS, TIPOS, attrsFor, tipoDef, ATTRS } from '@/lib/tipos';
+import type { Tipo } from '@/lib/types';
 import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import type { Op, ZoneId } from '@/lib/types';
@@ -139,7 +141,9 @@ export function SearchApp() {
 
   // ——— Chips activos ———
   const active: { label: string; remove: Partial<Filters> }[] = [];
-  if (f.tipo !== 'all') active.push({ label: f.tipo, remove: { tipo: 'all' } });
+  if (f.tipo !== 'all') active.push({ label: tipoDef(f.tipo).short, remove: { tipo: 'all', ax: [], amin: {} } });
+  f.ax.forEach((k) => active.push({ label: ATTRS.find((a) => a.k === k)?.label ?? k, remove: { ax: f.ax.filter((x) => x !== k) } }));
+  Object.entries(f.amin).forEach(([k, v]) => { const a = ATTRS.find((x) => x.k === k); active.push({ label: `${a?.label ?? k}: ${v}+ ${a?.unit ?? ''}`.trim(), remove: { amin: Object.fromEntries(Object.entries(f.amin).filter(([x]) => x !== k)) } }); });
   f.zonas.forEach((id) => active.push({ label: zoneName(id), remove: { zonas: f.zonas.filter((x) => x !== id), barrio: '' } }));
   if (f.barrio) active.push({ label: f.barrio, remove: { barrio: '' } });
   if (f.dorm) active.push({ label: f.dorm + '+ dorm.', remove: { dorm: 0 } });
@@ -151,9 +155,12 @@ export function SearchApp() {
   const nActive = active.filter((a) => !('zonas' in a.remove)).length;
 
   const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : 'Gran Mendoza');
-  const tipoTxt = f.tipo === 'Casa' ? 'casas' : f.tipo === 'Depto' ? 'departamentos' : f.tipo === 'PH' ? 'PH' : 'propiedades';
+  const td = f.tipo === 'all' ? null : tipoDef(f.tipo);
+  const tipoTxt = td ? td.plural : 'propiedades';
+  const tax = f.tipo === 'all' ? [] : attrsFor(f.tipo);
+  const pickTipo = (t: Tipo | 'all') => set({ tipo: t, ax: [], amin: {}, ...(t !== 'all' && !tipoDef(t).rooms ? { dorm: 0 } : {}) });
   const alertSummary = [
-    `${f.tipo === 'Casa' ? 'Casa' : f.tipo === 'Depto' ? 'Departamento' : f.tipo === 'PH' ? 'PH' : 'Propiedad'} en ${isV ? 'venta' : 'alquiler'} en ${where}`,
+    `${td ? td.name : 'Propiedad'} en ${isV ? 'venta' : 'alquiler'} en ${where}`,
     f.dorm ? `${f.dorm}+ dormitorios` : '',
     f.pmax != null ? `hasta ${f.cur === 'USD' ? 'USD' : '$'} ${f.pmax.toLocaleString('es-AR')}` : '',
     ...f.extras.map((k) => EXTRAS.find((e) => e[0] === k)?.[1].toLowerCase() ?? ''),
@@ -182,6 +189,11 @@ export function SearchApp() {
           </form>
           <div className="sbar-row">
             <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
+            <label className="sr-only" htmlFor="tipo-top">Tipo de propiedad</label>
+            <select id="tipo-top" className="select sbar-tipo" value={f.tipo} onChange={(e) => pickTipo(e.target.value as Tipo | 'all')}>
+              <option value="all">Para vivir (todo)</option>
+              {GROUPS.map((g) => <optgroup key={g.id} label={g.name}>{TIPOS.filter((t) => t.group === g.id).map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</optgroup>)}
+            </select>
             <div className="sbar-zones">
               {ZONES.map((z) => (
                 <button key={z.id} className="chip" aria-pressed={f.zonas.includes(z.id)} onClick={() => toggleZone(z.id)}>
@@ -248,13 +260,23 @@ export function SearchApp() {
               </div>
               <div className="field">
                 <span className="lbl">Tipo</span>
-                <div className="chips">
-                  {([['all', 'Todos'], ['Casa', 'Casa'], ['Depto', 'Depto'], ['PH', 'PH']] as const).map(([id, l]) => (
-                    <button key={id} className="chip sq" aria-pressed={f.tipo === id} onClick={() => set({ tipo: id })}>
-                      {id === 'Casa' && <IconHouse size={16} />}
-                      {(id === 'Depto' || id === 'PH') && <IconBuilding size={16} />}
-                      {l}
-                    </button>
+                <div className="tipo-groups">
+                  <div className="chips">
+                    <button className="chip sq" aria-pressed={f.tipo === 'all'} onClick={() => pickTipo('all')}>Todo para vivir</button>
+                    {TIPOS.filter((t) => t.group === 'vivienda').map((t) => (
+                      <button key={t.id} className="chip sq" aria-pressed={f.tipo === t.id} onClick={() => pickTipo(t.id)}>
+                        {t.id === 'Casa' || t.id === 'Quinta' ? <IconHouse size={16} /> : <IconBuilding size={16} />}
+                        {t.short}
+                      </button>
+                    ))}
+                  </div>
+                  {GROUPS.filter((g) => g.id !== 'vivienda').map((g) => (
+                    <div className="chips" key={g.id} style={{ alignItems: 'center' }}>
+                      <span className="tiny" style={{ minWidth: 130 }}>{g.name}</span>
+                      {TIPOS.filter((t) => t.group === g.id).map((t) => (
+                        <button key={t.id} className="chip sq" aria-pressed={f.tipo === t.id} onClick={() => pickTipo(t.id)}>{t.short}</button>
+                      ))}
+                    </div>
                   ))}
                 </div>
               </div>
@@ -265,7 +287,7 @@ export function SearchApp() {
                   {visibleZones.flatMap((z) => z.barrios.map((b) => <option key={b} value={b}>{b} · {z.name}</option>))}
                 </select>
               </div>
-              <div className="field">
+              {(!td || td.rooms) && <div className="field">
                 <span className="lbl">Dormitorios</span>
                 <div className="chips">
                   {[0, 1, 2, 3, 4].map((n) => (
@@ -274,8 +296,30 @@ export function SearchApp() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </div>}
             </div>
+
+            {tax.length > 0 && td && (
+              <div className="histbox tipo-box">
+                <strong style={{ fontSize: 14 }}>Filtros de {td.plural}</strong>
+                <div className="row" style={{ gap: 10 }}>
+                  {tax.filter((a) => a.type === 'num' && a.unit !== '$').map((a) => (
+                    <label className="field" key={a.k}>
+                      <span className="lbl">{a.label} mínimo{a.unit ? ` (${a.unit})` : ''}</span>
+                      <input className="select" style={{ width: 130 }} inputMode="decimal" defaultValue={f.amin[a.k] ?? ''} placeholder="Cualquiera"
+                        onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); const am = { ...f.amin }; if (v > 0) am[a.k] = v; else delete am[a.k]; set({ amin: am }); }}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+                    </label>
+                  ))}
+                </div>
+                <div className="chips">
+                  {tax.filter((a) => a.type === 'bool' || a.k === 'riego').map((a) => {
+                    const on = f.ax.includes(a.k);
+                    return <button key={a.k} className="chip sq" aria-pressed={on} onClick={() => set({ ax: on ? f.ax.filter((x) => x !== a.k) : [...f.ax, a.k] })}>{a.k === 'riego' ? 'Con derecho de riego' : a.label}</button>;
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="histbox">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
@@ -351,7 +395,7 @@ export function SearchApp() {
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <div>
               <h1 className="display" style={{ margin: 0, fontSize: 28 }} aria-live="polite">
-                <span className="counter">{count}</span> {list.length === 1 ? (f.tipo === 'Casa' ? 'casa' : f.tipo === 'Depto' ? 'departamento' : f.tipo === 'PH' ? 'PH' : 'propiedad') : tipoTxt} {isV ? 'en venta' : 'en alquiler'} en {where}
+                <span className="counter">{count}</span> {list.length === 1 ? (td ? td.name.toLowerCase() : 'propiedad') : tipoTxt} {isV ? 'en venta' : 'en alquiler'} en {where}
               </h1>
               <p className="small" style={{ margin: '4px 0 0' }}>Cada propiedad aparece una sola vez, aunque la publiquen varias inmobiliarias.</p>
             </div>

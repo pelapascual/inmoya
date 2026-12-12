@@ -101,6 +101,7 @@ const MIGRATIONS: string[] = [
    CREATE INDEX watches_listing ON watches(listing_id);
    CREATE TABLE watch_events (id INTEGER PRIMARY KEY, watch_id INTEGER NOT NULL REFERENCES watches(id) ON DELETE CASCADE, kind TEXT NOT NULL,
      old_price REAL, new_price REAL, ts INTEGER NOT NULL, sent_at INTEGER);`,
+  `ALTER TABLE listings ADD COLUMN attrs TEXT;`,
 ];
 
 function seedRegions(db: DatabaseSync) {
@@ -122,10 +123,12 @@ function open() {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const db = new DatabaseSync(path.join(/*turbopackIgnore: true*/ DATA_DIR, 'inmoya.db'));
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
-  const v = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
-  for (let i = v; i < MIGRATIONS.length; i++) {
-    db.exec('BEGIN');
+  const ver = () => (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  for (let i = ver(); i < MIGRATIONS.length; i++) {
+    // IMMEDIATE toma el lock antes de leer: si otro proceso ya migró (build en paralelo, dos workers), no se repite.
+    db.exec('BEGIN IMMEDIATE');
     try {
+      if (ver() > i) { db.exec('COMMIT'); continue; }
       db.exec(MIGRATIONS[i]);
       db.exec(`PRAGMA user_version = ${i + 1}`);
       db.exec('COMMIT');

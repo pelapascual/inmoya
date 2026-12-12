@@ -1,5 +1,5 @@
 export type Op = 'venta' | 'alquiler';
-export type Tipo = 'Casa' | 'Depto' | 'PH';
+export type Tipo = 'Casa' | 'Depto' | 'PH' | 'Quinta' | 'Terreno' | 'Finca' | 'Estancia' | 'Local' | 'Oficina' | 'Fondo' | 'Galpon' | 'Industria';
 export type ZoneId = 'ciudad' | 'gc' | 'guay' | 'lasheras' | 'maipu' | 'chacras' | 'lujan';
 export type Currency = 'USD' | 'ARS';
 
@@ -39,6 +39,8 @@ export interface RawProp {
   inmos: string[];
   days: number;
   drop: number;
+  /** Datos propios del tipo (hectáreas, riego, altura de galpón, rubro...). */
+  attrs?: Record<string, string | number | boolean>;
 }
 
 export interface Prop extends RawProp {

@@ -3,6 +3,7 @@ import { useActionState, useMemo, useState } from 'react';
 import { adminSaveBanner, requestBanner } from '@/lib/server/actions/banners';
 import { SLOTS, type Target } from '@/lib/ad-slots';
 import { ZONES } from '@/lib/data';
+import { TIPOS } from '@/lib/tipos';
 
 type B = {
   id: number; name: string; business_id: number | null; advertiser: string; kind: 'imagen' | 'texto'; image: string | null; image_m: string | null;
@@ -68,7 +69,7 @@ export function BannerForm({ mode, prices, reach, b, bizs = [], advertiser = '' 
                 <div className="chips">{[['venta', 'Compra'], ['alquiler', 'Alquiler']].map(([v, l]) => <label key={v}><input type="checkbox" name="ops" value={v} defaultChecked={t.ops?.includes(v)} /><span>{l}</span></label>)}</div>
               </fieldset>
               <fieldset className="bn-fs"><legend className="lbl">Tipo de propiedad</legend>
-                <div className="chips">{[['Casa', 'Casas'], ['Depto', 'Deptos'], ['PH', 'PH']].map(([v, l]) => <label key={v}><input type="checkbox" name="tipos" value={v} defaultChecked={t.tipos?.includes(v)} /><span>{l}</span></label>)}</div>
+                <div className="chips">{TIPOS.map((x) => [x.id, x.short]).map(([v, l]) => <label key={v}><input type="checkbox" name="tipos" value={v} defaultChecked={t.tipos?.includes(v)} /><span>{l}</span></label>)}</div>
               </fieldset>
             </div>
             <details className="bn-more" open={Boolean(t.props?.length || t.hours || (t.device && t.device !== 'todos'))}>

@@ -5,9 +5,10 @@ import { Stories } from './Stories';
 import { IconInstagram, IconWhatsapp } from './Icons';
 import { Seg } from './Seg';
 import { ZONE_ART } from '@/lib/zone-art';
-import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, tipoLargo, zoneName } from '@/lib/data';
+import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propTitle, tipoLargo, zoneName } from '@/lib/data';
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
+import { attrsFor, tipoDef } from '@/lib/tipos';
 
 export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => void; initialCur?: Currency }) {
   const nat = native(p);
@@ -18,7 +19,9 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const { main, alt } = priceLines(p, cur);
   const bAvg = avgM2Barrio(p.op, p.barrio);
   const zAvg = avgM2(p.op, p.zona);
-  const mine = p.price / p.m2;
+  const td = tipoDef(p.tipo);
+  const forHome = td.group === 'vivienda' && p.m2 > 0 && zAvg > 0;
+  const mine = p.m2 ? p.price / p.m2 : 0;
   const mx = Math.max(bAvg, zAvg, mine);
   const c2 = (v: number) => fmtC(conv(v, nat, cur, DOLAR), cur) + '/m²';
   const ratio = mine / zAvg;
@@ -27,15 +30,31 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const r = 0.05 / 12;
   const quota = (loan * r) / (1 - Math.pow(1 + r, -240));
   const extrasTxt = [p.pileta && 'pileta', p.parrilla && 'parrilla', p.patio && 'patio', p.cochera && (p.cochera > 1 ? p.cochera + ' cocheras' : 'cochera')].filter(Boolean);
-  const desc = p.description || [
+  const attrRows: [string, string][] = attrsFor(p.tipo).flatMap((d) => {
+    const v = p.attrs?.[d.k];
+    if (v == null || v === '' || v === false) return [];
+    return [[d.label, v === true ? 'Sí' : d.type === 'num' ? (d.unit === '$' ? '$ ' + Number(v).toLocaleString('es-AR') : `${Number(v).toLocaleString('es-AR')} ${d.unit ?? ''}`.trim()) : String(v)]];
+  });
+  const desc = p.description || (!td.rooms ? [
+    `${td.name} en ${p.barrio}, ${zn}.`,
+    td.group === 'campo' ? '' : `${(td.group === 'terreno' ? p.m2t : p.m2).toLocaleString('es-AR')} m²${td.group !== 'terreno' && p.m2t > p.m2 ? ` sobre un terreno de ${p.m2t.toLocaleString('es-AR')} m²` : ''}.`,
+    attrRows.length ? attrRows.map(([k, v]) => `${k}: ${v.toLowerCase()}`).join('. ') + '.' : '',
+    extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
+  ].filter(Boolean).join(' ') : [
+
     `${tipoLargo(p.tipo)} de ${p.amb} ambientes en ${p.barrio}, ${zn}.`,
     `${p.m2} m² cubiertos${p.m2t > p.m2 ? ` sobre ${p.m2t} m² totales` : ''}, con ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'} y ${p.baths} ${p.baths > 1 ? 'baños' : 'baño'}.`,
     extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
     `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, orientación ${p.orient.toLowerCase()}, calefacción por ${p.calef.toLowerCase()}.`,
     p.priv ? 'Dentro de barrio privado con seguridad las 24 horas.' : '',
     !isV ? (p.amob ? 'Se alquila amoblado.' : 'Se alquila sin muebles.') : '',
-  ].filter(Boolean).join(' ');
-  const stats: [string, string][] = [
+  ].filter(Boolean).join(' '));
+  const stats: [string, string][] = !td.rooms ? [
+    ['Tipo', td.name],
+    ...(p.m2 ? ([[td.group === 'terreno' || td.group === 'campo' ? 'Construido' : 'Superficie cubierta', p.m2.toLocaleString('es-AR') + ' m²']] as [string, string][]) : []),
+    ...(p.m2t && !(td.group === 'campo' && p.attrs?.ha) ? ([[td.group === 'campo' ? 'Superficie' : 'Terreno', p.m2t >= 10000 ? (p.m2t / 10000).toLocaleString('es-AR') + ' ha' : p.m2t.toLocaleString('es-AR') + ' m²']] as [string, string][]) : []),
+    ...attrRows,
+  ] : [
     ['Superficie cubierta', p.m2 + ' m²'],
     ['Superficie total', p.m2t + ' m²'],
     ['Ambientes', String(p.amb)],
@@ -47,7 +66,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     ...(p.piso ? ([['Piso', p.piso + 'º']] as [string, string][]) : []),
   ];
   const yes = (on: boolean, label: string) => ({ on, label });
-  const feats = [
+  const feats = !td.rooms ? [yes(p.pileta, 'Pileta'), yes(p.parrilla, 'Parrilla'), yes(p.aire, 'Aire acondicionado'), yes(p.priv, 'Barrio privado o parque cerrado'), ...attrsFor(p.tipo).filter((d) => d.type === 'bool').map((d) => yes(!!p.attrs?.[d.k], d.label))] : [
     yes(p.patio, 'Patio'), yes(p.pileta, 'Pileta'), yes(p.parrilla, 'Parrilla'), yes(p.aire, 'Aire acondicionado'),
     yes(true, 'Calefacción: ' + p.calef), yes(p.pets, 'Acepta mascotas'), yes(p.priv, 'Barrio privado con seguridad'),
     isV ? yes(p.credito, 'Apto crédito hipotecario') : yes(p.amob, 'Amoblado'),
@@ -63,7 +82,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
           <div>
             <div className="small">{p.barrio}, {zn} · Gran Mendoza</div>
             <h1 className="display" style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 3vw, 34px)' }}>
-              {p.title || `${tipoLargo(p.tipo)} de ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'}`} {isV ? 'en venta' : 'en alquiler'}
+              {p.title || propTitle(p)} {isV ? 'en venta' : 'en alquiler'}
             </h1>
             <div className="tiny" style={{ marginTop: 4 }}>
               Código INY-{1000 + p.id} · {p.days === 0 ? 'publicada hoy' : p.days === 1 ? 'publicada ayer' : `publicada hace ${p.days} días`} {p.business ? '' : `· ${120 + ((p.id * 37) % 400)} visitas esta semana`}
@@ -97,7 +116,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>Descripción</h3>
             <p style={{ margin: 0, lineHeight: 1.65, color: '#3C3755' }}>{desc}</p>
           </div>
-          <div className="bars">
+          {forHome && <div className="bars">
             <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Precio del m² comparado</h3>
             {[
               { k: 'Esta propiedad', v: mine, c: 'var(--ink)' },
@@ -115,7 +134,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 600, color: ratio <= 0.97 ? 'var(--green-d)' : ratio >= 1.03 ? 'var(--warn)' : 'var(--muted)' }}>
               {ratio <= 0.97 ? `Está ${pct} % debajo del promedio de ${zn}.` : ratio >= 1.03 ? `Está ${pct} % arriba del promedio de ${zn}.` : `Está en el promedio de ${zn}.`}
             </p>
-          </div>
+          </div>}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="box">

@@ -5,6 +5,7 @@ import { PUBLIC_OFFSET, toProp } from './listings';
 import { filtersFromParams, passes } from '@/lib/search';
 import { zoneName } from '@/lib/data';
 import type { ZoneId } from '@/lib/types';
+import { isTipo, tipoDef } from '@/lib/tipos';
 
 // Alertas de búsqueda: quien no encuentra lo que busca deja su contacto y le avisamos cuando entra algo que coincide.
 // También es el mejor dato de demanda: qué se busca, dónde y a qué precio, y no hay.
@@ -104,4 +105,4 @@ export function demand(opts: { zonas?: string[]; days?: number; onlyUnmet?: bool
 }
 
 export const demandLabel = (d: { op: string; tipo: string; dorm: number; zonaName: string; pmax: number | null; cur: string }) =>
-  `${d.tipo === 'Casa' ? 'Casa' : d.tipo === 'Depto' ? 'Depto' : d.tipo === 'PH' ? 'PH' : 'Propiedad'}${d.dorm ? ` ${d.dorm}+ dorm.` : ''} en ${d.op === 'alquiler' ? 'alquiler' : 'venta'} · ${d.zonaName}${d.pmax ? ` · hasta ${d.cur === 'USD' ? 'USD' : '$'} ${Math.round(d.pmax).toLocaleString('es-AR')}` : ''}`;
+  `${isTipo(d.tipo) ? tipoDef(d.tipo).short : 'Propiedad'}${d.dorm ? ` ${d.dorm}+ dorm.` : ''} en ${d.op === 'alquiler' ? 'alquiler' : 'venta'} · ${d.zonaName}${d.pmax ? ` · hasta ${d.cur === 'USD' ? 'USD' : '$'} ${Math.round(d.pmax).toLocaleString('es-AR')}` : ''}`;

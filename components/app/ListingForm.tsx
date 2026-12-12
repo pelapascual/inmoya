@@ -3,13 +3,14 @@ import { useActionState, useMemo, useRef, useState } from 'react';
 import { saveListing } from '@/lib/server/actions/panel';
 import { ZONES } from '@/lib/data';
 import { parseMedia } from '@/lib/media';
-import type { MediaLink } from '@/lib/types';
+import type { MediaLink, Tipo } from '@/lib/types';
+import { GROUPS, TIPOS, attrsFor, tipoDef, type Attrs } from '@/lib/tipos';
 
 export type ListingInit = {
   id?: number; op: string; tipo: string; title: string; zona: string; barrio: string; calle: string; price: number; currency: string;
   exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; piso: number;
   calef: string; orient: string; description: string; feats: Record<string, boolean>; photos: string[]; media: MediaLink[]; instagram: string;
-  status?: string; source?: string;
+  status?: string; source?: string; attrs?: Attrs;
 };
 
 const FEATS: [string, string][] = [
@@ -36,6 +37,10 @@ async function shrink(file: File): Promise<Blob> {
 export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit; bizInstagram: string | null; bizName: string }) {
   const [state, action, pending] = useActionState(saveListing, undefined);
   const [op, setOp] = useState(init.op);
+  const [tipo, setTipo] = useState(init.tipo as Tipo);
+  const td = tipoDef(tipo);
+  const ax = attrsFor(tipo);
+  const a0 = init.attrs ?? {};
   const [zona, setZona] = useState(init.zona);
   const [photos, setPhotos] = useState<string[]>(init.photos);
   const [uploading, setUploading] = useState(0);
@@ -108,7 +113,9 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
             </div>
             <div className="f2">
               <label className="fld"><span>Tipo</span>
-                <select className="inp" name="tipo" defaultValue={init.tipo}><option value="Casa">Casa</option><option value="Depto">Departamento</option><option value="PH">PH / dúplex</option></select>
+                <select className="inp" name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as Tipo)}>
+                  {GROUPS.map((g) => <optgroup key={g.id} label={g.name}>{TIPOS.filter((t) => t.group === g.id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>)}
+                </select>
               </label>
               <label className="fld" style={{ gridColumn: 'span 2' }}><span>Título <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></span>
                 <input className="inp" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} placeholder="Ej.: Casa con pileta y vista a la cordillera" />
@@ -175,10 +182,31 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
             )}
           </section>
 
+          {ax.length > 0 && (
+            <section className="card" key={'ax-' + td.group + tipo}>
+              <h2>Datos de {td.plural}</h2>
+              <p className="small muted" style={{ marginTop: -6 }}>Con estos datos aparece en los filtros propios de {td.plural}.</p>
+              <div className="f2">
+                {ax.filter((d) => d.type !== 'bool').map((d) => (
+                  <label className="fld" key={d.k}><span>{d.label}{d.unit && d.unit !== '$' ? ` (${d.unit})` : d.unit === '$' ? ' ($/mes)' : ''}</span>
+                    {d.type === 'select'
+                      ? <select className="inp" name={'a_' + d.k} defaultValue={String(a0[d.k] ?? '')}><option value="">Elegí…</option>{d.options!.map((o) => <option key={o}>{o}</option>)}</select>
+                      : <input className="inp" name={'a_' + d.k} inputMode={d.type === 'num' ? 'decimal' : undefined} defaultValue={a0[d.k] != null ? String(a0[d.k]) : ''} placeholder={d.hint} maxLength={120} />}
+                  </label>
+                ))}
+              </div>
+              <div className="chips">
+                {ax.filter((d) => d.type === 'bool').map((d) => (
+                  <label key={d.k}><input type="checkbox" name={'a_' + d.k} defaultChecked={!!a0[d.k]} /><span>{d.label}</span></label>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="card">
-            <h2>Medidas y ambientes</h2>
+            <h2>{td.rooms ? 'Medidas y ambientes' : 'Medidas'}</h2>
             <div className="f2">
-              {([['m2', 'm² cubiertos', init.m2], ['m2t', 'm² totales', init.m2t], ['amb', 'Ambientes', init.amb], ['dorms', 'Dormitorios', init.dorms], ['baths', 'Baños', init.baths], ['cochera', 'Cocheras', init.cochera], ['antig', 'Antigüedad (años)', init.antig], ['piso', 'Piso (deptos)', init.piso]] as const).map(([n, l, v]) => (
+              {([['m2', td.group === 'terreno' ? 'm² construidos (si hay)' : 'm² cubiertos', init.m2, true], ['m2t', td.group === 'terreno' ? 'm² del terreno' : 'm² totales', init.m2t, true], ['amb', 'Ambientes', init.amb, td.rooms], ['dorms', 'Dormitorios', init.dorms, td.rooms || td.group === 'campo'], ['baths', 'Baños', init.baths, td.group !== 'terreno'], ['cochera', 'Cocheras', init.cochera, td.rooms || td.group === 'comercial'], ['antig', 'Antigüedad (años)', init.antig, td.group !== 'terreno'], ['piso', 'Piso (deptos)', init.piso, tipo === 'Depto' || tipo === 'Oficina']] as const).filter((x) => x[3]).map(([n, l, v]) => (
                 <label className="fld" key={n}><span>{l}</span><input className="inp" name={n} inputMode="numeric" defaultValue={v || ''} /></label>
               ))}
               <label className="fld"><span>Calefacción</span>

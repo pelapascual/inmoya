@@ -2,6 +2,7 @@ import { allProps, conv, native, avgM2 } from './data';
 import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
+import { ATTRS, isTipo, tipoDef } from './tipos';
 
 export type Extra = 'cochera' | 'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'priv' | 'drop';
 export type Sort = 'rel' | 'asc' | 'desc' | 'm2' | 'new';
@@ -31,6 +32,10 @@ export interface Filters {
   q: string;
   /** Qué tiene que tener cerca (a menos de 1 km): súper, escuela, opciones sin TACC, etc. */
   near: string[];
+  /** Datos propios del tipo que tiene que tener (riego, perforación, trifásica, portón...). */
+  ax: string[];
+  /** Mínimos de datos propios: hectáreas, altura libre, frente. */
+  amin: Record<string, number>;
 }
 
 export const freshFilters = (op: Op = 'venta'): Filters => ({
@@ -46,6 +51,8 @@ export const freshFilters = (op: Op = 'venta'): Filters => ({
   sort: 'rel',
   q: '',
   near: [],
+  ax: [],
+  amin: {},
 });
 
 type SP = { get(k: string): string | null };
@@ -56,7 +63,7 @@ export function filtersFromParams(sp: SP): Filters {
   const cur = sp.get('cur');
   if (cur === 'USD' || cur === 'ARS') f.cur = cur;
   const tipo = sp.get('tipo');
-  if (tipo === 'Casa' || tipo === 'Depto' || tipo === 'PH') f.tipo = tipo;
+  if (isTipo(tipo)) f.tipo = tipo;
   const z = sp.get('zonas');
   if (z) f.zonas = z.split(',').filter(Boolean) as ZoneId[];
   f.barrio = sp.get('barrio') ?? '';
@@ -72,6 +79,13 @@ export function filtersFromParams(sp: SP): Filters {
   f.q = sp.get('q') ?? '';
   const ce = sp.get('cerca');
   if (ce) f.near = ce.split(',').filter((c) => PLACE_CATS.some((x) => x.id === c));
+  const ax = sp.get('ax');
+  if (ax) f.ax = ax.split(',').filter((k) => ATTRS.some((a) => a.k === k));
+  const am = sp.get('amin');
+  if (am) for (const kv of am.split(',')) {
+    const [k, v] = kv.split(':');
+    if (ATTRS.some((a) => a.k === k && a.type === 'num') && Number(v) > 0) f.amin[k] = Number(v);
+  }
   return f;
 }
 
@@ -90,6 +104,9 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   if (f.sort && f.sort !== 'rel') p.set('sort', f.sort);
   if (f.q) p.set('q', f.q);
   if (f.near?.length) p.set('cerca', f.near.join(','));
+  if (f.ax?.length) p.set('ax', f.ax.join(','));
+  const am = Object.entries(f.amin ?? {}).filter(([, v]) => v > 0);
+  if (am.length) p.set('amin', am.map(([k, v]) => `${k}:${v}`).join(','));
   const s = p.toString();
   return s ? '?' + s : '';
 }
@@ -100,17 +117,20 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPrice?: boolean } = {}) {
   if (p.op !== f.op) return false;
-  if (f.tipo !== 'all' && p.tipo !== f.tipo) return false;
+  // "Todos" es para vivir: casas, deptos, PH, fin de semana y terrenos. Fincas, locales y galpones se buscan eligiendo el tipo.
+  if (f.tipo === 'all' ? !['vivienda', 'terreno'].includes(tipoDef(p.tipo).group) : p.tipo !== f.tipo) return false;
+  if (f.ax.length && !f.ax.every((k) => { const v = p.attrs?.[k]; return v === true || (typeof v === 'string' && v !== '' && v !== 'Sin derecho') || (typeof v === 'number' && v > 0); })) return false;
+  for (const [k, min] of Object.entries(f.amin)) if (!(Number(p.attrs?.[k] ?? 0) >= min)) return false;
   if (!opts.skipZona && f.zonas.length && !f.zonas.includes(p.zona)) return false;
   if (f.barrio && p.barrio !== f.barrio) return false;
-  if (p.dorms < f.dorm) return false;
+  if ((f.tipo === 'all' || tipoDef(f.tipo).rooms) && p.dorms < f.dorm) return false;
   const dp = displayPrice(p, f.cur);
   if (!opts.skipPrice && f.pmin != null && dp < f.pmin) return false;
   if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
   if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
   if (f.q) {
-    const hay = norm(`${p.calle} ${p.barrio} ${p.tipo}`);
+    const hay = norm(`${p.calle} ${p.barrio} ${p.tipo} ${tipoDef(p.tipo).name} ${String(p.attrs?.rubro ?? '')} ${String(p.attrs?.cultivo ?? '')}`);
     if (!norm(f.q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w))) return false;
   }
   return true;
@@ -125,7 +145,7 @@ const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - p.days /
 export function search(f: Filters): Prop[] {
   const list = allProps().filter((p) => passes(p, f));
   const dp = (p: Prop) => displayPrice(p, f.cur);
-  const m2r = (p: Prop) => p.price / p.m2 / avgM2(p.op, p.zona);
+  const m2r = (p: Prop) => (p.m2 ? p.price / p.m2 / (avgM2(p.op, p.zona) || 1) : 9);
   const sorters: Record<Sort, (a: Prop, b: Prop) => number> = {
     rel: (a, b) => relevance(b) - relevance(a),
     asc: (a, b) => dp(a) - dp(b),
@@ -153,13 +173,28 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   const got: string[] = [];
   let next: Filters = { ...prev };
   if (/alquil|renta/.test(t)) {
-    next = { ...freshFilters('alquiler'), extras: next.extras, near: next.near };
+    next = { ...freshFilters('alquiler'), extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('alquiler');
   } else if (/compr|venta|vend/.test(t)) {
-    next = { ...freshFilters('venta'), extras: next.extras, near: next.near };
+    next = { ...freshFilters('venta'), extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('compra');
   }
-  if (/\bcasa/.test(t)) {
+  const otros: [Tipo, RegExp, string][] = [
+    ['Fondo', /fondo de comercio|\bllave\b/, 'fondo de comercio'],
+    ['Quinta', /fin de semana|finde|\bquinta|casa de campo/, 'casa de fin de semana'],
+    ['Finca', /\bfinca|vinedo|vinas?\b|olivar/, 'finca'],
+    ['Estancia', /estancia|\bcampo\b/, 'estancia o campo'],
+    ['Terreno', /terreno|\blote\b|\blotes\b/, 'terreno'],
+    ['Galpon', /galpon|deposito|\bnave\b|bodega para guardar/, 'galpón'],
+    ['Industria', /fabrica|industria|planta industrial|parque industrial/, 'fábrica'],
+    ['Local', /\blocal\b|locales|comercial/, 'local'],
+    ['Oficina', /oficina|consultorio/, 'oficina'],
+  ];
+  const ot = otros.find(([, re]) => re.test(t));
+  if (ot) {
+    next.tipo = ot[0];
+    got.push(ot[2]);
+  } else if (/\bcasa/.test(t)) {
     next.tipo = 'Casa';
     got.push('casa');
   } else if (/depto|departamento|monoambiente/.test(t)) {
@@ -169,6 +204,16 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     next.tipo = 'PH';
     got.push('PH');
   }
+  const ha = t.match(/(\d+(?:[.,]\d+)?)\s*(ha\b|hect)/);
+  if (ha) { next.amin = { ...next.amin, ha: Number(ha[1].replace(',', '.')) }; got.push(`${ha[1]}+ ha`); }
+  const alt = t.match(/(\d+(?:[.,]\d+)?)\s*m(?:etros)?\s*de\s*altura/);
+  if (alt) { next.amin = { ...next.amin, altura: Number(alt[1].replace(',', '.')) }; got.push(`${alt[1]}+ m de altura`); }
+  const axW: [string, RegExp, string][] = [
+    ['riego', /riego|derecho de agua/, 'con riego'], ['perfo', /perforacion|pozo de agua/, 'con perforación'],
+    ['trifasica', /trifasica|trifasico/, 'trifásica'], ['porton', /porton|camion/, 'portón para camiones'],
+    ['vidriera', /vidriera/, 'vidriera'], ['bodega', /con bodega/, 'con bodega'], ['playa', /playa de maniobra/, 'playa de maniobras'],
+  ];
+  axW.forEach(([k, re, l]) => { if (re.test(t) && !next.ax.includes(k)) { next.ax = [...next.ax, k]; got.push(l); } });
   const d = t.match(/(\d)\s*(dorm|hab|cuarto|pieza)/);
   if (d) {
     next.dorm = Math.min(4, Number(d[1]));

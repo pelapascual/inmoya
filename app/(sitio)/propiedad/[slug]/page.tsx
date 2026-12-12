@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { tipoDef } from '@/lib/tipos';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Ficha } from '@/components/Ficha';
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const title = `${p.title || propTitle(p)} ${p.op === 'venta' ? 'en venta' : 'en alquiler'} en ${p.barrio}, ${zoneName(p.zona)}`;
   return {
     title,
-    description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${p.m2} m² · ${p.amb} ambientes. ${p.calle}, ${p.barrio}.`,
+    description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${propTitle(p)}. ${p.calle}, ${p.barrio}.`,
     alternates: { canonical: `/propiedad/${propSlug(p)}` },
     openGraph: p.photos?.length ? { images: [p.photos[0] + '-1600.webp'] } : undefined,
   };
@@ -39,7 +40,7 @@ export default async function PropPage({ params }: { params: Promise<{ slug: str
   if (!p) notFound();
   if (slug !== propSlug(p)) permanentRedirect(`/propiedad/${propSlug(p)}`);
   const pool = p.business ? [...publicProps(), ...PROPS] : PROPS;
-  const similar = pool.filter((x) => x.id !== p.id && x.op === p.op && x.zona === p.zona).slice(0, 4);
+  const similar = pool.filter((x) => x.id !== p.id && x.op === p.op && x.zona === p.zona && tipoDef(x.tipo).group === tipoDef(p.tipo).group).slice(0, 4);
   return (
     <main className="wrap" style={{ paddingTop: 20 }}>
       <nav aria-label="Migas" className="small" style={{ marginBottom: 12, display: 'flex', gap: 6, flexWrap: 'wrap' }}>

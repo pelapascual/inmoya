@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { ZoneArt } from './ZoneArt';
 import { Icon360, IconHeart, IconHeartFill, IconInstagram, IconVideo } from './Icons';
 import { ZONE_ART } from '@/lib/zone-art';
+import { attrsLine, tipoDef } from '@/lib/tipos';
 import { DOLAR, conv, daysLabel, fmtC, m2Compare, native, propSlug, propTitle, zoneName } from '@/lib/data';
 import { toggleFav, useFavs } from '@/lib/favs';
 import { observeSeen, track } from '@/lib/track';
@@ -119,15 +120,23 @@ export function PropertyCard({
         <span className="small">
           {p.calle} · {p.barrio}, {zoneName(p.zona)}
         </span>
-        <span className="small">
-          {p.m2} m² cub. · {p.amb} amb. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}
-          {p.cochera ? ' · cochera' : ''}
-          {p.pileta ? ' · pileta' : ''}
-          {p.patio ? ' · patio' : ''}
-        </span>
-        <span className={'m2tag ' + cmp.tone}>
-          {fmtC(conv(p.price, native(p), c) / p.m2, c)}/m² · {cmp.text}
-        </span>
+        {tipoDef(p.tipo).rooms ? (
+          <span className="small">
+            {p.m2} m² cub. · {p.amb} amb. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}
+            {p.cochera ? ' · cochera' : ''}
+            {p.pileta ? ' · pileta' : ''}
+            {p.patio ? ' · patio' : ''}
+          </span>
+        ) : (
+          <span className="small">
+            {[tipoDef(p.tipo).short, tipoDef(p.tipo).group === 'campo' ? '' : `${(tipoDef(p.tipo).group === 'terreno' ? p.m2t : p.m2).toLocaleString('es-AR')} m²`, ...attrsLine(p.tipo, p.attrs).slice(0, 3)].filter(Boolean).join(' · ')}
+          </span>
+        )}
+        {cmp && (
+          <span className={'m2tag ' + cmp.tone}>
+            {fmtC(conv(p.price, native(p), c) / p.m2, c)}/m² · {cmp.text}
+          </span>
+        )}
         <span className="tiny">{p.business ? `Publica ${p.business.name}${p.business.verified ? ' · verificada' : ''}` : p.src > 1 ? `La publican ${p.src} inmobiliarias · compará contactos` : 'Publicada por 1 inmobiliaria'}</span>
       </div>
     </Link>

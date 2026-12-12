@@ -1,5 +1,7 @@
+import { tipoDef } from './tipos';
 import type { Currency, Op, Prop, Zone, ZoneId } from './types';
 import { RAW_PROPS } from './props-data';
+import { EXTRA_PROPS } from './props-extra';
 
 /** Dólar de referencia para mostrar precios en las dos monedas. Después lo tomamos de una cotización diaria. */
 export const DOLAR = 1450;
@@ -30,7 +32,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-const base = RAW_PROPS.map((p) => {
+const base = [...RAW_PROPS, ...EXTRA_PROPS].map((p) => {
   const z = zoneById(p.zona);
   const a = (p.id * 2.399) % 6.283;
   const d = 14 + ((p.id * 7) % 30);
@@ -45,18 +47,19 @@ const base = RAW_PROPS.map((p) => {
   };
 });
 
+const home = (p: { tipo: Prop['tipo'] }) => tipoDef(p.tipo).group === 'vivienda';
 export const avgM2 = (op: Op, zona: ZoneId) => {
-  const xs = base.filter((p) => p.op === op && p.zona === zona);
+  const xs = base.filter((p) => p.op === op && p.zona === zona && home(p) && p.m2 > 0);
   return xs.length ? xs.reduce((s, p) => s + p.price / p.m2, 0) / xs.length : 0;
 };
 
 export const avgM2Barrio = (op: Op, barrio: string) => {
-  const xs = base.filter((p) => p.op === op && p.barrio === barrio);
+  const xs = base.filter((p) => p.op === op && p.barrio === barrio && home(p) && p.m2 > 0);
   return xs.length ? xs.reduce((s, p) => s + p.price / p.m2, 0) / xs.length : 0;
 };
 
 export const PROPS: Prop[] = base.map((p) => {
-  const ratio = p.price / p.m2 / avgM2(p.op, p.zona);
+  const ratio = home(p) && p.m2 ? p.price / p.m2 / avgM2(p.op, p.zona) : 1;
   return {
     ...p,
     sch: Math.round((0.45 + hash(p.id) * 0.5) * 100) / 100,
@@ -87,10 +90,16 @@ export const shortC = (v: number, cur: Currency) => {
   return (cur === 'USD' ? 'USD ' : '$ ') + t;
 };
 
-export const tipoLargo = (t: Prop['tipo']) => (t === 'Depto' ? 'Departamento' : t);
+export const tipoLargo = (t: Prop['tipo']) => tipoDef(t).name;
 
-export const propTitle = (p: Prop) =>
-  `${tipoLargo(p.tipo)} de ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'}`;
+export const propTitle = (p: Prop) => {
+  const t = tipoDef(p.tipo);
+  if (t.rooms && p.dorms) return `${t.name} de ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'}`;
+  if (t.group === 'campo' && p.attrs?.ha) return `${t.name} de ${Number(p.attrs.ha).toLocaleString('es-AR')} ha`;
+  if (p.tipo === 'Fondo' && p.attrs?.rubro) return `Fondo de comercio: ${String(p.attrs.rubro).toLowerCase()}`;
+  const m = (t.group === 'terreno' ? p.m2t : p.m2) ?? 0;
+  return m ? `${t.name} de ${m.toLocaleString('es-AR')} m²` : t.name;
+};
 
 export const propSlug = (p: Prop) =>
   `${p.id}-${propTitle(p)}-${p.barrio}`
@@ -103,6 +112,7 @@ export const propSlug = (p: Prop) =>
 export const daysLabel = (d: number) => (d === 1 ? 'Publicada ayer' : d === 0 ? 'Publicada hoy' : `Hace ${d} días`);
 
 export const m2Compare = (p: Prop) => {
+  if (!home(p) || !p.m2 || !avgM2(p.op, p.zona)) return null;
   const ratio = p.price / p.m2 / avgM2(p.op, p.zona);
   const pct = Math.round(Math.abs(1 - ratio) * 100);
   const zn = zoneName(p.zona);

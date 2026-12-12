@@ -2,6 +2,7 @@ import 'server-only';
 import { db, now } from './db';
 import { ZONES, avgM2 } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
+import { isTipo, type Attrs } from '@/lib/tipos';
 
 /** Las propiedades reales usan ids desde 10000 en el sitio público, así no chocan con las de ejemplo. */
 export const PUBLIC_OFFSET = 10000;
@@ -12,7 +13,7 @@ export interface ListingRow {
   m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; feats: string;
   calef: string | null; orient: string | null; piso: number; description: string | null; photos: string; media: string;
   instagram: string | null; source: string; external_id: string | null; featured_until: number | null;
-  created_at: number; updated_at: number; published_at: number | null; prev_price: number | null; lat?: number | null; lon?: number | null;
+  created_at: number; updated_at: number; published_at: number | null; prev_price: number | null; lat?: number | null; lon?: number | null; attrs?: string | null;
 }
 
 export type Feats = Partial<Record<'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'amob' | 'aire' | 'priv', boolean>>;
@@ -70,7 +71,7 @@ export function toProp(r: Row): Prop {
   // El sitio muestra venta en USD y alquiler en ARS; si cargaron en la otra moneda, se convierte al guardar.
   const ratio = r.m2 > 0 ? r.price / r.m2 / (avgM2(op, z.id) || r.price / r.m2) : 1;
   return {
-    id, op, tipo: (['Casa', 'Depto', 'PH'].includes(r.tipo) ? r.tipo : 'Casa') as Prop['tipo'], zona: z.id as ZoneId,
+    id, op, tipo: isTipo(r.tipo) ? r.tipo : 'Casa', zona: z.id as ZoneId,
     barrio: r.barrio || z.barrios[0], calle: r.calle || '', price: r.price, exp: r.exp, m2: r.m2 || 1, m2t: r.m2t || r.m2 || 1,
     amb: r.amb, dorms: r.dorms, baths: r.baths, cochera: r.cochera, patio: !!f.patio, pileta: !!f.pileta, parrilla: !!f.parrilla,
     pets: !!f.pets, credito: !!f.credito, amob: !!f.amob, aire: !!f.aire, calef: r.calef || 'Gas natural', antig: r.antig,
@@ -85,6 +86,7 @@ export function toProp(r: Row): Prop {
     photos: parseJSON<string[]>(r.photos, []), title: r.title || undefined, description: r.description || undefined,
     business: { name: r.b_name, slug: r.b_slug, whatsapp: r.b_whatsapp, instagram: r.b_instagram, verified: !!r.b_verified },
     featured: !!(r.featured_until && r.featured_until > now()),
+    attrs: parseJSON<Attrs>(r.attrs, {}),
     ...(r.lat && r.lon ? { lat: r.lat, lon: r.lon } : {}),
   };
 }

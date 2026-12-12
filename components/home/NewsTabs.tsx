@@ -6,7 +6,7 @@ import { PropertyCard } from '../PropertyCard';
 
 type Tab = 'nuevas' | 'bajas' | 'credito';
 const LISTS: Record<Tab, typeof PROPS> = {
-  nuevas: [...PROPS].sort((a, b) => a.days - b.days).slice(0, 4),
+  nuevas: PROPS.filter((p) => p.tipo === 'Casa' || p.tipo === 'Depto' || p.tipo === 'PH').sort((a, b) => a.days - b.days).slice(0, 4),
   bajas: PROPS.filter((p) => p.drop > 0).sort((a, b) => b.drop / b.price - a.drop / a.price).slice(0, 4),
   credito: PROPS.filter((p) => p.credito && p.op === 'venta').sort((a, b) => a.price - b.price).slice(0, 4),
 };
