@@ -2461,3 +2461,26 @@ input[type='range'] {
 .app-card .btn{background:#4A1530;color:#D4F25A;border:0}
 .ftr-app{all:unset;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .ftr-app:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* ——— Alertas de búsqueda ——— */
+.al-scrim{position:fixed;inset:0;z-index:95;background:rgba(15,13,40,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:pwaFade .2s}
+@media(min-width:700px){.al-scrim{align-items:center}}
+.al-sheet{position:relative;width:100%;max-width:440px;background:#fff;border-radius:24px;padding:26px 22px 22px;box-shadow:var(--shadow-lg);animation:pwaIn .3s ease;max-height:92vh;overflow:auto}
+.al-sheet h2{font-family:var(--font-display),sans-serif;font-size:26px;line-height:1.1;margin:4px 0 6px}
+.al-kick{font-size:13px;font-weight:600;color:var(--green-d)}
+.al-q{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--cream,#F6F1E8);font-weight:600}
+.al-f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:13px;font-weight:600}
+.al-f .input{width:100%;font-size:16px}
+.al-c{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin:6px 0 12px}
+.al-c input{width:20px;height:20px;flex:none;margin-top:1px}
+.al-err{color:#b3261e;font-size:14px;margin:0 0 10px}
+.al-go{width:100%}
+.al-x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:99px;background:#0000000d;font-size:22px;cursor:pointer}
+.al-done{text-align:center}
+.al-ok{width:64px;height:64px;border-radius:99px;margin:4px auto 8px;display:grid;place-items:center;background:var(--green-bg,#dff7ee);color:var(--green-d);font-size:32px;font-weight:700}
+.al-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.al-empty{display:grid;gap:12px;background:#fff;border:1px solid #E7DFD2;border-radius:20px;padding:24px}
+.al-empty h2{margin:0;font-size:22px}
+.al-empty p{margin:0;color:var(--muted)}
+.al-empty .row{display:flex;gap:8px;flex-wrap:wrap}

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { db } from '@/lib/server/db';
 import { syncFeed } from '@/lib/server/importSync';
 import { expireListings, monthlyPlanCharges } from '@/lib/server/billing';
+import { matchNew } from '@/lib/server/alerts';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
   const key = process.env.CRON_KEY;
   if (!key || req.nextUrl.searchParams.get('key') !== key) return new Response('No autorizado', { status: 401 });
   const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND settings LIKE '%feedUrl%'").all() as { id: number }[];
-  const out: string[] = [`Avisos vencidos: ${expireListings()}`];
+  const out: string[] = [`Avisos vencidos: ${expireListings()}`, `Coincidencias de alertas: ${matchNew()}`];
   // El día 1 de cada mes se generan solas las cuotas de los planes.
   if (new Date().getDate() === 1) out.push(`Cuotas generadas: ${monthlyPlanCharges()}`);
   for (const b of bizs) out.push(`${b.id}: ${await syncFeed(b.id)}`);

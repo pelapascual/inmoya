@@ -65,6 +65,14 @@ const MIGRATIONS: string[] = [
    CREATE UNIQUE INDEX charges_period ON charges(business_id, kind, period) WHERE period IS NOT NULL;
    ALTER TABLE listings ADD COLUMN paid_until INTEGER;
    ALTER TABLE businesses ADD COLUMN plan_until INTEGER;`,
+  `CREATE TABLE alerts (
+     id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL, name TEXT, whatsapp TEXT, email TEXT, push TEXT,
+     query TEXT NOT NULL, summary TEXT NOT NULL, op TEXT, tipo TEXT, zonas TEXT, pmax REAL, cur TEXT, dorm INTEGER,
+     source TEXT, sid TEXT, country TEXT, city TEXT, status TEXT NOT NULL DEFAULT 'activa', results INTEGER NOT NULL DEFAULT 0,
+     hits INTEGER NOT NULL DEFAULT 0, notified INTEGER NOT NULL DEFAULT 0, last_hit_at INTEGER, created_at INTEGER NOT NULL);
+   CREATE INDEX alerts_status ON alerts(status);
+   CREATE TABLE alert_hits (alert_id INTEGER NOT NULL REFERENCES alerts(id) ON DELETE CASCADE, listing_id INTEGER NOT NULL,
+     ts INTEGER NOT NULL, sent_at INTEGER, PRIMARY KEY (alert_id, listing_id));`,
 ];
 
 function seedRegions(db: DatabaseSync) {

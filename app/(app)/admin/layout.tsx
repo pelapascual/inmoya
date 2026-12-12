@@ -11,14 +11,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const c = db().prepare(
     `SELECT (SELECT COUNT(*) FROM listings WHERE status = 'revision') mod,
             (SELECT COUNT(*) FROM businesses WHERE verified = 0 AND cuit IS NOT NULL) ver,
-            (SELECT COUNT(*) FROM charges WHERE status = 'informado') pay`,
-  ).get() as { mod: number; ver: number; pay: number };
+            (SELECT COUNT(*) FROM charges WHERE status = 'informado') pay,
+            (SELECT COUNT(*) FROM alert_hits h JOIN alerts a ON a.id = h.alert_id WHERE h.sent_at IS NULL AND a.status = 'activa') al`,
+  ).get() as { mod: number; ver: number; pay: number; al: number };
   const items = [
     { href: '/admin', label: 'Métricas' },
     { href: '/admin/analitica', label: 'Analítica del sitio' },
     { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver },
     { href: '/admin/negocios', label: 'Negocios' },
     { href: '/admin/cobros', label: 'Cobros', count: c.pay },
+    { href: '/admin/alertas', label: 'Alertas de búsqueda', count: c.al },
     { href: '/admin/portada', label: 'Portada y textos' },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/push', label: 'Notificaciones push' },

@@ -10,6 +10,7 @@ import { IconBuilding, IconFilter, IconHouse } from '../Icons';
 import { DOLAR, ZONES, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
 import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
+import { AlertSheet } from './AlertSheet';
 import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import type { Op, ZoneId } from '@/lib/types';
@@ -44,6 +45,7 @@ export function SearchApp() {
   const fichaId = Number(sp.get('p')) || null;
   const [shown, setShown] = useState(PER);
   const [drawer, setDrawer] = useState(false);
+  const [alert, setAlert] = useState<'' | 'boton' | 'sin_resultados'>('');
   const openedHere = useRef(false);
 
   const set = useCallback(
@@ -143,6 +145,12 @@ export function SearchApp() {
 
   const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : 'Gran Mendoza');
   const tipoTxt = f.tipo === 'Casa' ? 'casas' : f.tipo === 'Depto' ? 'departamentos' : f.tipo === 'PH' ? 'PH' : 'propiedades';
+  const alertSummary = [
+    `${f.tipo === 'Casa' ? 'Casa' : f.tipo === 'Depto' ? 'Departamento' : f.tipo === 'PH' ? 'PH' : 'Propiedad'} en ${isV ? 'venta' : 'alquiler'} en ${where}`,
+    f.dorm ? `${f.dorm}+ dormitorios` : '',
+    f.pmax != null ? `hasta ${f.cur === 'USD' ? 'USD' : '$'} ${f.pmax.toLocaleString('es-AR')}` : '',
+    ...f.extras.map((k) => EXTRAS.find((e) => e[0] === k)?.[1].toLowerCase() ?? ''),
+  ].filter(Boolean).join(', ');
   const stats = ZONES.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const maxV = stats[0]?.v ?? 1;
   const listIds = new Set(list.map((p) => p.id));
@@ -320,6 +328,7 @@ export function SearchApp() {
         </div>
       )}
 
+      {alert && <AlertSheet query={filtersToQuery({ ...f, sort: 'rel' })} summary={alertSummary} results={list.length} source={alert} onClose={() => setAlert('')} />}
       <div className="wrap results-layout">
         <section aria-label="Resultados" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -338,7 +347,7 @@ export function SearchApp() {
                 <option value="m2">Mejor precio por m²</option>
                 <option value="new">Más nuevas</option>
               </select>
-              <button className="btn btn-primary" data-track="alerta_whatsapp">Avisame por WhatsApp</button>
+              <button className="btn btn-primary" data-track="alerta_boton" onClick={() => setAlert('boton')}>Avisame cuando entre algo</button>
             </div>
           </div>
 
@@ -353,11 +362,13 @@ export function SearchApp() {
           )}
 
           {list.length === 0 ? (
-            <div style={{ background: '#fff', border: '1px dashed #D3C8B8', borderRadius: 18, padding: 28, color: 'var(--muted)' }}>
-              No encontramos propiedades con estos filtros. Probá sacar un barrio o ampliar el precio.{' '}
-              <button onClick={() => set(freshFilters(f.op))} style={{ border: 'none', background: 'none', color: 'var(--green-d)', fontWeight: 600, textDecoration: 'underline', padding: 0 }}>
-                Limpiar filtros
-              </button>
+            <div className="al-empty">
+              <h2 className="display">Todavía no hay {tipoTxt} así</h2>
+              <p>Dejanos tu WhatsApp y te avisamos apenas entre una que coincida. También podés ampliar la búsqueda.</p>
+              <div className="row">
+                <button className="btn btn-primary" onClick={() => setAlert('sin_resultados')} data-track="alerta_sin_resultados">Avisame cuando aparezca</button>
+                <button className="btn btn-line" onClick={() => set(freshFilters(f.op))}>Limpiar filtros</button>
+              </div>
             </div>
           ) : (
             <div className="grid-cards">

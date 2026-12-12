@@ -5,6 +5,7 @@ import { PUBLIC_OFFSET } from '@/lib/server/listings';
 import { clicks, daily, devices, heat, kpis, places, sources } from '@/lib/server/stats';
 import { Cols, Funnel, HBars, Heat, Kpi, delta, mins } from '@/components/app/Charts';
 import { PropPicker } from '@/components/app/PropPicker';
+import { demand, demandLabel } from '@/lib/server/alerts';
 
 export default async function Estadisticas({ searchParams }: { searchParams: Promise<{ p?: string; d?: string }> }) {
   const sp = await searchParams;
@@ -62,6 +63,22 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
           <p className="tiny muted" style={{ margin: 0 }}>Datos agregados y anónimos, nunca por persona. No guardamos IP ni usamos cookies de seguimiento.</p>
         </section>
       </div>
+      {(() => {
+        const zs: string[] = JSON.parse(biz.zones || '[]');
+        const rows = demand({ zonas: zs, onlyUnmet: true }).slice(0, 10);
+        return (
+          <section className="card">
+            <h2>Lo que buscan en tus zonas y no encuentran</h2>
+            <p className="small muted" style={{ margin: 0 }}>Gente que dejó una alerta en inmoya en los últimos 90 días y todavía no tiene nada para ver. Si tenés algo así, cargalo: les avisamos.</p>
+            {!rows.length ? <div className="empty"><strong>Por ahora no hay búsquedas sin cubrir</strong></div> : (
+              <div className="tbl-wrap"><table className="tbl">
+                <thead><tr><th>Búsqueda</th><th>Personas esperando</th></tr></thead>
+                <tbody>{rows.map((r, i) => <tr key={i}><td>{demandLabel(r)}</td><td><b>{r.unmet}</b></td></tr>)}</tbody>
+              </table></div>
+            )}
+          </section>
+        );
+      })()}
     </>
   );
 }
