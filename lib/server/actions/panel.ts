@@ -6,6 +6,7 @@ import { requireBusiness } from '../auth';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
 import { geocodeListing } from '../geocode';
+import { checkWatches } from '../watches';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { DOLAR, ZONES } from '@/lib/data';
 import type { MediaLink } from '@/lib/types';
@@ -101,6 +102,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
       v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, String(fd.get('source') || 'manual').slice(0, 30), t, t, status === 'activa' ? t : null).lastInsertRowid);
   });
   if (!prev || prev.calle !== v.calle || prev.zona !== v.zona) void geocodeListing(newId);
+  if (prev) checkWatches(newId);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);
   redirect(`/panel?ok=${intent === 'publish' ? (status === 'activa' ? 'publicada' : 'revision') : 'guardada'}`);
 }
@@ -118,6 +120,7 @@ export async function setStatus(fd: FormData) {
     if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
     db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
   }
+  checkWatches(id);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
   revalidatePath('/panel');
 }

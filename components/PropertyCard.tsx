@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { onFavAdded, onFavRemoved } from '@/lib/watch-client';
 import { useEffect, useRef } from 'react';
 import { ZoneArt } from './ZoneArt';
 import { Icon360, IconHeart, IconHeartFill, IconInstagram, IconVideo } from './Icons';
@@ -43,6 +44,8 @@ export function FavButton({ id }: { id: number }) {
         e.stopPropagation();
         toggleFav(id);
         track(on ? 'unfav' : 'fav', undefined, id);
+        if (on) onFavRemoved(id);
+        else void onFavAdded(id);
       }}
     >
       {on ? <IconHeartFill size={18} /> : <IconHeart size={18} />}

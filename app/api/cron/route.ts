@@ -5,6 +5,7 @@ import { expireListings, monthlyPlanCharges } from '@/lib/server/billing';
 import { matchNew } from '@/lib/server/alerts';
 import { expireBanners } from '@/lib/server/banners';
 import { importInfo, importOSM } from '@/lib/server/places';
+import { checkWatches } from '@/lib/server/watches';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
   const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND settings LIKE '%feedUrl%'").all() as { id: number }[];
   const out: string[] = [`Avisos vencidos: ${expireListings()}`, `Coincidencias de alertas: ${matchNew()}`];
   expireBanners();
+  out.push(`Favoritos con novedades: ${checkWatches()}`);
   // El día 1 de cada mes se generan solas las cuotas de los planes.
   if (new Date().getDate() === 1) out.push(`Cuotas generadas: ${monthlyPlanCharges()}`);
   // Lugares del mapa: una vez por mes (o la primera vez).

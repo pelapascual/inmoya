@@ -95,6 +95,12 @@ const MIGRATIONS: string[] = [
    CREATE INDEX places_geo ON places(lat, lon);
    ALTER TABLE listings ADD COLUMN lat REAL;
    ALTER TABLE listings ADD COLUMN lon REAL;`,
+  `CREATE TABLE watches (
+     id INTEGER PRIMARY KEY, token TEXT NOT NULL, listing_id INTEGER NOT NULL, name TEXT, whatsapp TEXT, email TEXT,
+     price REAL, status TEXT, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, UNIQUE (token, listing_id));
+   CREATE INDEX watches_listing ON watches(listing_id);
+   CREATE TABLE watch_events (id INTEGER PRIMARY KEY, watch_id INTEGER NOT NULL REFERENCES watches(id) ON DELETE CASCADE, kind TEXT NOT NULL,
+     old_price REAL, new_price REAL, ts INTEGER NOT NULL, sent_at INTEGER);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

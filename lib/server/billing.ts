@@ -137,6 +137,8 @@ export function statementText(biz: { id: number; name: string }, site = process.
     p.alias ? `Podés transferir al alias *${p.alias}*${p.holder ? ` (${p.holder}${p.bank ? ', ' + p.bank : ''})` : ''}.` : '',
     `Después subí el comprobante en ${site.replace(/\/$/, '')}/panel/pagos y listo.`,
     '¡Gracias!',
+    '',
+    `Tip: instalá inmoya Negocios en tu celu y enterate de cada consulta al instante: ${site.replace(/\/$/, '')}/panel?instalar=1`,
   ].filter((l, i, a) => l || a[i - 1]).join('\n');
 }
 

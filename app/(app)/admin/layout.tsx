@@ -12,8 +12,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     `SELECT (SELECT COUNT(*) FROM listings WHERE status = 'revision') mod,
             (SELECT COUNT(*) FROM businesses WHERE verified = 0 AND cuit IS NOT NULL) ver,
             (SELECT COUNT(*) FROM charges WHERE status = 'informado') pay,
-            (SELECT COUNT(*) FROM alert_hits h JOIN alerts a ON a.id = h.alert_id WHERE h.sent_at IS NULL AND a.status = 'activa') al`,
-  ).get() as { mod: number; ver: number; pay: number; al: number };
+            (SELECT COUNT(*) FROM alert_hits h JOIN alerts a ON a.id = h.alert_id WHERE h.sent_at IS NULL AND a.status = 'activa') al,
+            (SELECT COUNT(*) FROM watch_events e JOIN watches w ON w.id = e.watch_id WHERE e.sent_at IS NULL AND w.active = 1) we`,
+  ).get() as { mod: number; ver: number; pay: number; al: number; we: number };
   const items = [
     { href: '/admin', label: 'Métricas' },
     { href: '/admin/analitica', label: 'Analítica del sitio' },
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/crm', label: 'CRM' },
     { href: '/admin/negocios', label: 'Negocios' },
     { href: '/admin/cobros', label: 'Cobros', count: c.pay },
-    { href: '/admin/alertas', label: 'Alertas de búsqueda', count: c.al },
+    { href: '/admin/alertas', label: 'Alertas y favoritos', count: c.al + c.we },
     { href: '/admin/portada', label: 'Portada y textos' },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/push', label: 'Notificaciones push' },

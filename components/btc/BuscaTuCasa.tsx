@@ -11,6 +11,7 @@ import { BannerSlot } from '../ads/Banner';
 import type { Op, Prop, ZoneId } from '@/lib/types';
 import { LINES, MODES, NEAR, hasReal, km, lineKm, linesNear, modeShort, spotsOf, type Mode, type ModeId, type Pt, type Spot } from '@/lib/btc-config';
 import { useRealSpots } from '@/lib/places-client';
+import { askWatch } from '@/lib/watch-client';
 
 const WORKS = [
   { id: 'centro', name: 'Microcentro', x: 310, y: 160 },
@@ -436,7 +437,7 @@ export function BuscaTuCasa() {
             <div className="row" style={{ gap: 10 }}>
               <Link href={`/propiedad/${propSlug(sel.p)}`} className="btn btn-primary" data-track="btc_ver_ficha" data-prop={sel.p.id}>Ver la ficha completa</Link>
               <a href="#" className="btn btn-line" data-track="btc_lista_compartida" data-prop={sel.p.id}>Guardar en lista compartida</a>
-              <a href="#" className="btn btn-line" data-track="btc_alerta" data-prop={sel.p.id}>Avisame si baja de precio</a>
+              <button className="btn btn-line" data-track="btc_alerta" data-prop={sel.p.id} onClick={() => askWatch(sel.p.id)}>Avisame si baja de precio</button>
             </div>
           </section>
         )}

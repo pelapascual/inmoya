@@ -4,6 +4,7 @@ import { Footer } from '@/components/Footer';
 import { YaLauncher } from '@/components/ya/YaLauncher';
 import { InstallApp } from '@/components/pwa/InstallApp';
 import { AnnounceBar } from '@/components/ads/Banner';
+import { WatchHost } from '@/components/search/WatchSheet';
 
 export const metadata: Metadata = {
   manifest: '/app.webmanifest',
@@ -19,6 +20,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <Footer />
       <YaLauncher />
       <InstallApp kind="cliente" />
+      <WatchHost />
     </>
   );
 }

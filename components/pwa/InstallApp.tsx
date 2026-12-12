@@ -107,6 +107,8 @@ export function InstallApp({ kind }: { kind: 'cliente' | 'negocio' }) {
   useEffect(() => {
     const f = () => start('boton');
     window.addEventListener('iy:install', f);
+    // Los mails y WhatsApp de inmoya traen ?instalar=1: abre el instalador directo.
+    if (!isStandalone() && new URLSearchParams(location.search).get('instalar') === '1') setTimeout(() => start('link'), 900);
     return () => window.removeEventListener('iy:install', f);
   });
 

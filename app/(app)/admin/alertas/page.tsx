@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { db, now } from '@/lib/server/db';
 import { demand, demandLabel, matchNew, pendingHits, type Alert } from '@/lib/server/alerts';
 import { waLink } from '@/lib/server/billing';
-import { alertSent, alertStatus } from '@/lib/server/actions/alertas';
+import { alertSent, alertStatus, watchSent } from '@/lib/server/actions/alertas';
+import { checkWatches, pendingWatchEvents, WATCH_LABEL } from '@/lib/server/watches';
+import { fmtC } from '@/lib/data';
 import { PUBLIC_OFFSET } from '@/lib/server/listings';
 import { Kpi } from '@/components/app/Charts';
 import { zoneName } from '@/lib/data';
@@ -21,6 +23,9 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
             COUNT(CASE WHEN status = 'baja' THEN 1 END) baja, COUNT(CASE WHEN created_at > ? THEN 1 END) week FROM alerts`,
   ).get(now() - 7 * 864e5) as { act: number; unmet: number; baja: number; week: number };
   const pend = pendingHits();
+  checkWatches();
+  const wev = pendingWatchEvents();
+  const appLine = `\n\nBajate la app de inmoya y enterate primero: ${site}/?app=1&instalar=1`;
   const d = (ms: number) => new Date(ms).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
   return (
     <>
@@ -30,7 +35,7 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
       <div className="kpis">
         <Kpi k="Alertas activas" n={k.act}><span className="small muted">{k.week} nuevas esta semana</span></Kpi>
         <Kpi k="Todavía sin nada que mostrarles" n={k.unmet}><span className="small muted">Demanda sin cubrir</span></Kpi>
-        <Kpi k="Coincidencias para avisar" n={pend.length} />
+        <Kpi k="Coincidencias para avisar" n={pend.length}><span className="small muted">+ {wev.length} favoritos con novedades</span></Kpi>
         <Kpi k="Se dieron de baja" n={k.baja} />
       </div>
       <div className="row" aria-label="Secciones">
@@ -45,7 +50,7 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
           {pend.map((h) => {
             const link = `${site}/propiedad/${PUBLIC_OFFSET + h.listing_id}`;
             const name = h.title || `${h.tipo}${h.barrio ? ' en ' + h.barrio : ''}`;
-            const txt = `¡Hola${h.name ? ' ' + h.name : ''}! Entró algo que coincide con tu búsqueda en inmoya (${h.summary}):\n\n${name}\n${link}\n\nSi ya no te interesa, te das de baja acá: ${site}/alerta/baja/${h.token}`;
+            const txt = `¡Hola${h.name ? ' ' + h.name : ''}! Entró algo que coincide con tu búsqueda en inmoya (${h.summary}):\n\n${name}\n${link}${appLine}\n\nSi ya no te interesa, te das de baja acá: ${site}/alerta/baja/${h.token}`;
             return (
               <div className="chg" key={`${h.alert_id}-${h.listing_id}`}>
                 <div><b>{h.name || 'Sin nombre'}</b> <span className="small muted">· {h.whatsapp || h.email}</span><div className="small">{h.summary}</div><div className="small muted">Coincide: <a href={link} target="_blank">{name}</a> · {zoneName(h.zona as ZoneId)} · {d(h.ts)}</div></div>
@@ -54,6 +59,32 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
                   {h.whatsapp && <a className="btn sm btn-mint" href={waLink(h.whatsapp, txt)} target="_blank" rel="noopener">Avisar por WhatsApp</a>}
                   {h.email && <a className="btn sm btn-line" href={`mailto:${h.email}?subject=${encodeURIComponent('Entró algo para tu búsqueda en inmoya')}&body=${encodeURIComponent(txt)}`}>Avisar por email</a>}
                   <form action={alertSent}><input type="hidden" name="a" value={h.alert_id} /><input type="hidden" name="l" value={h.listing_id} /><button className="btn sm btn-line">Marcar avisado</button></form>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {tab === 'avisar' && (
+        <section className="card">
+          <h2>Favoritos con novedades</h2>
+          <p className="small muted" style={{ margin: 0 }}>Gente que guardó una propiedad y pidió que le avisemos si baja, se reserva o vuelve a estar.</p>
+          {!wev.length && <div className="empty"><strong>Sin novedades</strong><span>Cuando una propiedad en favoritos cambie de precio o de estado, aparece acá.</span></div>}
+          {wev.map((e) => {
+            const link = `${site}/propiedad/${e.listing_id}`;
+            const name = e.title || `${e.tipo}${e.barrio ? ' en ' + e.barrio : ''}`;
+            const cur = e.op === 'venta' ? 'USD' : 'ARS';
+            const what = e.kind === 'baja' && e.old_price && e.new_price ? `bajó de ${fmtC(e.old_price, cur)} a ${fmtC(e.new_price, cur)}` : WATCH_LABEL[e.kind].toLowerCase();
+            const txt = `¡Hola${e.name ? ' ' + e.name : ''}! Una propiedad que guardaste en inmoya ${what}:\n\n${name}\n${link}${appLine}`;
+            return (
+              <div className="chg" key={e.id}>
+                <div><b>{e.name || 'Sin nombre'}</b> <span className="small muted">· {e.whatsapp || e.email}</span><div className="small"><span className="pill">{WATCH_LABEL[e.kind]}</span> {what}</div><div className="small muted"><a href={link} target="_blank">{name}</a> · {d(e.ts)}</div></div>
+                <div />
+                <div className="act row">
+                  {e.whatsapp && <a className="btn sm btn-mint" href={waLink(e.whatsapp, txt)} target="_blank" rel="noopener">Avisar por WhatsApp</a>}
+                  {e.email && <a className="btn sm btn-line" href={`mailto:${e.email}?subject=${encodeURIComponent('Novedades de una propiedad que guardaste')}&body=${encodeURIComponent(txt)}`}>Avisar por email</a>}
+                  <form action={watchSent}><input type="hidden" name="id" value={e.id} /><button className="btn sm btn-line">Marcar avisado</button></form>
                 </div>
               </div>
             );
