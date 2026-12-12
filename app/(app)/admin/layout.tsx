@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/negocios', label: 'Negocios' },
     { href: '/admin/cobros', label: 'Cobros', count: c.pay },
     { href: '/admin/alertas', label: 'Alertas y favoritos', count: c.al + c.we },
-    { href: '/admin/portada', label: 'Portada y textos', soon: true },
+    { href: '/admin/portada', label: 'Portada y textos' },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/push', label: 'Notificaciones push', soon: true },
     { href: '/admin/seo', label: 'SEO', soon: true },
