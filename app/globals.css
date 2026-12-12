@@ -57,6 +57,31 @@
   --st-zone-sh: rgba(23, 21, 59, 0.22);
 }
 
+/* El cielo de la portada clara cambia con el momento del día (data-momento lo pone app/layout.tsx).
+   'dia' usa los valores de arriba. El modo oscuro va después en este archivo y siempre gana. */
+:root[data-momento='amanecer'] {
+  --st-bg: radial-gradient(1100px 520px at 12% 100%, rgba(255, 198, 92, 0.55), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(201, 198, 240, 0.55), transparent 60%),
+    linear-gradient(180deg, #e6e2f4 0%, #fbe9d6 45%, #f7f2ea 100%);
+  --st-ridge-a: #e2d6e8;
+  --st-road: #c4b4cf;
+}
+:root[data-momento='atardecer'] {
+  --st-bg: radial-gradient(1000px 620px at 85% 85%, rgba(255, 91, 54, 0.5), transparent 60%),
+    radial-gradient(1000px 600px at 15% 0%, rgba(214, 69, 140, 0.32), transparent 60%),
+    linear-gradient(180deg, #efb4b9 0%, #f8c7a7 48%, #f7f2ea 100%);
+  --st-ridge-a: #d9b5cc;
+  --st-road: #c48aa9;
+}
+:root[data-momento='noche'] {
+  --st-bg: radial-gradient(700px 420px at 84% 12%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(900px 600px at 10% 100%, rgba(94, 224, 181, 0.14), transparent 60%),
+    linear-gradient(180deg, #b7bfe8 0%, #d7d8f0 50%, #f1eef0 82%, #f7f2ea 100%);
+  --st-ridge-a: #c7c5e6;
+  --st-road: #9c97cf;
+  --st-stars: 0.9;
+}
+
 *,
 *::before,
 *::after {
