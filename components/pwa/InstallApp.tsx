@@ -97,11 +97,25 @@ export function InstallApp({ kind }: { kind: 'cliente' | 'negocio' }) {
     if (snoozed) return;
     // Clientes: después de mirar un poco (2 páginas o 25 segundos). Negocios: enseguida.
     const delay = kind === 'negocio' ? 1500 : views >= 2 ? 3000 : 25000;
-    const id = setTimeout(() => {
+    // En la portada no tapamos el buscador: el aviso espera a que la persona baje un poco.
+    const show = () => {
       setBanner(true);
       track('pwa_aviso', { app: kind });
+    };
+    const scrolled = () => location.pathname !== '/' || window.scrollY > window.innerHeight * 0.6;
+    const onScroll = () => {
+      if (!scrolled()) return;
+      window.removeEventListener('scroll', onScroll);
+      show();
+    };
+    const id = setTimeout(() => {
+      if (scrolled()) show();
+      else window.addEventListener('scroll', onScroll, { passive: true });
     }, delay);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [kind, key]);
 
   useEffect(() => {

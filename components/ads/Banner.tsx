@@ -113,10 +113,11 @@ export function SlotLibre({ slot, shape }: { slot: SlotId; shape: 'wide' | 'card
   );
 }
 
-/** Un espacio de publicidad. Si no hay nada contratado muestra "Espacio disponible" (o nada, si se apagó en el admin). */
-export function BannerSlot({ slot, ctx = {}, shape = 'wide', className, style }: { slot: SlotId; ctx?: AdCtx; shape?: 'wide' | 'card'; className?: string; style?: React.CSSProperties }) {
+/** Un espacio de publicidad. Si no hay nada contratado muestra "Espacio disponible" (o nada, si se apagó en el admin o se pasa hideLibre). */
+export function BannerSlot({ slot, ctx = {}, shape = 'wide', className, style, hideLibre }: { slot: SlotId; ctx?: AdCtx; shape?: 'wide' | 'card'; className?: string; style?: React.CSSProperties; hideLibre?: boolean }) {
   const { list: [b], libre } = useBannerState(slot, ctx, 1);
-  if (!b) return libre ? <div className={`adslot ${className || ''}`} style={style}><SlotLibre slot={slot} shape={shape} /></div> : null;
+  // hideLibre: si nadie contrató el espacio no se muestra nada (la portada no muestra "Espacio disponible").
+  if (!b) return libre && !hideLibre ? <div className={`adslot ${className || ''}`} style={style}><SlotLibre slot={slot} shape={shape} /></div> : null;
   return <div className={`adslot ${className || ''}`} style={style}><BannerView b={b} slot={slot} shape={shape} /></div>;
 }
 

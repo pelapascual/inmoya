@@ -1,5 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { track } from '@/lib/track';
 
@@ -10,6 +11,19 @@ export function YaLauncher() {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [ask, setAsk] = useState<{ text: string; n: number } | null>(null);
+  // En la portada ya está el cuadro de Moya: el botón flotante aparece recién cuando ese cuadro sale de pantalla.
+  const [composerOnScreen, setComposerOnScreen] = useState(false);
+  const path = usePathname();
+  useEffect(() => {
+    const el = document.querySelector('.ya-composer');
+    if (!el) {
+      setComposerOnScreen(false);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setComposerOnScreen(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [path]);
   useEffect(() => {
     const h = (e: Event) => {
       const text = (e as CustomEvent<{ text?: string }>).detail?.text ?? '';
@@ -22,7 +36,7 @@ export function YaLauncher() {
   }, []);
   return (
     <>
-      {!open && (
+      {!open && !composerOnScreen && (
         <button
           className="ya-fab"
           onMouseEnter={() => setLoaded(true)}

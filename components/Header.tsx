@@ -9,8 +9,8 @@ const LINKS = [
   { href: '/buscar?op=alquiler', label: 'Alquilar' },
   { href: '/busca-tu-casa', label: 'Buscá tu casa' },
   { href: '/mis-alertas', label: 'Mis alertas' },
-  { href: '/#servicios', label: 'Servicios' },
-  { href: '/#inmobiliarias', label: 'Para inmobiliarias' },
+  { href: '/servicios', label: 'Servicios' },
+  { href: '/para-inmobiliarias', label: 'Para inmobiliarias' },
 ];
 
 function NavLinks({ onClick }: { onClick?: () => void }) {
@@ -50,7 +50,7 @@ export function Header() {
           <Link href="/" className="logo" aria-label="inmoya, inicio">
             inmo<b>ya</b>
           </Link>
-          <Link href="/#regiones" className="hdr-region" data-track="hdr_region">
+          <Link href="/regiones" className="hdr-region" data-track="hdr_region">
             <span className="dotlive" aria-hidden="true" /> Gran Mendoza
           </Link>
           <nav className="nav" aria-label="Principal">

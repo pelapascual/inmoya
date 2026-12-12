@@ -1724,7 +1724,8 @@ input[type='range'] {
 /* ——— Portada a pantalla completa ——— */
 .stage {
   position: relative;
-  min-height: calc(100svh - 64px);
+  /* Portada corta: entra el buscador y asoman las propiedades nuevas. */
+  min-height: min(calc(100svh - 64px), 620px);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -1785,8 +1786,8 @@ input[type='range'] {
 .stage h1 {
   margin: 18px 0 14px;
   font-family: var(--display);
-  font-size: clamp(42px, 6vw, 84px);
-  line-height: 0.95;
+  font-size: clamp(38px, 5vw, 66px);
+  line-height: 0.98;
   letter-spacing: -0.05em;
   animation: lift 0.8s var(--ease) both;
 }
@@ -2963,3 +2964,31 @@ input[type='range'] {
 
 .ftr-brand { display: flex; flex-direction: column; gap: 2px; }
 .ftr-slogan { font-family: var(--display); font-style: italic; color: #5ee0b5; font-size: 15px; padding-left: 2px; }
+
+/* Portada: tarjetas de cierre (dueños, inmobiliarias, servicios) */
+.owner-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.oc {
+  --oc-bg: var(--green-bg);
+  --oc-fg: var(--green-d);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--oc-bg);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.oc:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.oc strong { font-family: var(--display); font-size: 21px; line-height: 1.15; color: var(--oc-fg); }
+.oc span { font-size: 15px; color: var(--muted); }
+.oc b { margin-top: auto; padding-top: 6px; color: var(--oc-fg); }
+.oc-malbec { --oc-bg: var(--malbec-bg); --oc-fg: var(--malbec); }
+.oc-blue { --oc-bg: color-mix(in srgb, #34508a 13%, var(--card)); --oc-fg: color-mix(in srgb, #34508a 75%, var(--text)); }
+:root[data-theme='dark'] .oc-blue { --oc-fg: #a9bdf0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-blue { --oc-fg: #a9bdf0; } }
