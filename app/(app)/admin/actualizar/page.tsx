@@ -43,7 +43,7 @@ export default async function Actualizar({ searchParams }: { searchParams: Promi
           <b className="upd-tag">{actual?.tag && actual.tag !== 'local' ? actual.tag : a ? 'Sin número (instalada a mano)' : 'Vista de prueba'}</b>
           {actual?.fecha && <span className="muted">Armada el {fecha(actual.fecha)}</span>}
         </div>
-        {info?.estado && (
+        {info?.estado && (info.estado.estado !== 'listo' || Date.now() - info.estado.fecha < 3 * 60e3) && (
           <div className={'upd-state ' + info.estado.estado}>
             {info.estado.estado === 'bajando' && 'Bajando la versión…'}
             {info.estado.estado === 'instalando' && 'Instalando…'}

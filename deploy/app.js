@@ -168,9 +168,10 @@ process.chdir(SITIO);
 const { config } = require('./sitio/.next/required-server-files.json');
 process.env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(config);
 const next = require('./sitio/node_modules/next');
-const app = next({ dev: false, dir: SITIO, conf: config });
-const handle = app.getRequestHandler();
 const port = process.env.PORT || 3000;
+// Next necesita saber el puerto real para resolver sus propias redirecciones.
+const app = next({ dev: false, dir: SITIO, conf: config, hostname: 'localhost', port: Number(port) || undefined });
+const handle = app.getRequestHandler();
 app.prepare().then(() => {
   http.createServer((req, res) => handle(req, res)).listen(port, () => log('inmoya arrancó (Node ' + process.version + ')'));
 }).catch((e) => { log('No pudo arrancar: ' + (e && e.stack || e)); process.exit(1); });

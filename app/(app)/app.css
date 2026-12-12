@@ -257,3 +257,4 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .upd-tools { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .upd-tools p { flex-basis: 100%; margin: 0; }
 .badge.ok { background: var(--green-bg); color: var(--green-d); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
