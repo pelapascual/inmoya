@@ -1784,6 +1784,57 @@ input[type='range'] {
   background: var(--mint);
   box-shadow: 0 0 0 4px rgba(94, 224, 181, 0.25);
 }
+/* Franja "Ahora en Mendoza": clima, pronóstico y dólar del momento */
+.ahora {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 36px;
+  animation: lift 0.8s var(--ease) both;
+}
+.ahora-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ahora-ico { font-size: 16px; line-height: 1; }
+.ahora-temp { font-family: var(--display); font-size: 17px; font-weight: 700; }
+.ahora-sub { color: var(--soft); }
+.ahora-pron, .ahora-usd { gap: 14px; }
+.ahora-dia { display: inline-flex; align-items: center; gap: 5px; }
+.ahora-usd { border-color: rgba(94, 224, 181, 0.4); }
+.ahora-usd-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--mint);
+  color: var(--ink);
+}
+.ahora-sk {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06)) 0 0 / 200% 100%;
+  animation: ahora-sk 1.4s linear infinite;
+}
+@keyframes ahora-sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ahora, .ahora-sk { animation: none; } }
+@media (max-width: 520px) {
+  .ahora-chip { font-size: 12px; padding: 5px 11px; gap: 6px; }
+  .ahora-pron, .ahora-usd { gap: 10px; }
+}
+@media (max-width: 400px) {
+  .ahora-pron .ahora-dia:nth-child(3) { display: none; }
+}
 .ya-composer {
   margin-top: 26px;
   background: rgba(255, 255, 255, 0.98);
