@@ -153,13 +153,13 @@ textarea.inp { resize: vertical; min-height: 96px; }
 @media print { .ap-top, .ap-side { display: none; } .ap-shell { display: block; } }
 
 /* ——— Pagos ——— */
-.payhow { background: #4A1530; color: #F7F2EA; border-radius: 18px; padding: 20px; display: grid; gap: 12px; }
+.payhow { background: #17153b; color: #ffffff; border-radius: 18px; padding: 20px; display: grid; gap: 12px; }
 .payhow h2 { font-family: var(--display); margin: 0; font-size: 20px; }
 .payhow .alias { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #ffffff14; border-radius: 14px; padding: 12px 14px; }
-.payhow .alias b { font-size: 22px; color: #D4F25A; letter-spacing: .3px; overflow-wrap: anywhere; }
+.payhow .alias b { font-size: 22px; color: #5ee0b5; letter-spacing: .3px; overflow-wrap: anywhere; }
 .payhow .alias span { color: #ead9e0; font-size: 13px; flex-basis: 100%; }
 .payhow ol { margin: 0; padding-left: 20px; color: #ead9e0; font-size: 14px; }
-.payhow .btn-dark { background: #D4F25A; color: #4A1530; }
+.payhow .btn-dark { background: #5ee0b5; color: #17153b; }
 .chg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px 0; border-top: 1px solid var(--line); align-items: center; }
 .chg:first-of-type { border-top: 0; }
 .chg .amt { font-family: var(--display); font-size: 20px; font-weight: 700; text-align: right; }

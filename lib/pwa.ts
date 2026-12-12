@@ -7,8 +7,8 @@ const base = {
   display: 'standalone',
   display_override: ['standalone', 'minimal-ui'],
   orientation: 'portrait',
-  background_color: '#4A1530',
-  theme_color: '#4A1530',
+  background_color: '#17153b',
+  theme_color: '#17153b',
   categories: ['lifestyle', 'business'],
 };
 
@@ -35,7 +35,7 @@ export const clientManifest: Manifest = {
 
 export const businessManifest: Manifest = {
   ...base,
-  background_color: '#D4F25A',
+  background_color: '#5ee0b5',
   id: '/negocios',
   name: 'inmoya Negocios',
   short_name: 'inmoya Neg.',
