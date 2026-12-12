@@ -3,6 +3,8 @@ import 'server-only';
 /** Lo que expone app.js (solo existe en el hosting, no en desarrollo). */
 type Actualizador = {
   actualizar: (url: string, version: string) => Promise<void>;
+  instalarZip?: (archivo: string, nombre: string) => Promise<void>;
+  carpetaSubida?: string;
   volverAtras: () => void;
   reiniciar: () => void;
   info: () => {

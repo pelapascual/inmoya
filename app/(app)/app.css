@@ -258,3 +258,8 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .upd-tools p { flex-basis: 100%; margin: 0; }
 .badge.ok { background: var(--green-bg); color: var(--green-d); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+.upd-zip-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.upd-file { position: relative; overflow: hidden; max-width: 100%; }
+.upd-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upd-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.upd-bar span { display: block; height: 100%; background: var(--mint); transition: width .2s; }

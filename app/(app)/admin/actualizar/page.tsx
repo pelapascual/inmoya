@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { actualizador, releases, tagNum, REPO } from '@/lib/server/updater';
 import { instalarVersion, reiniciarSitio, volverVersionAnterior } from '@/lib/server/actions/actualizar';
 import { AutoRefresh } from './AutoRefresh';
+import { SubirZip } from './SubirZip';
 
 export const metadata: Metadata = { title: 'Actualizar sitio' };
 export const dynamic = 'force-dynamic';
@@ -87,6 +88,10 @@ export default async function Actualizar({ searchParams }: { searchParams: Promi
           );
         })}
       </div>
+
+      <h2 className="ap-h2">O subí un zip a mano</h2>
+      <SubirZip disabled={!a?.instalarZip || !!enCurso} />
+      {a && !a.instalarZip && <p className="muted">Para habilitar esto, actualizá una vez con el botón de arriba.</p>}
 
       <h2 className="ap-h2">Si algo salió mal</h2>
       <div className="card upd-tools">

@@ -93,24 +93,78 @@ function destararJS(archivo, destino) {
   }
 }
 
+// Descomprime un .zip: primero con "unzip" del servidor, y si no está, con un lector propio (zip normal, sin cifrar).
+function deszipar(archivo, destino) {
+  return new Promise((ok) => {
+    execFile('unzip', ['-q', '-o', archivo, '-d', destino], { timeout: 5 * 60 * 1000 }, (err) => {
+      if (!err) return ok();
+      log('unzip no disponible (' + err.message + '), uso el lector propio');
+      ok(deszipJS(archivo, destino));
+    });
+  });
+}
+function deszipJS(archivo, destino) {
+  const buf = fs.readFileSync(archivo);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('El archivo no es un zip válido');
+  const total = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
+  const raiz = path.resolve(destino);
+  for (let n = 0; n < total; n++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('Zip dañado');
+    const metodo = buf.readUInt16LE(p + 10), comp = buf.readUInt32LE(p + 20);
+    const ln = buf.readUInt16LE(p + 28), le = buf.readUInt16LE(p + 30), lc = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const nombre = buf.toString('utf8', p + 46, p + 46 + ln);
+    p += 46 + ln + le + lc;
+    const dest = path.resolve(raiz, nombre);
+    if (!dest.startsWith(raiz + path.sep)) continue; // nunca fuera de la carpeta
+    if (nombre.endsWith('/')) { fs.mkdirSync(dest, { recursive: true }); continue; }
+    const ini = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const datos = buf.subarray(ini, ini + comp);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (metodo === 0) fs.writeFileSync(dest, datos);
+    else if (metodo === 8) fs.writeFileSync(dest, zlib.inflateRawSync(datos));
+    else throw new Error('Formato de zip no soportado');
+  }
+}
+
+/** Revisa que un zip no tenga rutas raras antes de descomprimirlo (con unzip del sistema). */
+function revisarZip(archivo) {
+  const buf = fs.readFileSync(archivo);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('El archivo no es un zip válido');
+  const total = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16), app = false, sitio = false;
+  for (let n = 0; n < total; n++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('Zip dañado');
+    const ln = buf.readUInt16LE(p + 28), le = buf.readUInt16LE(p + 30), lc = buf.readUInt16LE(p + 32);
+    const nombre = buf.toString('utf8', p + 46, p + 46 + ln);
+    p += 46 + ln + le + lc;
+    if (nombre.startsWith('/') || nombre.split(/[\\/]/).includes('..')) throw new Error('El zip trae rutas no permitidas');
+    if (/^datos(\/|$)/.test(nombre)) throw new Error('El zip no puede traer la carpeta datos/');
+    if (nombre === 'app.js') app = true;
+    if (nombre === 'sitio/.next/required-server-files.json') sitio = true;
+  }
+  if (!app || !sitio) throw new Error('El zip no parece del sitio: tiene que traer app.js y la carpeta sitio/');
+}
+
 function reiniciar() {
   // Passenger y LiteSpeed reinician la app cuando cambia tmp/restart.txt; además salimos y el hosting la levanta en el próximo pedido.
   try { fs.mkdirSync(path.join(BASE, 'tmp'), { recursive: true }); fs.writeFileSync(path.join(BASE, 'tmp', 'restart.txt'), String(Date.now())); } catch {}
   setTimeout(() => process.exit(0), 1500);
 }
 
-async function actualizar(url, version) {
+async function instalar(prep, version) {
   if (ocupado) throw new Error('Ya hay una actualización en curso');
   ocupado = true;
   try {
-    estado({ estado: 'bajando', version });
     fs.rmSync(TMP, { recursive: true, force: true });
     fs.mkdirSync(TMP, { recursive: true });
-    const tgz = path.join(TMP, 'version.tar.gz');
-    await bajar(url, tgz);
-    estado({ estado: 'instalando', version });
-    await destarar(tgz, TMP);
-    if (!fs.existsSync(path.join(TMP, 'sitio', '.next', 'required-server-files.json'))) throw new Error('El paquete bajado no trae el sitio completo');
+    await prep(TMP);
+    if (!fs.existsSync(path.join(TMP, 'sitio', '.next', 'required-server-files.json'))) throw new Error('El paquete no trae el sitio completo');
     fs.rmSync(ANTERIOR, { recursive: true, force: true });
     fs.renameSync(SITIO, ANTERIOR);
     fs.renameSync(path.join(TMP, 'sitio'), SITIO);
@@ -128,6 +182,31 @@ async function actualizar(url, version) {
     ocupado = false;
     throw e;
   }
+}
+
+/** Baja una versión de GitHub (.tar.gz) y la instala. */
+function actualizar(url, version) {
+  estado({ estado: 'bajando', version });
+  return instalar(async (dir) => {
+    const tgz = path.join(dir, 'version.tar.gz');
+    await bajar(url, tgz);
+    estado({ estado: 'instalando', version });
+    await destarar(tgz, dir);
+    fs.rmSync(tgz, { force: true });
+  }, version);
+}
+
+/** Instala un zip subido desde el super admin (ya guardado en disco). */
+function instalarZip(archivo, nombre) {
+  const version = 'zip ' + (nombre || '').slice(0, 60);
+  estado({ estado: 'instalando', version });
+  return instalar(async (dir) => {
+    revisarZip(archivo);
+    await deszipar(archivo, dir);
+    fs.rmSync(archivo, { force: true });
+    if (!fs.existsSync(path.join(dir, 'app.js'))) throw new Error('El zip no trae app.js en la raíz');
+    fs.rmSync(path.join(dir, 'datos'), { recursive: true, force: true }); // nunca se toca datos/
+  }, version).finally(() => fs.rmSync(archivo, { force: true }));
 }
 
 function volverAtras() {
@@ -155,6 +234,8 @@ function leerVersion(dir) {
 
 globalThis.__inmoyaActualizador = {
   actualizar,
+  instalarZip,
+  carpetaSubida: path.join(BASE, 'subida'),
   volverAtras,
   reiniciar,
   info: () => ({
