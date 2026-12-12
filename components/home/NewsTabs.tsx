@@ -11,14 +11,14 @@ const LISTS: Record<Tab, typeof PROPS> = {
   credito: PROPS.filter((p) => p.credito && p.op === 'venta').sort((a, b) => a.price - b.price).slice(0, 4),
 };
 
-export function NewsTabs() {
+export function NewsTabs({ eyebrow = 'Al día', title = 'Lo nuevo de esta semana' }: { eyebrow?: string; title?: string }) {
   const [tab, setTab] = useState<Tab>('nuevas');
   return (
     <section className="section reveal" aria-label="Novedades">
       <div className="section-head">
         <div>
-          <p className="eyebrow">Al día</p>
-          <h2 className="h2">Lo nuevo de esta semana</h2>
+          <p className="eyebrow">{eyebrow}</p>
+          <h2 className="h2">{title}</h2>
         </div>
         <Seg label="Novedades" options={[['nuevas', 'Recién publicadas'], ['bajas', 'Bajaron de precio'], ['credito', 'Apto crédito']]} value={tab} onChange={setTab} />
       </div>

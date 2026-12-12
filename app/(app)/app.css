@@ -277,3 +277,13 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .bn-size { display: inline-block; margin-left: 6px; font-size: 12px; background: #5ee0b5; color: #13212c; border-radius: 6px; padding: 1px 7px; }
 .fld small.bn-warn { color: #b45309; font-weight: 600; }
 .fld small.bn-ok { color: #0b7a5e; font-weight: 600; }
+
+/* Portada y textos */
+.pt-form { display: grid; gap: 16px; }
+.pt-form .card { display: grid; gap: 12px; }
+.pt-form h2 { margin: 0; }
+.pt-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.pt-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; margin: 0; min-width: 0; }
+.pt-item legend { font-weight: 700; font-size: 13px; padding: 0 6px; }
+.pt-save { position: sticky; bottom: 12px; z-index: 5; display: flex; justify-content: flex-end; }
+.pt-save .btn { box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.35); }

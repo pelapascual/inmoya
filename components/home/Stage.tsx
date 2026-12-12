@@ -8,6 +8,7 @@ import { ZONES, avgM2, countByZone } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import type { Op, ZoneId } from '@/lib/types';
 import { track } from '@/lib/track';
+import type { HomeContent } from '@/lib/home-content';
 
 const counts = countByZone('venta');
 const countsA = countByZone('alquiler');
@@ -21,9 +22,10 @@ const ROADS = [['ciudad', 'gc'], ['gc', 'lujan'], ['ciudad', 'guay'], ['gc', 'ma
   .join(' ');
 const VB = { x: 30, y: -30, w: 580, h: 530 };
 
-const HINTS = ['Casa con pileta en Chacras', 'Depto 2 dorm en Ciudad hasta 900 mil pesos', 'PH con patio en Maipú', 'Casa 3 dorm en Godoy Cruz'];
+const _HINTS = ['Casa con pileta en Chacras', 'Depto 2 dorm en Ciudad hasta 900 mil pesos', 'PH con patio en Maipú', 'Casa 3 dorm en Godoy Cruz'];
 
-export function Stage({ regionName, countryName }: { regionName: string; countryName: string }) {
+export function Stage({ regionName, countryName, hero }: { regionName: string; countryName: string; hero: HomeContent['hero'] }) {
+  const HINTS = hero.hints.length ? hero.hints : _HINTS;
   const router = useRouter();
   const [hover, setHover] = useState<ZoneId | null>(null);
   const [op, setOp] = useState<Op>('venta');
@@ -103,11 +105,10 @@ export function Stage({ regionName, countryName }: { regionName: string; country
           <span className="pin" aria-hidden="true" /> {regionName} · {countryName} <span style={{ opacity: 0.7 }}>cambiar</span>
         </Link>
         <h1>
-          Encontrá tu lugar,
-          <br />
-          <em>barrio por barrio.</em>
+          {hero.title1}
+          {hero.title2 && <><br /><em>{hero.title2}</em></>}
         </h1>
-        <p className="lead">Todas las inmobiliarias en un solo lugar. Cada propiedad una sola vez, con el precio del barrio al lado y sin avisos pagos colados.</p>
+        {hero.lead && <p className="lead">{hero.lead}</p>}
 
         <form
           className="ya-composer"
@@ -118,7 +119,7 @@ export function Stage({ regionName, countryName }: { regionName: string; country
         >
           <div className="ya-composer-top">
             <span className="ya-av" aria-hidden="true">ya</span>
-            <span className="ya-hello">Hola, soy Ya. Contame qué buscás y te lo encuentro.</span>
+            <span className="ya-hello">{hero.hello}</span>
             <Seg dark label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']]} value={op} onChange={setOp} />
           </div>
           <div className="ya-composer-row">

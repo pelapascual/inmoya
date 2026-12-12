@@ -1,0 +1,103 @@
+import type { Metadata } from 'next';
+import { getHomeContent } from '@/lib/server/home-content';
+import { resetHome, saveHome } from '@/lib/server/actions/portada';
+import { ZONES } from '@/lib/data';
+
+export const metadata: Metadata = { title: 'Portada y textos' };
+
+const F = ({ n, l, v, ph, area, max, hint }: { n: string; l: string; v?: string; ph?: string; area?: boolean; max?: number; hint?: string }) => (
+  <label className="fld"><span>{l}</span>
+    {area ? <textarea className="inp" name={n} defaultValue={v} placeholder={ph} maxLength={max} rows={3} /> : <input className="inp" name={n} defaultValue={v} placeholder={ph} maxLength={max} />}
+    {hint && <small>{hint}</small>}
+  </label>
+);
+const Show = ({ n, v, l }: { n: string; v: boolean; l: string }) => (
+  <label className="tg"><span>{l}</span><input type="checkbox" name={n} value="1" defaultChecked={v} /></label>
+);
+
+export default async function Portada({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+  const ok = (await searchParams).ok;
+  const h = getHomeContent();
+  const dest = [...h.destacados.items, ...Array(Math.max(0, 6 - h.destacados.items.length)).fill(null)].slice(0, 6);
+  const serv = [...h.servicios.items, ...Array(Math.max(0, 8 - h.servicios.items.length)).fill(null)].slice(0, 8);
+  return (
+    <>
+      <div className="ap-head">
+        <div><h1>Portada y textos</h1><p>Cambiá los textos de la portada, los destacados y los servicios sin tocar código. Se ve al instante.</p></div>
+        <a className="btn btn-line" href="/" target="_blank" rel="noopener">Ver la portada ↗</a>
+      </div>
+      {ok && <div className="okmsg" role="status">{ok === 'reset' ? 'Volvió a los textos originales.' : 'Listo, la portada ya muestra los cambios.'}</div>}
+      <form action={saveHome} className="pt-form">
+        <section className="card">
+          <h2>Arriba de todo (el mapa)</h2>
+          <div className="halves">
+            <F n="h_title1" l="Título, primera línea" v={h.hero.title1} max={60} />
+            <F n="h_title2" l="Título, segunda línea (en color)" v={h.hero.title2} max={60} hint="Vacía para que no aparezca." />
+          </div>
+          <F n="h_lead" l="Bajada" v={h.hero.lead} area max={240} />
+          <F n="h_hello" l="Saludo de Ya" v={h.hero.hello} max={120} />
+          <F n="h_hints" l="Ejemplos para tocar (uno por renglón, hasta 6)" v={h.hero.hints.join('\n')} area max={600} />
+        </section>
+
+        <section className="card">
+          <h2>Explorá por zona</h2>
+          <div className="halves"><F n="z_title" l="Título" v={h.zonas.title} max={60} /><F n="z_sub" l="Aclaración" v={h.zonas.sub} max={160} /></div>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Destacados</h2><Show n="d_show" v={h.destacados.show} l="Mostrar" /></div>
+          <div className="halves"><F n="d_title" l="Título" v={h.destacados.title} max={60} /><F n="d_note" l="Aclaración" v={h.destacados.note} max={160} /></div>
+          <p className="small muted" style={{ margin: 0 }}>Hasta 6. Para sacar uno, borrale el título.</p>
+          <div className="pt-items">
+            {dest.map((f, i) => (
+              <fieldset key={i} className="pt-item">
+                <legend>Destacado {i + 1}</legend>
+                <F n={`d${i}_title`} l="Título" v={f?.title} max={80} ph="Ej: Casa quinta con pileta" />
+                <div className="halves"><F n={`d${i}_kind`} l="Etiqueta" v={f?.kind} max={40} ph="Casa destacada" /><F n={`d${i}_price`} l="Precio" v={f?.price} max={40} ph="USD 265.000" /></div>
+                <div className="halves">
+                  <F n={`d${i}_where`} l="Dónde" v={f?.where} max={60} ph="Chacras de Coria" />
+                  <label className="fld"><span>Dibujo de zona</span><select className="inp" name={`d${i}_zone`} defaultValue={f?.zone ?? 'ciudad'}>{ZONES.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></label>
+                </div>
+                <F n={`d${i}_detail`} l="Detalle" v={f?.detail} max={120} ph="4 dormitorios · 280 m²" />
+                <div className="halves"><F n={`d${i}_by`} l="Quién lo publica" v={f?.by} max={60} /><F n={`d${i}_link`} l="Link (opcional)" v={f?.link} max={300} ph="/propiedad/… o https://…" /></div>
+              </fieldset>
+            ))}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Lo nuevo de esta semana</h2><Show n="n_show" v={h.novedades.show} l="Mostrar" /></div>
+          <div className="halves"><F n="n_eyebrow" l="Volanta" v={h.novedades.eyebrow} max={40} /><F n="n_title" l="Título" v={h.novedades.title} max={80} /></div>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Servicios</h2><Show n="s_show" v={h.servicios.show} l="Mostrar" /></div>
+          <div className="halves"><F n="s_eyebrow" l="Volanta" v={h.servicios.eyebrow} max={40} /><F n="s_title" l="Título" v={h.servicios.title} max={80} /></div>
+          <F n="s_sub" l="Bajada" v={h.servicios.sub} max={200} />
+          <p className="small muted" style={{ margin: 0 }}>Hasta 8. Para sacar uno, borrale el título.</p>
+          <div className="pt-items">
+            {serv.map((v, i) => (
+              <fieldset key={i} className="pt-item">
+                <legend>Servicio {i + 1}</legend>
+                <div className="halves"><F n={`s${i}_title`} l="Título" v={v?.title} max={50} /><F n={`s${i}_cta`} l="Botón" v={v?.cta} max={30} ph="Ver más" /></div>
+                <F n={`s${i}_text`} l="Texto" v={v?.text} max={140} />
+                <F n={`s${i}_link`} l="Link (opcional)" v={v?.link} max={300} ph="https://… o wa.me/549…" />
+              </fieldset>
+            ))}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Para inmobiliarias</h2><Show n="i_show" v={h.inmos.show} l="Mostrar" /></div>
+          <div className="halves"><F n="i_eyebrow" l="Volanta" v={h.inmos.eyebrow} max={40} /><F n="i_cta" l="Botón" v={h.inmos.cta} max={40} /></div>
+          <F n="i_title" l="Título" v={h.inmos.title} max={120} />
+          <F n="i_text" l="Texto" v={h.inmos.text} area max={500} />
+          <p className="small muted" style={{ margin: 0 }}>Los precios de los planes salen solos de Planes y precios.</p>
+        </section>
+
+        <div className="pt-save"><button className="btn btn-primary">Guardar y publicar</button></div>
+      </form>
+      <form action={resetHome} style={{ marginTop: 8 }}><button className="btn btn-line sm">Volver a los textos originales</button></form>
+    </>
+  );
+}
