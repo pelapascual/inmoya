@@ -27,10 +27,7 @@ const VB = { x: 30, y: -30, w: 580, h: 530 };
 type Mode = Op | 'vender' | 'poner';
 const MODES: [Mode, string][] = [['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['vender', 'Vender'], ['poner', 'Poner en alquiler']];
 
-const _HINTS = ['Casa con pileta en Chacras', 'Depto 2 dorm en Ciudad hasta 900 mil pesos', 'PH con patio en Maipú', 'Casa 3 dorm en Godoy Cruz'];
-
 export function Stage({ regionName, countryName, hero }: { regionName: string; countryName: string; hero: HomeContent['hero'] }) {
-  const HINTS = hero.hints.length ? hero.hints : _HINTS;
   const router = useRouter();
   const [hover, setHover] = useState<ZoneId | null>(null);
   // Comprar / Alquilar buscan; Vender / Poner en alquiler llevan al dueño a publicar.
@@ -115,16 +112,12 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
       </div>
 
       <div className="wrap stage-copy">
-        <Link href="#regiones" className="region-pill" data-track="region_pill">
-          <span className="pin" aria-hidden="true" /> {regionName} · {countryName} <span style={{ opacity: 0.7 }}>cambiar</span>
-        </Link>
         <AhoraStrip />
         <Saludo />
         <h1>
           {hero.title1}
           {hero.title2 && <><br /><em>{hero.title2}</em></>}
         </h1>
-        {hero.lead && <p className="lead">{hero.lead}</p>}
 
         <form
           className="ya-composer"
@@ -159,24 +152,11 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
               <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
               <button className="btn btn-primary" type="submit">Preguntarle a Moya</button>
             </div>
-            <div className="ya-hints">
-              {HINTS.map((h) => (
-                <button key={h} type="button" onClick={() => ask(h)}>{h}</button>
-              ))}
-            </div>
             </>
           )}
         </form>
-        <div className="stage-alt">
-          <span>¿Preferís otra forma?</span>
-          <Link href={op === 'alquiler' ? '/buscar?op=alquiler' : '/buscar'} data-track="stage_filtros">Buscar con filtros</Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/busca-tu-casa" data-track="stage_btc">Buscá tu casa según tu semana</Link>
-          <span aria-hidden="true">·</span>
-          <span>o tocá una zona del mapa</span>
-        </div>
       </div>
-      <a href="#explorar" className="scroll-cue" aria-label="Ver más">
+      <a href="#novedades" className="scroll-cue" aria-label="Ver más">
         <span />
       </a>
     </section>

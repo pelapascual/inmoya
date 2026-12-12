@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { COUNTRIES, regionPath } from '@/lib/geo';
 
-export function RegionsGrid() {
+export function RegionsGrid({ page = false }: { page?: boolean }) {
+  const H = page ? 'h1' : 'h2';
   return (
-    <section id="regiones" className="section reveal" aria-label="Regiones">
+    <section id="regiones" className={page ? 'section' : 'section reveal'} aria-label="Regiones">
       <div className="section-head">
         <div>
           <p className="eyebrow">Multizona</p>
-          <h2 className="h2">Arrancamos por Gran Mendoza. Vamos por más.</h2>
+          <H className="h2">Arrancamos por Gran Mendoza. Vamos por más.</H>
           <p className="muted" style={{ margin: '6px 0 0' }}>Cada región con sus zonas, sus barrios y su moneda. Elegí dónde buscar o anotate para enterarte cuando llegamos.</p>
         </div>
       </div>

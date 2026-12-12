@@ -16,6 +16,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/'), lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: abs('/buscar'), lastModified: now, changeFrequency: 'daily', priority: 0.8 },
     { url: abs('/busca-tu-casa'), changeFrequency: 'monthly', priority: 0.6 },
+    { url: abs('/servicios'), changeFrequency: 'monthly', priority: 0.4 },
+    { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
   ];
   try {
     for (const l of landingSitemap()) out.push({ url: abs(l.path), lastModified: now, changeFrequency: 'daily', priority: l.path.split('/').length <= 3 ? 0.9 : 0.7 });
