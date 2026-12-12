@@ -26,7 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/portada', label: 'Portada y textos', soon: true },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/push', label: 'Notificaciones push', soon: true },
-    { href: '/admin/seo', label: 'SEO', soon: true },
+    { href: '/admin/seo', label: 'SEO' },
     { href: '/admin/regiones', label: 'Países y zonas' },
     { href: '/admin/lugares', label: 'Lugares del mapa' },
     { href: '/admin/planes', label: 'Planes y precios' },
