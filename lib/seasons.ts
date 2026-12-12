@@ -22,7 +22,7 @@ export const DECOS: [DecoKey, string, string][] = [
   ['franja', 'Franja arriba', 'Un mensaje con link arriba de todo el sitio.'],
   ['guirnalda', 'Guirnalda de luces', 'Lucecitas que titilan debajo del menú.'],
   ['nieve', 'Nieve suave', 'Copitos que caen despacio (se apaga si el celu pide menos movimiento).'],
-  ['gorro', 'Accesorio en Ya', 'Gorrito de Papá Noel en el botón de Ya.'],
+  ['gorro', 'Accesorio en Moya', 'Gorrito de Papá Noel en el botón de Moya.'],
   ['sellos', 'Sello en las fotos', 'Un sellito de la temporada en las tarjetas de propiedades.'],
 ];
 

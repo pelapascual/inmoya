@@ -183,9 +183,9 @@ export function SearchApp() {
               (e.currentTarget.elements.namedItem('yaq') as HTMLInputElement).value = '';
             }}
           >
-            <span className="ya-av" aria-hidden="true">ya</span>
-            <label htmlFor="yaq" className="sr-only">Contale a Ya qué buscás</label>
-            <input id="yaq" name="yaq" placeholder="Contale a Ya qué buscás: “casa con patio cerca del Parque”" autoComplete="off" />
+            <span className="ya-av" aria-hidden="true">moya</span>
+            <label htmlFor="yaq" className="sr-only">Contale a Moya qué buscás</label>
+            <input id="yaq" name="yaq" placeholder="Contale a Moya qué buscás: “casa con patio cerca del Parque”" autoComplete="off" />
             <button className="btn btn-primary" type="submit">Preguntar</button>
           </form>
           <div className="sbar-row">

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { YaGame } from '@/components/game/YaGame';
 
-/** Contenido de la página 404 (con el jueguito de Ya). */
+/** Contenido de la página 404 (con el jueguito de Moya). */
 export function NotFoundBody() {
   return (
       <main className="wrap" style={{ maxWidth: 1100, padding: '20px 24px 48px' }}>
@@ -9,7 +9,7 @@ export function NotFoundBody() {
         <div>
           <div className="display" style={{ fontWeight: 700, fontSize: 56, lineHeight: 0.9, letterSpacing: -2 }}>4<span style={{ color: '#0B7A5E' }}>0</span>4</div>
           <h1 className="display" style={{ fontSize: 26, margin: '8px 0 4px' }}>Esta página se mudó, o nunca existió.</h1>
-          <p className="muted" style={{ fontSize: 17, margin: 0, maxWidth: 620 }}>Mientras la buscamos, ayudá a Ya a llegar a casa. Tocá la pantalla o apretá la barra espaciadora para saltar casas y edificios.</p>
+          <p className="muted" style={{ fontSize: 17, margin: 0, maxWidth: 620 }}>Mientras la buscamos, ayudá a Moya a llegar a casa. Tocá la pantalla o apretá la barra espaciadora para saltar casas y edificios.</p>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Link href="/buscar" className="btn btn-primary">Volver a buscar</Link>

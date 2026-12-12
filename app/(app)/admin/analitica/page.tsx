@@ -35,7 +35,7 @@ export default async function Analitica({ searchParams }: { searchParams: Promis
       </div>
       <div className="halves">
         <section className="card"><h2>Qué tocan</h2><HBars rows={clicks(s)} /><h3 className="small muted">Acciones</h3><HBars rows={actions(s)} /></section>
-        <section className="card"><h2>Qué secciones ven</h2><HBars rows={pages.map((p) => ({ label: p.k, n: p.n }))} /><h3 className="small muted">Lo que le preguntan a Ya</h3><HBars rows={topSearches(days)} /></section>
+        <section className="card"><h2>Qué secciones ven</h2><HBars rows={pages.map((p) => ({ label: p.k, n: p.n }))} /><h3 className="small muted">Lo que le preguntan a Moya</h3><HBars rows={topSearches(days)} /></section>
       </div>
       <div className="halves">
         <section className="card"><h2>De dónde entran</h2><HBars rows={places(s)} empty="Activá en Cloudflare: Rules → Managed Transforms → Add visitor location headers." /><h3 className="small muted">Canal</h3><HBars rows={sources(s)} /></section>

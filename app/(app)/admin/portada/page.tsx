@@ -35,7 +35,7 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
             <F n="h_title2" l="Título, segunda línea (en color)" v={h.hero.title2} max={60} hint="Vacía para que no aparezca." />
           </div>
           <F n="h_lead" l="Bajada" v={h.hero.lead} area max={240} />
-          <F n="h_hello" l="Saludo de Ya" v={h.hero.hello} max={120} />
+          <F n="h_hello" l="Saludo de Moya" v={h.hero.hello} max={120} />
           <F n="h_hints" l="Ejemplos para tocar (uno por renglón, hasta 6)" v={h.hero.hints.join('\n')} area max={600} />
         </section>
 
