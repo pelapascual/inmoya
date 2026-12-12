@@ -263,3 +263,17 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .upd-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .upd-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .upd-bar span { display: block; height: 100%; background: var(--mint); transition: width .2s; }
+
+/* CRM: personas de cada ficha */
+.crm-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 12px 0; }
+.crm-person { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; background: var(--card); }
+.crm-person h3 { margin: 6px 0 2px; font-size: 17px; }
+.crm-pform { display: grid; gap: 10px; margin-top: 10px; max-width: 640px; }
+.crm-add > summary { list-style: none; display: inline-flex; cursor: pointer; }
+.crm-add > summary::-webkit-details-marker { display: none; }
+.crm-bday { display: flex; flex-wrap: wrap; gap: 8px; }
+.crm-bday a { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; text-decoration: none; color: inherit; font-size: 14px; background: var(--card); }
+
+.bn-size { display: inline-block; margin-left: 6px; font-size: 12px; background: #5ee0b5; color: #13212c; border-radius: 6px; padding: 1px 7px; }
+.fld small.bn-warn { color: #b45309; font-weight: 600; }
+.fld small.bn-ok { color: #0b7a5e; font-weight: 600; }

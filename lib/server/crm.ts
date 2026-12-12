@@ -7,7 +7,7 @@ import { PUBLIC_OFFSET } from './listings';
 
 export type Contact = {
   id: number; key: string; kind: 'cliente' | 'negocio'; name: string | null; whatsapp: string | null; email: string | null;
-  stage: string; tags: string; notes: string | null; business_id: number | null; sources: string; city: string | null; consent: number;
+  stage: string; tags: string; notes: string | null; business_id: number | null; sources: string; city: string | null; consent: number; extra?: string;
   first_at: number; last_at: number;
 };
 
@@ -96,4 +96,52 @@ export function timeline(c: Contact): TimelineItem[] {
   for (const n of db().prepare('SELECT text, author, ts FROM contact_notes WHERE contact_id = ? ORDER BY ts DESC').all(c.id) as { text: string; author: string | null; ts: number }[])
     out.push({ ts: n.ts, kind: 'Nota', text: n.text + (n.author ? ` · ${n.author}` : '') });
   return out.sort((a, b) => b.ts - a.ts);
+}
+
+// ——— Personas de cada ficha (dueño, administradores, encargados…) ———
+
+export const ROLES: [string, string][] = [
+  ['dueno', 'Dueño/a'], ['socio', 'Socio/a'], ['administrador', 'Administrador/a'], ['encargado', 'Encargado/a'],
+  ['ventas', 'Ventas'], ['administracion', 'Administración y pagos'], ['marketing', 'Marketing'], ['otro', 'Otro'],
+];
+export const roleName = (r: string) => ROLES.find(([k]) => k === r)?.[1] ?? r;
+
+export type Person = {
+  id: number; contact_id: number; role: string; name: string; whatsapp: string | null; email: string | null;
+  /** "AAAA-MM-DD" o "--MM-DD" si no se sabe el año */
+  birth: string | null; greet: number; notes: string | null; created_at: number;
+};
+
+export const peopleOf = (contactId: number) =>
+  db().prepare("SELECT * FROM contact_people WHERE contact_id = ? ORDER BY CASE role WHEN 'dueno' THEN 0 WHEN 'socio' THEN 1 WHEN 'administrador' THEN 2 ELSE 3 END, name").all(contactId) as unknown as Person[];
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** "14 de marzo" (+ edad si se sabe el año). */
+export function birthLabel(b: string | null, today = new Date()) {
+  const m = b?.match(/^(\d{4}|-)-?(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const [, y, mm, dd] = m;
+  let out = `${Number(dd)} de ${MESES[Number(mm) - 1]}`;
+  if (y !== '-') {
+    let age = today.getFullYear() - Number(y);
+    if (today.getMonth() + 1 < Number(mm) || (today.getMonth() + 1 === Number(mm) && today.getDate() < Number(dd))) age--;
+    if (age > 0 && age < 120) out += ` (${age} años)`;
+  }
+  return out;
+}
+/** Días que faltan para el próximo cumpleaños (0 = hoy). */
+export function daysToBirthday(b: string | null, today = new Date()) {
+  const m = b?.match(/(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let next = new Date(today.getFullYear(), Number(m[1]) - 1, Number(m[2]));
+  if (next < t0) next = new Date(today.getFullYear() + 1, Number(m[1]) - 1, Number(m[2]));
+  return Math.round((next.getTime() - t0.getTime()) / 864e5);
+}
+/** Cumpleaños de los próximos días, de todas las fichas. */
+export function upcomingBirthdays(days = 30) {
+  const all = db().prepare(
+    'SELECT p.*, c.name AS c_name, c.kind AS c_kind FROM contact_people p JOIN contacts c ON c.id = p.contact_id WHERE p.birth IS NOT NULL',
+  ).all() as unknown as (Person & { c_name: string | null; c_kind: string })[];
+  return all.map((p) => ({ ...p, days: daysToBirthday(p.birth)! })).filter((p) => p.days !== null && p.days <= days).sort((a, b) => a.days - b.days);
 }

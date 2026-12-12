@@ -30,9 +30,24 @@ export function BannerForm({ mode, prices, reach, b, bizs = [], advertiser = '' 
   }, [slots, months, prices]);
   const people = slots.reduce((a, s) => a + (reach[s] ?? 0), 0);
   const tog = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const [dims, setDims] = useState<{ w?: string; m?: string }>({});
   const pick = (k: 'w' | 'm') => (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) setImg((p) => ({ ...p, [k]: URL.createObjectURL(f) }));
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    setImg((p) => ({ ...p, [k]: url }));
+    // Revisa la medida: avisa si no es la recomendada para que no salga recortada.
+    const im = new Image();
+    im.onload = () => {
+      const [W, H] = k === 'w' ? [1600, 300] : [800, 800];
+      const r = im.naturalWidth / im.naturalHeight, want = W / H;
+      const msg = Math.abs(r - want) / want > 0.08
+        ? `Tu imagen mide ${im.naturalWidth} × ${im.naturalHeight} px y no tiene la forma del espacio: se va a recortar. Usá ${W} × ${H} px.`
+        : im.naturalWidth < W * 0.75 ? `Tu imagen mide ${im.naturalWidth} × ${im.naturalHeight} px: es chica y puede verse borrosa. Ideal ${W} × ${H} px.`
+        : `✓ ${im.naturalWidth} × ${im.naturalHeight} px, perfecta.`;
+      setDims((d) => ({ ...d, [k]: msg }));
+    };
+    im.src = url;
   };
   const t = b?.target ?? {};
   return (
@@ -50,6 +65,7 @@ export function BannerForm({ mode, prices, reach, b, bizs = [], advertiser = '' 
                   <span className={`bn-mini bn-mini-${s.id}`} aria-hidden="true"><i /></span>
                   <b>{s.name}</b>
                   <span className="small muted">{s.where}</span>
+                  <span className="tiny" style={{ fontWeight: 600 }}>📐 {s.size}</span>
                   <span className="bn-price">{money(prices[s.id] ?? s.price)}<small>/mes</small></span>
                 </label>
               ))}
@@ -102,8 +118,10 @@ export function BannerForm({ mode, prices, reach, b, bizs = [], advertiser = '' 
             </div>
             {kind === 'imagen' && (
               <div className="f2">
-                <label className="fld"><span>Imagen ancha (compu)</span><input className="inp" type="file" name="image" accept="image/*" onChange={pick('w')} /><small>Ideal 1600 × 300 px. La recortamos y optimizamos sola.</small></label>
-                <label className="fld"><span>Imagen cuadrada (celu y entre resultados)</span><input className="inp" type="file" name="image_m" accept="image/*" onChange={pick('m')} /><small>Ideal 800 × 800 px.</small></label>
+                <label className="fld"><span>Imagen ancha (compu) <b className="bn-size">1600 × 300 px</b></span><input className="inp" type="file" name="image" accept="image/*" onChange={pick('w')} />
+                  <small className={dims.w ? (dims.w.startsWith('✓') ? 'bn-ok' : 'bn-warn') : ''}>{dims.w ?? 'Se usa arriba de la portada, del buscador, en la ficha y en Buscá tu casa. JPG o PNG, menos de 1 MB.'}</small></label>
+                <label className="fld"><span>Imagen cuadrada (celu y tarjetas) <b className="bn-size">800 × 800 px</b></span><input className="inp" type="file" name="image_m" accept="image/*" onChange={pick('m')} />
+                  <small className={dims.m ? (dims.m.startsWith('✓') ? 'bn-ok' : 'bn-warn') : ''}>{dims.m ?? 'Se usa en el celu, entre los resultados y al costado del buscador.'}</small></label>
               </div>
             )}
             <div className="f2">

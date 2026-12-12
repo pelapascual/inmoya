@@ -105,6 +105,11 @@ const MIGRATIONS: string[] = [
   `CREATE TABLE mail_log (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, to_addr TEXT NOT NULL, subject TEXT NOT NULL, kind TEXT NOT NULL,
      ref TEXT, status TEXT NOT NULL, error TEXT);
    CREATE UNIQUE INDEX mail_log_ref ON mail_log(kind, ref) WHERE ref IS NOT NULL AND status = 'enviado';`,
+  `CREATE TABLE contact_people (id INTEGER PRIMARY KEY, contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+     role TEXT NOT NULL DEFAULT 'otro', name TEXT NOT NULL, whatsapp TEXT, email TEXT, birth TEXT, greet INTEGER NOT NULL DEFAULT 0,
+     notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX contact_people_c ON contact_people(contact_id);
+   ALTER TABLE contacts ADD COLUMN extra TEXT NOT NULL DEFAULT '{}';`,
 ];
 
 function seedRegions(db: DatabaseSync) {
