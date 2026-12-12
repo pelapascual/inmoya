@@ -31,6 +31,11 @@ export function AlertSheet({ query, summary, results, source, onClose }: { query
     }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setErr((await r?.text().catch(() => '')) || 'No se pudo guardar. Probá de nuevo.');
+    const { token } = (await r.json().catch(() => ({}))) as { token?: string };
+    try {
+      const mine: string[] = JSON.parse(localStorage.getItem('iy_alerts') || '[]');
+      if (token && !mine.includes(token)) localStorage.setItem('iy_alerts', JSON.stringify([token, ...mine].slice(0, 30)));
+    } catch {}
     try { localStorage.setItem('iy_alert_contact', JSON.stringify({ name: fd.get('name'), whatsapp: fd.get('whatsapp'), email: fd.get('email') })); } catch {}
     setDone(true);
   }
@@ -46,7 +51,7 @@ export function AlertSheet({ query, summary, results, source, onClose }: { query
           <div className="al-done">
             <div className="al-ok" aria-hidden="true">✓</div>
             <h2 id="al-t">¡Listo! Te avisamos</h2>
-            <p>Apenas entre <b>{summary.toLowerCase()}</b>, te escribimos. Podés darte de baja cuando quieras desde el mismo mensaje.</p>
+            <p>Apenas entre <b>{summary.toLowerCase()}</b>, te escribimos. La ves en <a href="/mis-alertas">Mis alertas</a> y te das de baja cuando quieras.</p>
             <div className="al-row">
               <button className="btn btn-line" onClick={() => openInstall()}>Instalar la app</button>
               <button className="btn btn-primary" onClick={onClose}>Seguir buscando</button>

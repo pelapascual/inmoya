@@ -5,9 +5,10 @@ import { Suspense, useEffect, useState } from 'react';
 import { IconClose, IconMenu } from './Icons';
 
 const LINKS = [
-  { href: '/busca-tu-casa', label: 'Buscá tu casa' },
   { href: '/buscar', label: 'Comprar' },
   { href: '/buscar?op=alquiler', label: 'Alquilar' },
+  { href: '/busca-tu-casa', label: 'Buscá tu casa' },
+  { href: '/mis-alertas', label: 'Mis alertas' },
   { href: '/#servicios', label: 'Servicios' },
   { href: '/#inmobiliarias', label: 'Para inmobiliarias' },
 ];

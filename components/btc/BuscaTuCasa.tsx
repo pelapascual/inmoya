@@ -52,7 +52,12 @@ interface S {
   sportFreq: number;
   moves: ZoneId[];
   likes: ZoneId[];
+  loved: Loved[];
 }
+
+// Seres queridos: dónde viven y cuántas veces por semana los visitás. Suma al tiempo de viaje y al match.
+type Loved = { id: number; who: string; zone: ZoneId; times: number };
+const WHO = ['Mis viejos', 'Mis hijos', 'Mi pareja', 'Abuelos', 'Hermanos', 'Amigos'];
 
 function evalPoint(p: Pt & { zone: ZoneId; sch: number; park: number; pi: number }, s: S) {
   const mode = MODES.find((m) => m.id === s.mode)!;
@@ -73,12 +78,18 @@ function evalPoint(p: Pt & { zone: ZoneId; sch: number; park: number; pi: number
   const freq = s.sport === 'ninguno' ? 0 : s.sportFreq;
   let tm = 0;
   s.moves.forEach((id) => (tm += 2 * mode.f(km(p, zoneById(id)))));
-  const weekly = 2 * days * tw + 2 * freq * ts + tm;
+  let tl = 0;
+  const loved = s.loved.map((l) => {
+    const t = mode.f(km(p, zoneById(l.zone)));
+    tl += 2 * l.times * t;
+    return { ...l, t };
+  });
+  const weekly = 2 * days * tw + 2 * freq * ts + tm + tl;
   const St = Math.max(0, Math.min(1, 1 - Math.max(0, weekly - 40) / 520));
   const Sc = s.kids ? 0.6 * p.sch + 0.4 * p.park : s.pets ? 0.3 * p.sch + 0.7 * p.park : 0.5 * p.sch + 0.5 * p.park;
   const Sz = s.likes.length === 0 ? 0.5 : s.likes.includes(p.zone) ? 1 : 0.2;
   const match = Math.min(99, Math.round(100 * (0.45 * St + 0.25 * Sc + 0.15 * Sz + 0.15 * p.pi)));
-  return { match, tw, ts, spot: spot as { n: string; x: number; y: number } | null, weekly: Math.round(weekly), mode, work };
+  return { match, tw, ts, tl, loved, spot: spot as { n: string; x: number; y: number } | null, weekly: Math.round(weekly), mode, work };
 }
 
 function Ring({ v, size = 54 }: { v: number; size?: number }) {
@@ -104,7 +115,7 @@ function Stepper({ label, value, onChange, min, max, unit }: { label: string; va
 }
 
 export function BuscaTuCasa() {
-  const [s, setS] = useState<S>({ op: 'venta', budget: 200000, people: 4, kids: true, pets: false, work: 'centro', mode: 'auto', days: 5, sport: 'padel', sportFreq: 3, moves: ['lujan'], likes: ['gc', 'ciudad'] });
+  const [s, setS] = useState<S>({ op: 'venta', budget: 200000, people: 4, kids: true, pets: false, work: 'centro', mode: 'auto', days: 5, sport: 'padel', sportFreq: 3, moves: ['lujan'], likes: ['gc', 'ciudad'], loved: [] });
   const [selId, setSel] = useState<number | null>(null);
   const set = (patch: Partial<S>) => {
     setS((x) => ({ ...x, ...patch }));
@@ -137,6 +148,8 @@ export function BuscaTuCasa() {
     if (e.work.x !== null) w.push(`${fmtMin(e.tw)} al trabajo en ${e.mode.name.toLowerCase()}`);
     else w.push('Trabajás remoto: el barrio pesa más');
     if (e.spot) w.push(`${fmtMin(e.ts)} a ${e.spot.n}`);
+    const near = [...e.loved].sort((a, b) => a.t - b.t)[0];
+    if (near) w.unshift(`${fmtMin(near.t)} a ${near.who.replace(/^Mis? /, 'tus ').replace(/^Mi /, 'tu ').toLowerCase()}`);
     if (s.kids && p.sch >= 0.75) w.push('Escuela a pocas cuadras');
     else if (p.park >= 0.75) w.push('Plaza o parque cerca');
     if (p.pi >= 0.6) w.push(`m² ${Math.round((p.pi - 0.5) * 40)} % debajo del barrio`);
@@ -146,6 +159,7 @@ export function BuscaTuCasa() {
   const pins: { x: number; y: number; icon: string; name: string }[] = [];
   const w = WORKS.find((x) => x.id === s.work)!;
   if (w.x !== null) pins.push({ x: w.x, y: w.y!, icon: 'T', name: w.name });
+  s.loved.forEach((l) => pins.push({ x: zoneById(l.zone).x + 18, y: zoneById(l.zone).y - 26, icon: '♥', name: l.who }));
   SPORTS[s.sport].spots.slice(0, 2).forEach((o, i) => pins.push({ x: o.x, y: o.y, icon: 'D', name: i === 0 ? SPORTS[s.sport].name : '' }));
 
   return (
@@ -197,8 +211,27 @@ export function BuscaTuCasa() {
           )}
         </div>
         <div className="step">
-          <h2><span>5</span>¿Por dónde te movés?</h2>
-          <p className="small" style={{ margin: '0 0 8px' }}>Familia, facultad, salidas. Sumamos un viaje ida y vuelta por semana a cada zona.</p>
+          <h2><span>5</span>¿Dónde viven tus seres queridos?</h2>
+          <p className="small" style={{ margin: '0 0 8px' }}>Familia, hijos, pareja o amigos que visitás seguido. Sumamos esos viajes a tu semana.</p>
+          {s.loved.map((l) => (
+            <div key={l.id} className="loved">
+              <b>♥ {l.who}</b>
+              <select className="select" aria-label={`Dónde viven ${l.who}`} value={l.zone} onChange={(e) => set({ loved: s.loved.map((x) => (x.id === l.id ? { ...x, zone: e.target.value as ZoneId } : x)) })}>
+                {ZONES.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </select>
+              <Stepper label={`Visitas a ${l.who}`} value={l.times} min={1} max={7} onChange={(times) => set({ loved: s.loved.map((x) => (x.id === l.id ? { ...x, times } : x)) })} unit="por semana" />
+              <button type="button" className="loved-x" aria-label={`Quitar ${l.who}`} onClick={() => set({ loved: s.loved.filter((x) => x.id !== l.id) })}>×</button>
+            </div>
+          ))}
+          <div className="chips">
+            {WHO.filter((w) => !s.loved.some((l) => l.who === w)).map((w) => (
+              <button key={w} className="chip" onClick={() => set({ loved: [...s.loved, { id: Date.now(), who: w, zone: s.likes[0] ?? 'ciudad', times: 1 }] })}>+ {w}</button>
+            ))}
+          </div>
+        </div>
+        <div className="step">
+          <h2><span>6</span>¿Por dónde más te movés?</h2>
+          <p className="small" style={{ margin: '0 0 8px' }}>Facultad, salidas, compras. Sumamos un viaje ida y vuelta por semana a cada zona.</p>
           <div className="chips">
             {ZONES.map((z) => (
               <button key={z.id} className="chip" aria-pressed={s.moves.includes(z.id)} onClick={() => toggle('moves', z.id)}>{z.name}</button>
@@ -206,7 +239,7 @@ export function BuscaTuCasa() {
           </div>
         </div>
         <div className="step">
-          <h2><span>6</span>Zonas que te gustan</h2>
+          <h2><span>7</span>Zonas que te gustan</h2>
           <div className="chips">
             {ZONES.map((z) => (
               <button key={z.id} className="chip" aria-pressed={s.likes.includes(z.id)} onClick={() => toggle('likes', z.id)}>{z.name}</button>
@@ -237,7 +270,7 @@ export function BuscaTuCasa() {
               })}
               {pins.map((p, i) => (
                 <g key={i} style={{ animation: 'pop .5s var(--spring) backwards', animationDelay: `${i * 80}ms`, transformBox: 'fill-box', transformOrigin: 'center' }}>
-                  <rect x={p.x - 11} y={p.y - 11} width={22} height={22} rx={6} fill="#C2410C" />
+                  <rect x={p.x - 11} y={p.y - 11} width={22} height={22} rx={6} fill={p.icon === "♥" ? "#D6336C" : "#C2410C"} />
                   <text x={p.x} y={p.y + 4} textAnchor="middle" fill="#fff" fontSize="12" fontWeight={700}>{p.icon}</text>
                   {p.name && <text x={p.x + 15} y={p.y + 4} fill="#9A3412" fontSize="12" fontWeight={600}>{p.name}</text>}
                 </g>
@@ -330,6 +363,7 @@ export function BuscaTuCasa() {
                   {[
                     ...(sel.e.work.x !== null ? [{ name: 'Trabajo · ' + sel.e.work.name, x: sel.e.work.x, y: sel.e.work.y! }] : []),
                     ...(sel.e.spot ? [{ name: SPORTS[s.sport].name + ' · ' + sel.e.spot.n, x: sel.e.spot.x, y: sel.e.spot.y }] : []),
+                    ...s.loved.map((l) => ({ name: `♥ ${l.who} · ${zoneById(l.zone).name} (${l.times}× sem.)`, x: zoneById(l.zone).x, y: zoneById(l.zone).y })),
                     ...s.moves.map((id) => ({ name: 'Te movés a · ' + zoneById(id).name, x: zoneById(id).x, y: zoneById(id).y })),
                   ].map((o) => {
                     const d = km(sel.p, o);
