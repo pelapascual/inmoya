@@ -1,11 +1,12 @@
-import { db } from '@/lib/server/db';
+import { db, getSetting } from '@/lib/server/db';
 import { updateBusiness, viewAs } from '@/lib/server/actions/admin';
-import { kindLabel } from '@/lib/plans';
+import { DEFAULT_PLANS, kindLabel, type Plan } from '@/lib/plans';
 
 type B = { id: number; name: string; slug: string; kind: string; plan: string; verified: number; status: string; created_at: number; email: string; whatsapp: string | null; props: number; leads: number };
 
 export default async function Negocios({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? '').trim();
+  const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
   const rows = db().prepare(
     `SELECT b.id, b.name, b.slug, b.kind, b.plan, b.verified, b.status, b.created_at, u.email, b.whatsapp,
        (SELECT COUNT(*) FROM listings WHERE business_id = b.id AND status = 'activa') props,
@@ -36,7 +37,7 @@ export default async function Negocios({ searchParams }: { searchParams: Promise
               {rows.map((b) => (
                 <tr key={b.id}>
                   <td><b>{b.name}</b><div className="small muted">{kindLabel(b.kind)} · {b.email}{b.whatsapp ? ' · ' + b.whatsapp : ''}</div><div className="tiny muted">Alta {new Date(b.created_at).toLocaleDateString('es-AR')}</div></td>
-                  <td>{sel(b, 'plan', b.plan, [['inicial', 'Inicial'], ['pro', 'Pro'], ['red', 'Red'], ['servicios', 'Servicios'], ['particular', 'Particular']])}</td>
+                  <td>{sel(b, 'plan', b.plan, plans.map((p) => [p.id, p.name] as [string, string]))}</td>
                   <td>{sel(b, 'verified', String(b.verified), [['0', 'No'], ['1', 'Sí']])}</td>
                   <td>{sel(b, 'status', b.status, [['activo', 'Activo'], ['suspendido', 'Suspendido']])}</td>
                   <td>{b.props}</td><td>{b.leads}</td>
