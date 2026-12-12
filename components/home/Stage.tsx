@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ZoneShapes } from '../ZoneArt';
 import { Seg } from '../Seg';
 import { AhoraStrip } from './AhoraStrip';
+import { Saludo } from './Saludo';
 import { ZONES, avgM2, countByZone } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import type { Op, ZoneId } from '@/lib/types';
@@ -118,6 +119,7 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
           <span className="pin" aria-hidden="true" /> {regionName} · {countryName} <span style={{ opacity: 0.7 }}>cambiar</span>
         </Link>
         <AhoraStrip />
+        <Saludo />
         <h1>
           {hero.title1}
           {hero.title2 && <><br /><em>{hero.title2}</em></>}

@@ -1858,6 +1858,9 @@ input[type='range'] {
   white-space: nowrap;
 }
 .ahora-ico { font-size: 16px; line-height: 1; }
+/* Saludo chiquito según la hora: "Buenas tardes, Ana" */
+.saludo { margin: 18px 0 -8px; font-size: 14px; font-weight: 600; color: var(--st-soft); letter-spacing: 0.01em; animation: lift 0.8s var(--ease) both; }
+.saludo span { margin-right: 2px; }
 .ahora-temp { font-family: var(--display); font-size: 17px; font-weight: 700; }
 .ahora-sub { color: var(--soft); }
 .ahora-sk { border-color: transparent; }
