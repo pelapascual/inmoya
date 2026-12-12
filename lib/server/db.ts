@@ -73,6 +73,12 @@ const MIGRATIONS: string[] = [
    CREATE INDEX alerts_status ON alerts(status);
    CREATE TABLE alert_hits (alert_id INTEGER NOT NULL REFERENCES alerts(id) ON DELETE CASCADE, listing_id INTEGER NOT NULL,
      ts INTEGER NOT NULL, sent_at INTEGER, PRIMARY KEY (alert_id, listing_id));`,
+  `CREATE TABLE contacts (
+     id INTEGER PRIMARY KEY, key TEXT UNIQUE NOT NULL, kind TEXT NOT NULL DEFAULT 'cliente', name TEXT, whatsapp TEXT, email TEXT,
+     stage TEXT NOT NULL DEFAULT 'nuevo', tags TEXT NOT NULL DEFAULT '[]', notes TEXT, business_id INTEGER, sources TEXT NOT NULL DEFAULT '[]',
+     city TEXT, consent INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL);
+   CREATE INDEX contacts_last ON contacts(last_at);
+   CREATE TABLE contact_notes (id INTEGER PRIMARY KEY, contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, text TEXT NOT NULL, author TEXT, ts INTEGER NOT NULL);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

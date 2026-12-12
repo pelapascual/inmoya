@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin', label: 'Métricas' },
     { href: '/admin/analitica', label: 'Analítica del sitio' },
     { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver },
+    { href: '/admin/crm', label: 'CRM' },
     { href: '/admin/negocios', label: 'Negocios' },
     { href: '/admin/cobros', label: 'Cobros', count: c.pay },
     { href: '/admin/alertas', label: 'Alertas de búsqueda', count: c.al },

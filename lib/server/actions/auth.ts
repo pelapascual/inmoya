@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { db, now, slugify, tx } from '../db';
 import { businessOf, checkPassword, clearTries, currentUser, endSession, hashPassword, isAdminEmail, startSession, tooManyTries } from '../auth';
 import { KINDS } from '@/lib/plans';
+import { touchContact } from '../crm';
 import { ZONES } from '@/lib/data';
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -65,10 +66,11 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
         );
     let slug = slugify(name);
     for (let i = 2; db().prepare('SELECT 1 FROM businesses WHERE slug = ?').get(slug); i++) slug = `${slugify(name)}-${i}`;
-    db().prepare(
+    const bizId = Number(db().prepare(
       `INSERT INTO businesses (owner_id, name, slug, kind, country, province, region, zones, whatsapp, email, plan, created_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(uid, name, slug, kind, country, province, region, JSON.stringify(zones), whatsapp || null, me?.email ?? email, kind === 'inmobiliaria' ? 'inicial' : kind === 'particular' ? 'particular' : 'servicios', now());
+    ).run(uid, name, slug, kind, country, province, region, JSON.stringify(zones), whatsapp || null, me?.email ?? email, kind === 'inmobiliaria' ? 'inicial' : kind === 'particular' ? 'particular' : 'servicios', now()).lastInsertRowid);
+    touchContact({ kind: 'negocio', name, whatsapp: whatsapp || null, email: me?.email ?? email, source: 'alta', businessId: bizId, consent: true });
     return uid;
   });
   if (!me) await startSession(userId);
