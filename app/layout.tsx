@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@/components/Analytics';
 import { A11yPrefs } from '@/components/A11yPrefs';
+import { LangRuntime } from '@/components/LangRuntime';
 import { COLS_SCRIPT, PREF_SCRIPT } from '@/lib/prefs';
 import { OG_LOGO, TAB_ICONS } from '@/lib/seo';
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <A11yPrefs />
+        <LangRuntime />
         <Analytics />
         {/* Google Analytics 4: solo se prende si hay ID de medición cargado en Super admin → Google. */}
         <script src="/api/gtag" async />

@@ -3289,3 +3289,11 @@ input[type='range'] {
 .ya-composer-row .ya-mic { height: auto; min-height: 44px; align-self: stretch; background: rgba(255, 255, 255, .08); color: inherit; border-color: rgba(255, 255, 255, .25); }
 .ya-composer-row .ya-mic.on { background: #e5484d; border-color: #e5484d; color: #fff; }
 .ya-mic-msg { margin: 8px 2px 0; font-size: 13px; color: #cfe; }
+/* Idioma */
+.lang-pick button { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 700 14px var(--body); cursor: pointer; }
+.lang-pick button[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.lang-pick:not(.a11y-row) { display: inline-flex; gap: 6px; }
+.lang-pick:not(.a11y-row) button { min-height: 32px; padding: 0 10px; background: transparent; color: inherit; border-color: rgba(255, 255, 255, .3); }
+.lang-pick:not(.a11y-row) button[aria-pressed='true'] { background: #5ee0b5; color: #13212c; border-color: #5ee0b5; }
+.a11y-btn { position: relative; }
+.lang-badge { position: absolute; top: -6px; right: -6px; background: #5ee0b5; color: #13212c; font: 800 10px/1 var(--body); padding: 3px 4px; border-radius: 6px; }
