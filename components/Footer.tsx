@@ -25,6 +25,7 @@ export function Footer() {
           <a href="#">Privacidad</a>
           <a href="#">Denunciar un aviso</a>
           <Link href="/barrios">Guías de barrios</Link>
+          <Link href="/calculadora-alquiler">Calculadora de alquiler</Link>
           <Link href="/franquicias">Franquicias</Link>
           <Link href="/app" data-track="ftr_app">Bajá la app</Link>
           <LangPicker />

@@ -21,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/publica-tu-casa'), changeFrequency: 'monthly', priority: 0.6 },
     { url: abs('/servicios'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
+    { url: abs('/calculadora-alquiler'), changeFrequency: 'weekly', priority: 0.6 },
     { url: abs('/app'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/barrios'), changeFrequency: 'weekly', priority: 0.7 },
     ...ZONES.filter((z) => !off.includes(z.id)).map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),

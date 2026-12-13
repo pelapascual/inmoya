@@ -34,6 +34,7 @@ export default async function GestionLayout({ children }: { children: React.Reac
         { href: '/gestion/temporarios', label: 'Temporarios' },
         { href: '/gestion/liquidaciones', label: 'Liquidaciones' },
         { href: '/gestion/plantillas', label: 'Modelos de contrato' },
+        { href: '/gestion/calculadora', label: 'Calculadora' },
         { href: '/gestion/mensajes', label: 'Mensajes' },
         { href: '/gestion/pagos', label: 'Pagos', count: c.debt },
         { href: '/gestion/activar', label: 'Mi cuenta' },

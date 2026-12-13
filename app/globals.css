@@ -3375,3 +3375,35 @@ input[type='range'] {
 .ges-match li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:12px;padding:8px 12px}
 .ges-match li form{margin:0}
 .ges-match > a{justify-self:start}
+.rcalc{display:grid;gap:14px}
+.rcalc-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.rcalc-res{display:grid;gap:12px}
+.rcalc-big{display:flex;flex-direction:column;gap:2px;background:#17153b;color:#fff;border-radius:18px;padding:18px 20px}
+.rcalc-big span{color:#c9c6e8;font-size:14px}
+.rcalc-big b{font-size:clamp(32px,5vw,44px);line-height:1.1;color:#ffc65c}
+.rcalc-all{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.rcalc-all > div{border:1px solid var(--line,#eceaf3);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rcalc-all > div.on{border-color:#17153b;box-shadow:inset 0 0 0 1px #17153b}
+.rcalc-all span{font-size:13px;color:var(--muted)}
+.rcalc-all b{font-size:20px}
+.rcalc-all small{color:var(--muted)}
+.rcalc-page h1{margin:0 0 6px}
+.rcalc-page .lead{margin:0 0 16px;color:var(--muted);font-size:17px}
+.rcalc-faq{border-bottom:1px solid var(--line,#eceaf3);padding:10px 0}
+.rcalc-faq summary{font-weight:700;cursor:pointer}
+.rcalc-faq p{margin:8px 0 0;color:var(--muted)}
+/* La calculadora en el sitio público (fuera del panel, que trae estos estilos en app.css) */
+.rcalc-page .card{background:#fff;border:1px solid #eceaf3;border-radius:18px;padding:20px}
+.rcalc-page .rcalc-res{display:grid;gap:12px}
+.rcalc-page .fld{display:flex;flex-direction:column;gap:5px}
+.rcalc-page .fld>span{font-size:13px;font-weight:600}
+.rcalc-page .inp{width:100%;min-height:44px;border:1px solid #e2dfee;border-radius:12px;padding:9px 12px;background:#fff;font:inherit;font-size:16px;color:inherit}
+.rcalc-page .inp:focus{outline:3px solid rgba(94,224,181,.55);border-color:#2fd39b}
+.rcalc-page .err{background:#fff1e6;color:#a4471c;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500}
+.rcalc-page .small{font-size:13px}.rcalc-page .muted{color:var(--muted,#6b6a85)}
+.rcalc-page .tbl-wrap{overflow-x:auto}
+.rcalc-page table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.rcalc-page .tbl th{text-align:left;font-size:12px;color:var(--muted,#6b6a85);font-weight:600;padding:8px 10px;border-bottom:1px solid #eceaf3}
+.rcalc-page .tbl td{padding:9px 10px;border-bottom:1px solid #f3f1f8}
+.rcalc-page .tbl .num{text-align:right;white-space:nowrap}
+.rcalc-page .ges-promo-box small{color:#17153b}
