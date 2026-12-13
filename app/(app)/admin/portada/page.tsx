@@ -34,13 +34,14 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
             <F n="h_title1" l="Título, primera línea" v={h.hero.title1} max={60} />
             <F n="h_title2" l="Título, segunda línea (en color)" v={h.hero.title2} max={60} hint="Vacía para que no aparezca." />
           </div>
-          <F n="h_lead" l="Bajada" v={h.hero.lead} area max={240} />
-          <F n="h_hello" l="Saludo de Ya" v={h.hero.hello} max={120} />
-          <F n="h_hints" l="Ejemplos para tocar (uno por renglón, hasta 6)" v={h.hero.hints.join('\n')} area max={600} />
+          <F n="h_lead" l="Bajada" v={h.hero.lead} area max={240} hint="Hoy no se muestra: la portada quedó más corta." />
+          <F n="h_hello" l="Saludo de Moya" v={h.hero.hello} max={120} />
+          <F n="h_hints" l="Ejemplos para tocar (uno por renglón, hasta 6)" v={h.hero.hints.join('\n')} area max={600} hint="Hoy no se muestran: la portada quedó más corta." />
         </section>
 
         <section className="card">
           <h2>Explorá por zona</h2>
+          <p className="small">Hoy no se muestra: las zonas se eligen desde el mapa de arriba.</p>
           <div className="halves"><F n="z_title" l="Título" v={h.zonas.title} max={60} /><F n="z_sub" l="Aclaración" v={h.zonas.sub} max={160} /></div>
         </section>
 
@@ -71,7 +72,7 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="card">
-          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Servicios</h2><Show n="s_show" v={h.servicios.show} l="Mostrar" /></div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Servicios <span className="small">(página /servicios)</span></h2><Show n="s_show" v={h.servicios.show} l="Mostrar" /></div>
           <div className="halves"><F n="s_eyebrow" l="Volanta" v={h.servicios.eyebrow} max={40} /><F n="s_title" l="Título" v={h.servicios.title} max={80} /></div>
           <F n="s_sub" l="Bajada" v={h.servicios.sub} max={200} />
           <p className="small muted" style={{ margin: 0 }}>Hasta 8. Para sacar uno, borrale el título.</p>
@@ -88,7 +89,7 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="card">
-          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Para inmobiliarias</h2><Show n="i_show" v={h.inmos.show} l="Mostrar" /></div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Para inmobiliarias <span className="small">(página /para-inmobiliarias)</span></h2><Show n="i_show" v={h.inmos.show} l="Mostrar" /></div>
           <div className="halves"><F n="i_eyebrow" l="Volanta" v={h.inmos.eyebrow} max={40} /><F n="i_cta" l="Botón" v={h.inmos.cta} max={40} /></div>
           <F n="i_title" l="Título" v={h.inmos.title} max={120} />
           <F n="i_text" l="Texto" v={h.inmos.text} area max={500} />

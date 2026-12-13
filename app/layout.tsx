@@ -3,7 +3,8 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@/components/Analytics';
 import { A11yPrefs } from '@/components/A11yPrefs';
-import { PREF_SCRIPT } from '@/lib/prefs';
+import { COLS_SCRIPT, PREF_SCRIPT } from '@/lib/prefs';
+import { OG_LOGO, TAB_ICONS } from '@/lib/seo';
 
 // Momento del día para el tono del header (amanecer, día, atardecer, noche).
 const MOMENTO_SCRIPT = "try{var h=new Date().getHours();document.documentElement.dataset.momento=h>=6&&h<10?'amanecer':h>=10&&h<18?'dia':h>=18&&h<21?'atardecer':'noche'}catch(e){}";
@@ -16,9 +17,10 @@ export const metadata: Metadata = {
   title: { default: 'inmoya · Todas las propiedades de Gran Mendoza', template: '%s · inmoya' },
   description: 'Todas las inmobiliarias de Gran Mendoza en un solo lugar. Cada propiedad una sola vez, con el precio del barrio al lado y sin avisos pagos colados.',
   metadataBase: new URL('https://inmoya.com.ar'),
-  openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', images: [{ url: '/og/sitio', width: 1200, height: 630 }] },
-  twitter: { card: 'summary_large_image' },
-  icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/icons/favicon-96.png', sizes: '96x96', type: 'image/png' }], shortcut: '/favicon.ico', apple: '/icons/apple-app.png' },
+  openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', images: [OG_LOGO] },
+  // Tarjeta chica con el logo cuadrado; las propiedades usan la grande con su foto.
+  twitter: { card: 'summary', images: [OG_LOGO.url] },
+  icons: { icon: TAB_ICONS, apple: '/icons/apple-app.png' },
   applicationName: 'inmoya',
   appleWebApp: { capable: true, title: 'inmoya', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
@@ -30,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-AR" className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + MOMENTO_SCRIPT + PREF_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + MOMENTO_SCRIPT + PREF_SCRIPT + COLS_SCRIPT }} />
       </head>
       <body>
         {children}

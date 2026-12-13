@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ZoneShapes } from '../ZoneArt';
 import { Seg } from '../Seg';
+import { AhoraStrip } from './AhoraStrip';
+import { Saludo } from './Saludo';
 import { ZONES, avgM2, countByZone } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import type { Op, ZoneId } from '@/lib/types';
@@ -22,13 +24,22 @@ const ROADS = [['ciudad', 'gc'], ['gc', 'lujan'], ['ciudad', 'guay'], ['gc', 'ma
   .join(' ');
 const VB = { x: 30, y: -30, w: 580, h: 530 };
 
-const _HINTS = ['Casa con pileta en Chacras', 'Depto 2 dorm en Ciudad hasta 900 mil pesos', 'PH con patio en Maipú', 'Casa 3 dorm en Godoy Cruz'];
+type Mode = Op | 'vender' | 'poner';
+const MODES: [Mode, string][] = [['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['vender', 'Vender'], ['poner', 'Poner en alquiler']];
 
 export function Stage({ regionName, countryName, hero }: { regionName: string; countryName: string; hero: HomeContent['hero'] }) {
-  const HINTS = hero.hints.length ? hero.hints : _HINTS;
   const router = useRouter();
   const [hover, setHover] = useState<ZoneId | null>(null);
-  const [op, setOp] = useState<Op>('venta');
+  // Comprar / Alquilar buscan; Vender / Poner en alquiler llevan al dueño a publicar.
+  const [mode, setMode] = useState<Mode>('venta');
+  const owner = mode === 'vender' || mode === 'poner';
+  const [lastOp, setLastOp] = useState<Op>('venta');
+  const op: Op = owner ? lastOp : (mode as Op);
+  const pick = (m: Mode) => {
+    if (m === 'venta' || m === 'alquiler') setLastOp(m);
+    else track('stage_owner', { op: m === 'vender' ? 'venta' : 'alquiler' });
+    setMode(m);
+  };
   const [q, setQ] = useState('');
   const z = hover ? hz(hover) : null;
   const go = (id: ZoneId) => {
@@ -46,14 +57,14 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
     <section className="stage" aria-label="Portada">
       <div className="stars" aria-hidden="true" />
       <svg className="ridge" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 220 L0 120 L80 70 L140 110 L230 40 L300 95 L380 55 L470 120 L560 80 L640 130 L760 90 L860 140 L980 100 L1080 150 L1200 110 L1320 150 L1440 120 L1440 220 Z" fill="#221F4F" />
-        <path d="M0 220 L0 170 L120 130 L220 165 L340 120 L460 170 L600 140 L760 180 L920 150 L1100 185 L1260 160 L1440 180 L1440 220 Z" fill="#1B1945" />
+        <path d="M0 220 L0 120 L80 70 L140 110 L230 40 L300 95 L380 55 L470 120 L560 80 L640 130 L760 90 L860 140 L980 100 L1080 150 L1200 110 L1320 150 L1440 120 L1440 220 Z" className="ridge-a" />
+        <path d="M0 220 L0 170 L120 130 L220 165 L340 120 L460 170 L600 140 L760 180 L920 150 L1100 185 L1260 160 L1440 180 L1440 220 Z" className="ridge-b" />
       </svg>
 
       <div className="stage-map">
         <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} className="imap" role="group" aria-label={`Mapa ilustrado de ${regionName}. Elegí una zona para ver sus propiedades.`}>
           <path className="river" d="M120 470 C 230 440 330 480 430 445 S 560 405 610 430" stroke="#6FB7E0" strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.55" />
-          <path d={ROADS} stroke="#3B3778" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" fill="none" />
+          <path className="roads" d={ROADS} stroke="#3B3778" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" fill="none" />
           {HZ.map((zz, i) => (
             <g
               key={zz.id}
@@ -101,14 +112,12 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
       </div>
 
       <div className="wrap stage-copy">
-        <Link href="#regiones" className="region-pill" data-track="region_pill">
-          <span className="pin" aria-hidden="true" /> {regionName} · {countryName} <span style={{ opacity: 0.7 }}>cambiar</span>
-        </Link>
+        <AhoraStrip />
+        <Saludo />
         <h1>
           {hero.title1}
           {hero.title2 && <><br /><em>{hero.title2}</em></>}
         </h1>
-        {hero.lead && <p className="lead">{hero.lead}</p>}
 
         <form
           className="ya-composer"
@@ -118,31 +127,36 @@ export function Stage({ regionName, countryName, hero }: { regionName: string; c
           }}
         >
           <div className="ya-composer-top">
-            <span className="ya-av" aria-hidden="true">ya</span>
-            <span className="ya-hello">{hero.hello}</span>
-            <Seg dark label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']]} value={op} onChange={setOp} />
+            <span className="ya-av" aria-hidden="true">moya</span>
+            <span className="ya-hello">{owner ? '¿Sos dueño? Publicá tu propiedad.' : hero.hello}</span>
+            <Seg dark label="Qué querés hacer" options={MODES} value={mode} onChange={pick} />
           </div>
-          <div className="ya-composer-row">
-            <label htmlFor="stage-q" className="sr-only">Qué buscás</label>
-            <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
-            <button className="btn btn-primary" type="submit">Preguntarle a Ya</button>
-          </div>
-          <div className="ya-hints">
-            {HINTS.map((h) => (
-              <button key={h} type="button" onClick={() => ask(h)}>{h}</button>
-            ))}
-          </div>
+          {owner ? (
+            <div className="owner-cta">
+              <div>
+                <b>{mode === 'vender' ? 'Vendé tu propiedad sin vueltas' : 'Poné tu propiedad en alquiler'}</b>
+                <p>Cargala como dueño directo y las consultas te llegan a tu WhatsApp. Pagás solo por aviso.</p>
+              </div>
+              <Link
+                className="btn btn-primary"
+                href={`/sumate?tipo=particular&op=${mode === 'vender' ? 'venta' : 'alquiler'}`}
+                data-track="stage_owner_go"
+              >
+                {mode === 'vender' ? 'Publicar en venta' : 'Publicar en alquiler'}
+              </Link>
+            </div>
+          ) : (
+            <>
+            <div className="ya-composer-row">
+              <label htmlFor="stage-q" className="sr-only">Qué buscás</label>
+              <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
+              <button className="btn btn-primary" type="submit">Preguntarle a Moya</button>
+            </div>
+            </>
+          )}
         </form>
-        <div className="stage-alt">
-          <span>¿Preferís otra forma?</span>
-          <Link href={op === 'alquiler' ? '/buscar?op=alquiler' : '/buscar'} data-track="stage_filtros">Buscar con filtros</Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/busca-tu-casa" data-track="stage_btc">Buscá tu casa según tu semana</Link>
-          <span aria-hidden="true">·</span>
-          <span>o tocá una zona del mapa</span>
-        </div>
       </div>
-      <a href="#explorar" className="scroll-cue" aria-label="Ver más">
+      <a href="#novedades" className="scroll-cue" aria-label="Ver más">
         <span />
       </a>
     </section>

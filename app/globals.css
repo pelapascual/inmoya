@@ -34,6 +34,52 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --display: var(--font-display), 'Space Grotesk', system-ui, sans-serif;
   --body: var(--font-body), Inter, system-ui, sans-serif;
+  /* Portada clara (de día): fondo cielo/crema para que resalten las zonas y las fotos */
+  --st-bg: radial-gradient(900px 600px at 88% 6%, rgba(255, 198, 92, 0.38), transparent 60%),
+    radial-gradient(1100px 700px at 8% 118%, rgba(255, 91, 54, 0.14), transparent 60%),
+    radial-gradient(900px 700px at 70% 45%, rgba(94, 224, 181, 0.12), transparent 60%),
+    linear-gradient(180deg, #dcecf5 0%, #eef0ee 52%, #f7f2ea 100%);
+  --st-fg: var(--ink);
+  --st-soft: var(--muted);
+  --st-pill-bg: rgba(255, 255, 255, 0.75);
+  --st-pill-bd: var(--line);
+  --st-pill-bg-h: #fff;
+  --st-ridge-a: #d8d3ea;
+  --st-ridge-b: var(--bg);
+  --st-road: #b4aed6;
+  --st-stars: 0;
+  --st-em: linear-gradient(90deg, #f2911b, var(--sun) 50%, var(--malbec));
+  --st-shadow: 0 24px 60px rgba(23, 21, 59, 0.14), 0 2px 6px rgba(23, 21, 59, 0.06);
+  --st-shadow-f: 0 28px 70px rgba(23, 21, 59, 0.18);
+  --st-link-bd: rgba(23, 21, 59, 0.3);
+  --st-cue: rgba(23, 21, 59, 0.35);
+  --st-cue-dot: var(--ink);
+  --st-zone-sh: rgba(23, 21, 59, 0.22);
+}
+
+/* El cielo de la portada clara cambia con el momento del día (data-momento lo pone app/layout.tsx).
+   'dia' usa los valores de arriba. El modo oscuro va después en este archivo y siempre gana. */
+:root[data-momento='amanecer'] {
+  --st-bg: radial-gradient(1100px 520px at 12% 100%, rgba(255, 198, 92, 0.55), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(201, 198, 240, 0.55), transparent 60%),
+    linear-gradient(180deg, #e6e2f4 0%, #fbe9d6 45%, #f7f2ea 100%);
+  --st-ridge-a: #e2d6e8;
+  --st-road: #c4b4cf;
+}
+:root[data-momento='atardecer'] {
+  --st-bg: radial-gradient(1000px 620px at 85% 85%, rgba(255, 91, 54, 0.5), transparent 60%),
+    radial-gradient(1000px 600px at 15% 0%, rgba(214, 69, 140, 0.32), transparent 60%),
+    linear-gradient(180deg, #efb4b9 0%, #f8c7a7 48%, #f7f2ea 100%);
+  --st-ridge-a: #d9b5cc;
+  --st-road: #c48aa9;
+}
+:root[data-momento='noche'] {
+  --st-bg: radial-gradient(700px 420px at 84% 12%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(900px 600px at 10% 100%, rgba(94, 224, 181, 0.14), transparent 60%),
+    linear-gradient(180deg, #b7bfe8 0%, #d7d8f0 50%, #f1eef0 82%, #f7f2ea 100%);
+  --st-ridge-a: #c7c5e6;
+  --st-road: #9c97cf;
+  --st-stars: 0.9;
 }
 
 *,
@@ -185,6 +231,7 @@ input[type='range'] {
   padding: 8px 12px;
   border-radius: 10px;
   font-size: 15px;
+  white-space: nowrap;
   transition: color 0.2s, background 0.2s;
 }
 .nav a:hover {
@@ -214,6 +261,70 @@ input[type='range'] {
   color: #fff;
   text-decoration: none;
   font-size: 14px;
+}
+/* Compus angostas: menú más apretado para que entre todo en una línea */
+@media (min-width: 961px) and (max-width: 1320px) {
+  .hdr-in { gap: 18px; }
+  .nav a { padding: 8px 8px; font-size: 14px; }
+  .hdr-cta { gap: 10px; }
+}
+@media (min-width: 961px) and (max-width: 1200px) {
+  /* Ahí no entraba todo: la región ya se ve y se cambia desde la página */
+  .hdr-in .hdr-region { display: none; }
+}
+@media (min-width: 961px) and (max-width: 1060px) {
+  .hdr-in { gap: 12px; }
+  .nav { gap: 0; }
+  .nav a { padding: 8px 6px; font-size: 13.5px; }
+}
+/* Campanita de notificaciones: bien chiquita, al lado de Ingresar */
+.hdr-bell-w {
+  position: relative;
+  display: inline-flex;
+}
+.hdr-bell {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-3);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+}
+.hdr-bell:hover {
+  color: #fff;
+  border-color: var(--mint);
+}
+.hdr-bell.on {
+  color: var(--mint);
+}
+.hdr-bell.on::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--mint);
+}
+.hdr-bell-note {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  z-index: 50;
 }
 .burger {
   display: none;
@@ -1290,7 +1401,7 @@ input[type='range'] {
   animation: fade 0.3s;
 }
 
-/* ——— Ya assistant ——— */
+/* ——— Moya, el asistente ——— */
 .ya-fab {
   position: fixed;
   right: 22px;
@@ -1330,6 +1441,8 @@ input[type='range'] {
   place-items: center;
   font-family: var(--display);
   font-weight: 700;
+  font-size: 13px;
+  letter-spacing: -0.02em;
   position: relative;
   flex-shrink: 0;
 }
@@ -1676,21 +1789,19 @@ input[type='range'] {
 /* ——— Portada a pantalla completa ——— */
 .stage {
   position: relative;
-  min-height: calc(100svh - 64px);
+  /* Portada corta: entra el buscador y asoman las propiedades nuevas. */
+  min-height: min(calc(100svh - 64px), 620px);
   display: flex;
   align-items: center;
   overflow: hidden;
-  color: #fff;
-  background: radial-gradient(1100px 700px at 12% 115%, rgba(255, 91, 54, 0.45), transparent 60%),
-    radial-gradient(800px 500px at 0% 100%, rgba(255, 198, 92, 0.25), transparent 60%),
-    radial-gradient(900px 700px at 80% 30%, rgba(94, 224, 181, 0.12), transparent 60%),
-    linear-gradient(180deg, #110f2e 0%, #17153b 55%, #2a1f52 100%);
+  color: var(--st-fg);
+  background: var(--st-bg);
   padding: 32px 0 96px;
 }
 .stars {
   position: absolute;
   inset: 0 0 35%;
-  opacity: 0.55;
+  opacity: var(--st-stars);
   background-image: radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 8%, #fff, transparent),
     radial-gradient(1.5px 1.5px at 44% 24%, #fff, transparent), radial-gradient(1px 1px at 63% 12%, #fff, transparent),
     radial-gradient(1px 1px at 78% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 6%, #fff, transparent),
@@ -1700,7 +1811,7 @@ input[type='range'] {
 }
 @keyframes twinkle {
   to {
-    opacity: 0.25;
+    opacity: calc(var(--st-stars) * 0.45);
   }
 }
 .ridge {
@@ -1712,6 +1823,9 @@ input[type='range'] {
   height: 22%;
   min-height: 120px;
 }
+.ridge-a { fill: var(--st-ridge-a); }
+.ridge-b { fill: var(--st-ridge-b); }
+.stage-map .roads { stroke: var(--st-road); }
 .stage-map {
   position: absolute;
   top: 0;
@@ -1737,8 +1851,8 @@ input[type='range'] {
 .stage h1 {
   margin: 18px 0 14px;
   font-family: var(--display);
-  font-size: clamp(42px, 6vw, 84px);
-  line-height: 0.95;
+  font-size: clamp(38px, 5vw, 66px);
+  line-height: 0.98;
   letter-spacing: -0.05em;
   animation: lift 0.8s var(--ease) both;
 }
@@ -1749,7 +1863,7 @@ input[type='range'] {
 }
 .stage h1 em {
   font-style: normal;
-  background: linear-gradient(90deg, var(--gold), var(--sun) 55%, #ff7ab0);
+  background: var(--st-em);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1757,7 +1871,7 @@ input[type='range'] {
 .stage .lead {
   margin: 0;
   font-size: 18px;
-  color: var(--soft);
+  color: var(--st-soft);
   animation: lift 0.8s 0.1s var(--ease) both;
 }
 .region-pill {
@@ -1766,16 +1880,16 @@ input[type='range'] {
   gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--st-pill-bg);
+  border: 1px solid var(--st-pill-bd);
+  color: var(--st-fg);
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
 }
 .region-pill:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
+  color: var(--st-fg);
+  background: var(--st-pill-bg-h);
 }
 .region-pill .pin {
   width: 8px;
@@ -1783,6 +1897,63 @@ input[type='range'] {
   border-radius: 99px;
   background: var(--mint);
   box-shadow: 0 0 0 4px rgba(94, 224, 181, 0.25);
+}
+/* Franja "Ahora en Mendoza": clima, pronóstico y dólar del momento */
+.ahora {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 36px;
+  animation: lift 0.8s var(--ease) both;
+}
+.ahora-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  /* La franja del clima y el dólar queda oscura a propósito: es el acento de la portada clara */
+  background: var(--ink);
+  border: 1px solid var(--ink-3);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ahora-ico { font-size: 16px; line-height: 1; }
+/* Saludo chiquito según la hora: "Buenas tardes, Ana" */
+.saludo { margin: 18px 0 -8px; font-size: 14px; font-weight: 600; color: var(--st-soft); letter-spacing: 0.01em; animation: lift 0.8s var(--ease) both; }
+.saludo span { margin-right: 2px; }
+.ahora-temp { font-family: var(--display); font-size: 17px; font-weight: 700; }
+.ahora-sub { color: var(--soft); }
+.ahora-sk { border-color: transparent; }
+.ahora-pron, .ahora-usd { gap: 14px; }
+.ahora-dia { display: inline-flex; align-items: center; gap: 5px; }
+.ahora-usd { border-color: rgba(94, 224, 181, 0.4); }
+.ahora-usd-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--mint);
+  color: var(--ink);
+}
+.ahora-sk {
+  background: linear-gradient(90deg, rgba(23, 21, 59, 0.08), rgba(23, 21, 59, 0.16), rgba(23, 21, 59, 0.08)) 0 0 / 200% 100%;
+  animation: ahora-sk 1.4s linear infinite;
+}
+@keyframes ahora-sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ahora, .ahora-sk { animation: none; } }
+@media (max-width: 520px) {
+  .ahora-chip { font-size: 12px; padding: 5px 11px; gap: 6px; }
+  .ahora-pron, .ahora-usd { gap: 10px; }
+}
+@media (max-width: 400px) {
+  .ahora-pron .ahora-dia:nth-child(3) { display: none; }
 }
 .ya-composer {
   margin-top: 26px;
@@ -1793,13 +1964,14 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--st-shadow);
   animation: rise 0.8s 0.2s var(--ease) both;
   transition: box-shadow 0.3s, transform 0.3s var(--ease);
 }
 .ya-composer:focus-within {
   transform: translateY(-2px);
-  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(255, 91, 54, 0.35);
+  box-shadow: var(--st-shadow-f), 0 0 0 4px rgba(255, 91, 54, 0.35);
 }
 .ya-composer-top {
   display: flex;
@@ -1812,7 +1984,7 @@ input[type='range'] {
 .ya-composer-top .ya-av {
   width: 34px;
   height: 34px;
-  font-size: 14px;
+  font-size: 11px;
 }
 .ya-composer-row {
   display: flex;
@@ -1847,6 +2019,27 @@ input[type='range'] {
 .ya-composer-row .btn {
   min-height: 48px;
 }
+.owner-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 4px 6px;
+}
+.owner-cta > div {
+  flex: 1 1 260px;
+}
+.owner-cta b {
+  font-size: 18px;
+}
+.owner-cta p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.owner-cta .btn {
+  min-height: 48px;
+}
 .ya-hints {
   display: flex;
   gap: 6px;
@@ -1872,14 +2065,14 @@ input[type='range'] {
   flex-wrap: wrap;
   gap: 8px 12px;
   font-size: 14px;
-  color: var(--soft);
+  color: var(--st-soft);
   animation: rise 0.8s 0.3s var(--ease) both;
 }
 .stage-alt a {
-  color: #fff;
+  color: var(--st-fg);
   font-weight: 600;
   text-decoration: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+  border-bottom: 1px solid var(--st-link-bd);
 }
 .scroll-cue {
   position: absolute;
@@ -1887,7 +2080,7 @@ input[type='range'] {
   bottom: 22px;
   width: 26px;
   height: 42px;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  border: 2px solid var(--st-cue);
   border-radius: 99px;
   transform: translateX(-50%);
   z-index: 2;
@@ -1900,7 +2093,7 @@ input[type='range'] {
   height: 8px;
   margin-left: -2px;
   border-radius: 4px;
-  background: var(--card);
+  background: var(--st-cue-dot);
   animation: cue 1.6s ease-in-out infinite;
 }
 @keyframes cue {
@@ -1914,7 +2107,7 @@ input[type='range'] {
 }
 .imap .zone:hover .disk,
 .imap .zone:focus-visible .disk {
-  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 24px rgba(255, 91, 54, 0.35));
+  filter: drop-shadow(0 14px 24px var(--st-zone-sh)) drop-shadow(0 0 24px rgba(255, 91, 54, 0.35));
 }
 @media (max-width: 960px) {
   .stage {
@@ -1989,7 +2182,7 @@ input[type='range'] {
   box-shadow: 0 0 0 3px rgba(94, 224, 181, 0.3);
 }
 
-/* ——— Buscador: Ya primero, filtros como plan B ——— */
+/* ——— Buscador: Moya primero, filtros como plan B ——— */
 .sbar {
   background: var(--ink);
   color: #fff;
@@ -2027,7 +2220,7 @@ input[type='range'] {
 .sbar-ya .ya-av {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: 11px;
 }
 .sbar-ya input {
   flex: 1;
@@ -2405,6 +2598,14 @@ input[type='range'] {
   }
   .ya-composer-top .seg {
     margin-left: 0;
+    width: 100%;
+  }
+  .ya-composer-top .seg button {
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+  .owner-cta .btn {
+    flex: 1 1 100%;
   }
   .ya-composer-row .btn {
     flex: 1 1 100%;
@@ -2433,6 +2634,9 @@ input[type='range'] {
   border: none;
   padding: 0 18px;
 }
+/* .mnav a pinta todo de blanco: los botones del menú recuperan su propio color de texto */
+.mnav .btn-mint { color: var(--ink); }
+.mnav .btn-line { color: var(--text); }
 
 /* Fotos reales de las inmobiliarias */
 .slide-photo { width: 100%; height: 100%; display: block; }
@@ -2599,6 +2803,26 @@ input[type='range'] {
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --st-bg: radial-gradient(1100px 700px at 12% 115%, rgba(255, 91, 54, 0.45), transparent 60%),
+    radial-gradient(800px 500px at 0% 100%, rgba(255, 198, 92, 0.25), transparent 60%),
+    radial-gradient(900px 700px at 80% 30%, rgba(94, 224, 181, 0.12), transparent 60%),
+    linear-gradient(180deg, #110f2e 0%, #17153b 55%, #2a1f52 100%);
+  --st-fg: #fff;
+  --st-soft: var(--soft);
+  --st-pill-bg: rgba(255, 255, 255, 0.08);
+  --st-pill-bd: rgba(255, 255, 255, 0.16);
+  --st-pill-bg-h: rgba(255, 255, 255, 0.14);
+  --st-ridge-a: #221f4f;
+  --st-ridge-b: #1b1945;
+  --st-road: #3b3778;
+  --st-stars: 0.55;
+  --st-em: linear-gradient(90deg, var(--gold), var(--sun) 55%, #ff7ab0);
+  --st-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  --st-shadow-f: 0 34px 90px rgba(0, 0, 0, 0.5);
+  --st-link-bd: rgba(255, 255, 255, 0.35);
+  --st-cue: rgba(255, 255, 255, 0.5);
+  --st-cue-dot: var(--card);
+  --st-zone-sh: rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -2623,6 +2847,26 @@ input[type='range'] {
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --st-bg: radial-gradient(1100px 700px at 12% 115%, rgba(255, 91, 54, 0.45), transparent 60%),
+    radial-gradient(800px 500px at 0% 100%, rgba(255, 198, 92, 0.25), transparent 60%),
+    radial-gradient(900px 700px at 80% 30%, rgba(94, 224, 181, 0.12), transparent 60%),
+    linear-gradient(180deg, #110f2e 0%, #17153b 55%, #2a1f52 100%);
+  --st-fg: #fff;
+  --st-soft: var(--soft);
+  --st-pill-bg: rgba(255, 255, 255, 0.08);
+  --st-pill-bd: rgba(255, 255, 255, 0.16);
+  --st-pill-bg-h: rgba(255, 255, 255, 0.14);
+  --st-ridge-a: #221f4f;
+  --st-ridge-b: #1b1945;
+  --st-road: #3b3778;
+  --st-stars: 0.55;
+  --st-em: linear-gradient(90deg, var(--gold), var(--sun) 55%, #ff7ab0);
+  --st-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  --st-shadow-f: 0 34px 90px rgba(0, 0, 0, 0.5);
+  --st-link-bd: rgba(255, 255, 255, 0.35);
+  --st-cue: rgba(255, 255, 255, 0.5);
+  --st-cue-dot: var(--card);
+  --st-zone-sh: rgba(0, 0, 0, 0.45);
   color-scheme: dark;
   }
 }
@@ -2773,7 +3017,7 @@ input[type='range'] {
 .temp-snow { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
 .temp-snow i { position: absolute; top: -20px; color: #fff; opacity: 0.85; font-style: normal; text-shadow: 0 0 3px rgba(19, 33, 44, 0.35); animation: temp-cae linear infinite; }
 @keyframes temp-cae { to { transform: translate3d(30px, 105vh, 0) rotate(240deg); } }
-/* Gorrito en Ya */
+/* Gorrito en Moya */
 :root[data-decos~='gorro'] .ya-av { position: relative; overflow: visible; }
 :root[data-decos~='gorro'] .ya-av::after { content: ''; position: absolute; top: -13px; right: -9px; width: 26px; height: 22px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'%3E%3Cpath d='M3 18 C5 7 13 1 21 5 C17 6 16 10 18 15 Z' fill='%23d64545'/%3E%3Crect x='1' y='15' width='19' height='6' rx='3' fill='%23fff'/%3E%3Ccircle cx='22' cy='5' r='3.2' fill='%23fff'/%3E%3C/svg%3E") no-repeat center / contain;
@@ -2846,3 +3090,93 @@ input[type='range'] {
 .ptc-price { background: var(--green-bg); border-radius: 22px; padding: 22px 24px; }
 .ptc-price strong { font-size: 22px; }
 .ptc-price p { margin: 8px 0 0; }
+/* Portada: tarjetas de cierre (dueños, inmobiliarias, servicios) */
+.owner-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.oc {
+  --oc-bg: var(--green-bg);
+  --oc-fg: var(--green-d);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--oc-bg);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.oc:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.oc strong { font-family: var(--display); font-size: 21px; line-height: 1.15; color: var(--oc-fg); }
+.oc span { font-size: 15px; color: var(--muted); }
+.oc b { margin-top: auto; padding-top: 6px; color: var(--oc-fg); }
+.oc-malbec { --oc-bg: var(--malbec-bg); --oc-fg: var(--malbec); }
+.oc-blue { --oc-bg: color-mix(in srgb, #34508a 13%, var(--card)); --oc-fg: color-mix(in srgb, #34508a 75%, var(--text)); }
+:root[data-theme='dark'] .oc-blue { --oc-fg: #a9bdf0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-blue { --oc-fg: #a9bdf0; } }
+
+/* ——— Propiedades por fila (elegido por la persona: 3, 4 o 5) ———
+   Pide N columnas, pero nunca más angostas que --cmin: en pantallas chicas entran las que quepan
+   (en el celu, 4 y 5 muestran 2 por fila). Sin elegir, cada grilla queda como siempre. */
+:root[data-cols] .grid-cards {
+  grid-template-columns: repeat(auto-fill, minmax(max(var(--cmin), calc((100% - (var(--n) - 1) * 18px) / var(--n))), 1fr));
+}
+:root[data-cols='3'] .grid-cards { --n: 3; --cmin: 240px; }
+:root[data-cols='4'] .grid-cards { --n: 4; --cmin: 160px; }
+:root[data-cols='5'] .grid-cards { --n: 5; --cmin: 150px; }
+
+/* Tarjeta angosta: misma info, más apretada. */
+.grid-cards > .pcard { container-type: inline-size; }
+@container (max-width: 250px) {
+  .pcard .cover { height: 128px; }
+  .pcard .cover .badge { font-size: 11px; padding: 3px 8px; }
+  .pcard .cover .br .media-dot { display: none; }
+  .pcard .pbody { padding: 10px 12px 12px; gap: 3px; }
+  .pcard .price { font-size: 18px; }
+  .pcard .alt { font-size: 12px; }
+  .pcard .small { font-size: 12px; }
+  .pcard .tiny { font-size: 11px; }
+  .pcard .m2tag { font-size: 11px; padding: 4px 6px; }
+  /* Solo el corazón arriba (compartir sigue en la ficha) y una etiqueta, sin cortarse. */
+  .pcard .cover > .share { display: none; }
+  .pcard .cover .tl { right: 56px !important; }
+  .pcard .cover .tl .badge { white-space: nowrap; }
+  .pcard .cover .tl .badge:nth-child(n + 2) { display: none; }
+}
+@container (max-width: 200px) {
+  .pcard .cover { height: 108px; }
+  .pcard .alt { display: none; }
+}
+
+.cols-pick { display: inline-flex; align-items: center; gap: 4px; }
+.cols-pick .cols-lbl { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.cols-pick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cols-pick button:hover { color: var(--text); }
+.cols-pick button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+:root[data-theme='dark'] .cols-pick button[aria-pressed='true'] { background: var(--mint); border-color: var(--mint); color: #13212c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cols-pick button[aria-pressed='true'] { background: var(--mint); border-color: var(--mint); color: #13212c; } }
+.cols-pick .cp-d, .cols-pick .cp-m { display: inline-flex; align-items: center; gap: 6px; }
+.cols-pick .cp-m { display: none; }
+@media (max-width: 600px) {
+  .cols-pick .cp-d { display: none; }
+  .cols-pick .cp-m { display: inline-flex; }
+  .cols-pick button[data-c='4'] { display: none; }
+}
+.cols-pick.in-a11y .cols-lbl { display: none; }

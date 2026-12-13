@@ -9,7 +9,7 @@ import { BannerSlot } from '@/components/ads/Banner';
 import { NearPlaces } from '@/components/NearPlaces';
 import { PROPS, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
 import { publicPropById, publicProps } from '@/lib/server/listings';
-import { breadcrumbLd, isRealProp, landingPath, ldJson, opDef, propImages, propLd, zoneSeoName } from '@/lib/seo';
+import { breadcrumbLd, isRealProp, landingPath, ldJson, opDef, propLd, zoneSeoName } from '@/lib/seo';
 
 export const dynamicParams = true;
 // Las propiedades reales se generan al pedirlas y se refrescan cada minuto.
@@ -18,6 +18,12 @@ export const revalidate = 60;
 export function generateStaticParams() {
   return PROPS.map((p) => ({ slug: propSlug(p) }));
 }
+
+const hashStr = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+};
 
 const get = (slug: string) => {
   const id = parseInt(slug, 10);
@@ -28,16 +34,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const p = get((await params).slug);
   if (!p) return {};
   const title = `${p.title || propTitle(p)} ${p.op === 'venta' ? 'en venta' : 'en alquiler'} en ${p.barrio}, ${zoneSeoName(p.zona)}`;
-  const desc = `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${propTitle(p)}${p.m2 > 1 ? `, ${p.m2} m²` : ''}${p.baths ? `, ${p.baths} baño${p.baths > 1 ? 's' : ''}` : ''}${p.cochera ? ', cochera' : ''}${p.pileta ? ', pileta' : ''}. ${p.calle ? p.calle + ', ' : ''}${p.barrio}, ${zoneSeoName(p.zona)}, Mendoza.${p.description ? ' ' + p.description.slice(0, 80) : ''}`;
-  const imgs = propImages(p);
+  const desc = `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : p.op === 'temporario' ? '/noche' : ''} · ${propTitle(p)}${p.m2 > 1 ? `, ${p.m2} m²` : ''}${p.baths ? `, ${p.baths} baño${p.baths > 1 ? 's' : ''}` : ''}${p.cochera ? ', cochera' : ''}${p.pileta ? ', pileta' : ''}. ${p.calle ? p.calle + ', ' : ''}${p.barrio}, ${zoneSeoName(p.zona)}, Mendoza.${p.description ? ' ' + p.description.slice(0, 80) : ''}`;
+  // La foto principal (en JPG liviano, que WhatsApp sí muestra). El ?v= cambia si cambia la foto, así no queda vieja en caché.
+  const foto = p.photos?.[0];
+  const ogImg = `/og/propiedad/${p.id}${foto ? `?v=${hashStr(foto)}` : ''}`;
   return {
     title,
     // Las propiedades de ejemplo no se indexan: solo los avisos reales.
     robots: isRealProp(p) ? undefined : { index: false, follow: true },
     description: desc.slice(0, 300),
     alternates: { canonical: `/propiedad/${propSlug(p)}` },
-    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${OP_TXT[p.op].per} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: `/og/propiedad/${p.id}`, width: 1200, height: 630, alt: title }, ...imgs.slice(0, 3).map((url) => ({ url, alt: title }))] },
-    twitter: { card: 'summary_large_image' },
+    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${OP_TXT[p.op].per} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: ogImg, alt: title }] },
+    twitter: { card: 'summary_large_image', images: [ogImg] },
   };
 }
 

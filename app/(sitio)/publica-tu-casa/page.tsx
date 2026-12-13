@@ -28,7 +28,7 @@ export default async function PublicaTuCasa() {
       </section>
       <section className="ptc-ops">
         {OPCIONES.map((o) => (
-          <Link key={o.op} href={`/sumate?k=particular&op=${o.op}`} className="ptc-op" data-track="ptc_op" data-label={o.op}>
+          <Link key={o.op} href={`/sumate?tipo=particular&op=${o.op}`} className="ptc-op" data-track="ptc_op" data-label={o.op}>
             <span className="ptc-emoji" aria-hidden="true">{o.emoji}</span>
             <strong className="display">{o.t}</strong>
             <span className="small">{o.d}</span>
@@ -41,7 +41,7 @@ export default async function PublicaTuCasa() {
           <strong className="display">¿Ya la tenés publicada en otro lado?</strong>
           <p className="small">Pegá el link de Airbnb, Booking, Zonaprop, Mercado Libre, Argenprop, Inmoclick o tu Instagram y armamos el aviso solo. Vos revisás y publicás.</p>
         </div>
-        <Link href="/sumate?k=particular&ir=importar" className="btn btn-dark" data-track="ptc_importar">Pegar un link</Link>
+        <Link href="/sumate?tipo=particular&ir=importar" className="btn btn-dark" data-track="ptc_importar">Pegar un link</Link>
       </section>
       <section className="ptc-steps">
         {[['1', 'Te creás la cuenta', 'Con Google o tu mail. Un minuto.'], ['2', 'Cargás la casa', 'Fotos, precio y zona. Lo demás es opcional.'], ['3', 'Te escriben', 'Las consultas te llegan por WhatsApp y al celu.']].map(([n, t, d]) => (

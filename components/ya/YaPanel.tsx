@@ -14,12 +14,12 @@ import { attrsLine, tipoDef } from '@/lib/tipos';
 
 type Msg = { from: 'bot' | 'me'; text: string; ids?: number[] };
 const STEPS = ['op', 'tipo', 'dorm', 'zona', 'precio', 'extras', 'done'] as const;
-type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: boolean; close?: boolean; btc?: boolean }];
+type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: boolean; close?: boolean; btc?: boolean; owner?: 'venta' | 'alquiler' }];
 
 function question(step: number, f: Filters) {
   switch (STEPS[step]) {
-    case 'op': return '¿Querés comprar o alquilar?';
-    case 'tipo': return '¿Buscás casa, departamento o PH?';
+    case 'op': return OP_Q;
+    case 'tipo': return '¿Qué tipo de propiedad buscás?';
     case 'dorm': return '¿Cuántos dormitorios necesitás como mínimo?';
     case 'zona': return '¿En qué zona te gustaría vivir? Si no sabés, te ayudo con Buscá tu casa.';
     case 'precio': return '¿Hasta cuánto querés gastar' + (f.op === 'venta' ? '?' : ' por mes?');
@@ -30,8 +30,8 @@ function question(step: number, f: Filters) {
 
 function options(step: number, f: Filters): Opt[] {
   switch (STEPS[step]) {
-    case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }], ['Temporario', { op: 'temporario' }]];
-    case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Fin de semana', { tipo: 'Quinta' }], ['Terreno', { tipo: 'Terreno' }], ['Finca o campo', { tipo: 'Finca' }], ['Local u oficina', { tipo: 'Local' }], ['Galpón', { tipo: 'Galpon' }], ['Me da igual', { tipo: 'all' }]];
+    case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }], ['Temporario', { op: 'temporario' }], ['Vender', { owner: 'venta' }], ['Poner en alquiler', { owner: 'alquiler' }]];
+    case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Fin de semana', { tipo: 'Quinta' }], ['Terreno', { tipo: 'Terreno' }], ['Finca', { tipo: 'Finca' }], ['Campo', { tipo: 'Estancia' }], ['Bodega', { tipo: 'Bodega' }], ['Local', { tipo: 'Local' }], ['Oficina', { tipo: 'Oficina' }], ['Consultorio', { tipo: 'Consultorio' }], ['Fondo de comercio', { tipo: 'Fondo' }], ['Galpón', { tipo: 'Galpon' }], ['Fábrica', { tipo: 'Industria' }], ['Hangar', { tipo: 'Hangar' }], ['Hotel o cabañas', { tipo: 'Hotel' }], ['Edificio', { tipo: 'Edificio' }], ['Cochera', { tipo: 'Cochera' }], ['Me da igual', { tipo: 'all' }]];
     case 'dorm': return [['1', { dorm: 1 }], ['2', { dorm: 2 }], ['3', { dorm: 3 }], ['4 o más', { dorm: 4 }]];
     case 'zona': return [...ZONES.map((z): Opt => [z.name, { zonas: [z.id] }]), ['Me da igual', { zonas: [] }], ['No sé, ayudame', { btc: true }]];
     case 'precio': {
@@ -44,7 +44,12 @@ function options(step: number, f: Filters): Opt[] {
   }
 }
 
-const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Ya. Te hago unas preguntas rápidas y te busco entre todas las propiedades del sitio.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n¿Querés comprar o alquilar?' };
+// Igual que en la portada: los que buscan siguen con preguntas; los dueños van a publicar.
+const OP_Q = '¿Qué querés hacer: comprar, alquilar, vender o poner en alquiler?';
+const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Moya. Te ayudo a buscar entre todas las propiedades del sitio o a publicar la tuya.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n' + OP_Q };
+// "Quiero vender mi casa", "alquilo mi depto", "publicar mi propiedad"...
+const OWNER_RX = /\b(vend(o|er|é|emos)|tasar|publicar|poner(la|lo)? en alquiler|alquil(o|ar|ás|é) (mi|nuestr[oa])|mi (casa|depto|departamento|propiedad|terreno|ph|local) en (venta|alquiler))\b/i;
+const ownerOp = (t: string): 'venta' | 'alquiler' => (/vend|tasar|en venta/i.test(t) ? 'venta' : /alquil/i.test(t) ? 'alquiler' : 'venta');
 
 export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose: () => void; ask: { text: string; n: number } | null }) {
   useLive();
@@ -73,7 +78,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
 
   const apply = (next: Filters, navigate = false) => {
     setF(next);
-    // En el buscador, el listado se filtra en vivo detrás del chat. Desde otra página, Ya te lleva al listado.
+    // En el buscador, el listado se filtra en vivo detrás del chat. Desde otra página, Moya te lleva al listado.
     if (path === '/buscar') router.replace('/buscar' + filtersToQuery(next), { scroll: false });
     else if (navigate) router.push('/buscar' + filtersToQuery(next));
   };
@@ -98,7 +103,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
   const pick = (label: string, patch: Opt[1]) => {
     track('ya_option', { label, step: STEPS[step] });
     if (patch.restart) {
-      setMsgs([{ from: 'bot', text: '¡Arranquemos de nuevo! ¿Querés comprar o alquilar?' }]);
+      setMsgs([{ from: 'bot', text: '¡Arranquemos de nuevo! ' + OP_Q }]);
       setStep(0);
       apply(freshFilters());
       return;
@@ -106,6 +111,11 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
     if (patch.close) {
       onClose();
       if (path !== '/buscar') router.push('/buscar' + filtersToQuery(f));
+      return;
+    }
+    if (patch.owner) {
+      setMsgs((xs) => [...xs, { from: 'me', text: label }]);
+      toOwner(patch.owner);
       return;
     }
     if (patch.btc) {
@@ -118,7 +128,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
     if (patch.op) next = { ...freshFilters(patch.op), extras: [] };
     else if (patch.x) next.extras = next.extras.includes(patch.x) ? next.extras : [...next.extras, patch.x];
     else if (!patch.done) {
-      const { x, done, restart, close, btc, ...rest } = patch;
+      const { x, done, restart, close, btc, owner, ...rest } = patch;
       next = { ...next, ...rest, barrio: rest.zonas ? '' : next.barrio };
     }
     setMsgs((xs) => [...xs, { from: 'me', text: label }]);
@@ -134,11 +144,29 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
     else botSay({ from: 'bot', text: `Van ${search(next).length} opciones. ${question(s, next)}` });
   };
 
+  const toOwner = (op: 'venta' | 'alquiler') => {
+    track('ya_owner', { op });
+    botSay({
+      from: 'bot',
+      text: (op === 'venta' ? '¡Buenísimo, vendamos tu propiedad!' : '¡Buenísimo, pongamos tu propiedad en alquiler!') +
+        '\nPublicás como dueño directo: creás tu cuenta en un minuto, cargás fotos y datos, y las consultas te llegan a vos. Te llevo.',
+    });
+    setStep(STEPS.length - 1);
+    setTimeout(() => {
+      onClose();
+      router.push(`/sumate?tipo=particular&op=${op}`);
+    }, 2600);
+  };
+
   const send = (raw?: string) => {
     const text = (raw ?? draft).trim();
     if (!text) return;
     if (raw === undefined) setDraft('');
     setMsgs((xs) => [...xs, { from: 'me', text }]);
+    if (OWNER_RX.test(text)) {
+      toOwner(ownerOp(text));
+      return;
+    }
     const { next, got } = parseNatural(text, f);
     track('ya_text', { text, understood: got });
     if (!got.length) {
@@ -152,7 +180,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
   };
 
   const reply = (next: Filters, got: string[]) => {
-    // Si faltan datos, Ya sigue preguntando; si no, muestra resultados.
+    // Si faltan datos, Moya sigue preguntando; si no, muestra resultados.
     const missing = STEPS.findIndex((k) => (k === 'tipo' && next.tipo === 'all') || (k === 'zona' && !next.zonas.length) || (k === 'precio' && next.pmax == null));
     const n = search(next).length;
     if (missing > 0 && n > 3) {
@@ -176,11 +204,11 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
   if (!open) return null;
   const opts = typing ? [] : options(step, f);
   return (
-    <section className="ya" aria-label="Asistente Ya" role="dialog">
+    <section className="ya" aria-label="Asistente Moya" role="dialog">
       <div className="ya-head">
-        <span className="ya-av">ya</span>
+        <span className="ya-av">moya</span>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700 }}>Ya, tu asistente</div>
+          <div style={{ fontWeight: 700 }}>Moya, tu asistente</div>
           <div style={{ fontSize: 12, color: 'var(--soft)' }}>{path === '/buscar' ? 'Filtra el listado mientras charlamos' : 'Busca entre todas las propiedades del sitio'}</div>
         </div>
         <button onClick={() => pick('Empezar de nuevo', { restart: true })} style={{ minHeight: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #322E6B', background: 'transparent', color: '#fff', fontSize: 12 }}>
@@ -212,7 +240,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
           </div>
         ))}
         {typing && (
-          <div className="bub bot typing" aria-label="Ya está escribiendo">
+          <div className="bub bot typing" aria-label="Moya está escribiendo">
             <i /><i /><i />
           </div>
         )}
@@ -225,7 +253,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
         ))}
       </div>
       <form className="row" style={{ padding: '10px 12px 12px', gap: 8, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <label htmlFor="ya-in" className="sr-only">Escribile a Ya</label>
+        <label htmlFor="ya-in" className="sr-only">Escribile a Moya</label>
         <input ref={input} id="ya-in" className="input" style={{ flex: 1, minWidth: 0, borderRadius: 12 }} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ej: casa con pileta en Chacras" autoComplete="off" />
         <button className="btn btn-primary" type="submit">Enviar</button>
       </form>

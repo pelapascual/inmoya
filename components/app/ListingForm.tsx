@@ -95,7 +95,7 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
     setMUrl('');
     setUpErr('');
   };
-  const caption = `${title || 'Nueva propiedad'} en ${init.barrio || z?.name || ''} · ${cur === 'USD' ? 'USD' : '$'} ${Number(price || 0).toLocaleString('es-AR')}${op === 'alquiler' ? '/mes' : ''}. Mirá la ficha completa en inmoya (link en bio) #mendoza #${(z?.name || 'mendoza').toLowerCase().replace(/\s/g, '')} #${op === 'venta' ? 'enventa' : 'enalquiler'}`;
+  const caption = `${title || 'Nueva propiedad'} en ${init.barrio || z?.name || ''} · ${cur === 'USD' ? 'USD' : '$'} ${Number(price || 0).toLocaleString('es-AR')}${op === 'alquiler' ? '/mes' : op === 'temporario' ? '/noche' : ''}. Mirá la ficha completa en inmoya (link en bio) #mendoza #${(z?.name || 'mendoza').toLowerCase().replace(/\s/g, '')} #${op === 'venta' ? 'enventa' : 'enalquiler'}`;
 
   return (
     <form action={action} className="ap-main">

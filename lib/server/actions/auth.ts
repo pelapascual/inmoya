@@ -83,8 +83,8 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   });
   mailSignup(userId.bizId);
   if (!me) await startSession(userId.uid);
-  const next = String(fd.get('next') || '');
-  redirect(kind === 'particular' && /^\/panel\/(importar|propiedades\/nueva\?op=(venta|alquiler|temporario))$/.test(next) ? next : '/panel?bienvenida=1');
+  const op = String(fd.get('op') || '');
+  redirect(fd.get('ir') === 'importar' ? '/panel/importar' : op === 'venta' || op === 'alquiler' || op === 'temporario' ? `/panel/propiedades/nueva?op=${op}` : '/panel?bienvenida=1');
 }
 
 export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {

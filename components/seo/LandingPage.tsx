@@ -3,12 +3,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ColsPicker } from '../ColsPicker';
 import { PropertyCard } from '@/components/PropertyCard';
 import { ZONES, fmtC } from '@/lib/data';
 import { TIPOS, tipoDef } from '@/lib/tipos';
 import type { Op, Prop } from '@/lib/types';
 import {
-  MAIN_TIPOS, OPS, ZONE_SEO, breadcrumbLd, itemListLd, landingPath, landingSearchHref, landingTitle, ldJson, matches, opDef, parseLanding, zoneSeoName,
+  MAIN_TIPOS, OG_LOGO, OPS, ZONE_SEO, breadcrumbLd, itemListLd, landingPath, landingSearchHref, landingTitle, ldJson, matches, opDef, parseLanding, zoneSeoName,
   type Landing,
 } from '@/lib/seo';
 import { publicProps } from '@/lib/server/listings';
@@ -61,7 +62,7 @@ export async function landingMetadata(op: Op, { params }: LandingParams): Promis
     description,
     alternates: { canonical: path },
     robots: indexable(l, n) ? undefined : { index: false, follow: true },
-    openGraph: { title: `${title} · inmoya`, description, url: path, type: 'website', siteName: 'inmoya', locale: 'es_AR', images: [{ url: '/og/sitio', width: 1200, height: 630 }] },
+    openGraph: { title: `${title} · inmoya`, description, url: path, type: 'website', siteName: 'inmoya', locale: 'es_AR', images: [OG_LOGO] },
   };
 }
 
@@ -151,6 +152,7 @@ export async function LandingPage({ op, params }: { op: Op; params: LandingParam
 
       {n > 0 && (
         <section className="section" aria-label="Avisos">
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}><ColsPicker /></div>
           <div className="grid-cards">
             {list.slice(0, 60).map((p, i) => (
               <PropertyCard key={p.id} p={p} index={i} />

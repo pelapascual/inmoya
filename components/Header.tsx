@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { IconClose, IconMenu } from './Icons';
+import { HeaderBell } from './pwa/HeaderBell';
 
 // Menú aprobado por Pela: lo principal es buscar dónde vivir; después temporarios.
 const LINKS = [
@@ -11,6 +12,8 @@ const LINKS = [
   { href: '/buscar?op=alquiler', label: 'Alquilar' },
   { href: '/buscar?op=temporario', label: 'Temporarios' },
   { href: '/mis-alertas', label: 'Mis alertas' },
+  { href: '/servicios', label: 'Servicios' },
+  { href: '/para-inmobiliarias', label: 'Para inmobiliarias' },
 ];
 
 function NavLinks({ onClick }: { onClick?: () => void }) {
@@ -49,7 +52,7 @@ export function Header() {
           <Link href="/" className="logo" aria-label="inmoya, inicio">
             inmo<b>ya</b>
           </Link>
-          <Link href="/#regiones" className="hdr-region" data-track="hdr_region">
+          <Link href="/regiones" className="hdr-region" data-track="hdr_region">
             <span className="dotlive" aria-hidden="true" /> Gran Mendoza
           </Link>
           <nav className="nav" aria-label="Principal">
@@ -58,6 +61,7 @@ export function Header() {
             </Suspense>
           </nav>
           <div className="hdr-cta">
+            <HeaderBell />
             <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>
             <Link href="/publica-tu-casa" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_casa">
               Publicá tu casa

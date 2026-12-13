@@ -1,4 +1,5 @@
 'use client';
+import { ColsPicker } from '../ColsPicker';
 import { ShareButton } from '../ShareButton';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -190,16 +191,16 @@ export function SearchApp() {
               (e.currentTarget.elements.namedItem('yaq') as HTMLInputElement).value = '';
             }}
           >
-            <span className="ya-av" aria-hidden="true">ya</span>
-            <label htmlFor="yaq" className="sr-only">Contale a Ya qué buscás</label>
-            <input id="yaq" name="yaq" placeholder="Contale a Ya qué buscás: “casa con patio cerca del Parque”" autoComplete="off" />
+            <span className="ya-av" aria-hidden="true">moya</span>
+            <label htmlFor="yaq" className="sr-only">Contale a Moya qué buscás</label>
+            <input id="yaq" name="yaq" placeholder="Contale a Moya qué buscás: “casa con patio cerca del Parque”" autoComplete="off" />
             <button className="btn btn-primary" type="submit">Preguntar</button>
           </form>
           <div className="sbar-row">
             <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['temporario', 'Temporarios']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
             <label className="sr-only" htmlFor="tipo-top">Tipo de propiedad</label>
             <select id="tipo-top" className="select sbar-tipo" value={f.tipo} onChange={(e) => pickTipo(e.target.value as Tipo | 'all')}>
-              <option value="all">Para vivir (todo)</option>
+              <option value="all">Todos los tipos</option>
               {GROUPS.map((g) => <optgroup key={g.id} label={g.name}>{TIPOS.filter((t) => t.group === g.id).map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</optgroup>)}
             </select>
             <div className="sbar-zones">
@@ -271,7 +272,7 @@ export function SearchApp() {
                 <span className="lbl">Tipo</span>
                 <div className="tipo-groups">
                   <div className="chips">
-                    <button className="chip sq" aria-pressed={f.tipo === 'all'} onClick={() => pickTipo('all')}>Todo para vivir</button>
+                    <button className="chip sq" aria-pressed={f.tipo === 'all'} onClick={() => pickTipo('all')}>Todos</button>
                     {TIPOS.filter((t) => t.group === 'vivienda').map((t) => (
                       <button key={t.id} className="chip sq" aria-pressed={f.tipo === t.id} onClick={() => pickTipo(t.id)}>
                         {t.id === 'Casa' || t.id === 'Quinta' ? <IconHouse size={16} /> : <IconBuilding size={16} />}
@@ -418,6 +419,7 @@ export function SearchApp() {
                 <option value="new">Más nuevas</option>
               </select>
               <button className="btn btn-primary" data-track="alerta_boton" onClick={() => setAlert('boton')}>Avisame cuando entre algo</button>
+              <ColsPicker />
               <ShareButton path={'/buscar?' + filtersToQuery(f)} title={`${list.length} ${tipoTxt} ${opEn} en ${where} · inmoya`} text={`Mirá estas ${tipoTxt} ${opEn} en ${where} que encontré en inmoya`} campaign="busqueda" />
             </div>
           </div>

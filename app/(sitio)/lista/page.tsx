@@ -4,12 +4,13 @@ import { PropertyCard } from '@/components/PropertyCard';
 import { propById } from '@/lib/data';
 import { publicPropById } from '@/lib/server/listings';
 import type { Prop } from '@/lib/types';
+import { OG_LOGO } from '@/lib/seo';
 
 // Lista de propiedades que alguien compartió (por ejemplo sus favoritas).
 export const metadata: Metadata = {
   title: 'Propiedades que te compartieron',
   robots: { index: false },
-  openGraph: { siteName: 'inmoya', title: 'Te compartieron estas propiedades', description: 'Mirá la lista en inmoya.', images: [{ url: '/og/sitio', width: 1200, height: 630 }] },
+  openGraph: { siteName: 'inmoya', title: 'Te compartieron estas propiedades', description: 'Mirá la lista en inmoya.', images: [OG_LOGO] },
 };
 
 export default async function Lista({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {

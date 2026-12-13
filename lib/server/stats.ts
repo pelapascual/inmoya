@@ -10,12 +10,12 @@ const CONTACT = ['whatsapp', 'llamar', 'agendar_visita', 'ver_negocio'];
 export const CLICK_LABELS: Record<string, string> = {
   whatsapp: 'WhatsApp', llamar: 'Llamar', agendar_visita: 'Agendar visita', ver_negocio: 'Ver el negocio', instagram: 'Instagram',
   compartir: 'Compartir', alerta_precio: 'Avisame si baja', card_open: 'Abrir ficha desde resultados', btc_ver_ficha: 'Abrir desde Buscá tu casa',
-  media_play: 'Ver video o 360', story_slide: 'Pasar fotos', fav: 'Guardar en favoritos', lead: 'Enviar consulta', ya_result: 'Abrir desde Ya',
+  media_play: 'Ver video o 360', story_slide: 'Pasar fotos', fav: 'Guardar en favoritos', lead: 'Enviar consulta', ya_result: 'Abrir desde Moya',
   nav: 'Menú', publica_gratis: 'Publicá tu propiedad', registrar_inmo: 'Sumar mi negocio', ingresar: 'Ingresar', stage_btc: 'Portada: Buscá tu casa',
   stage_filtros: 'Portada: filtros', zone_card: 'Tarjeta de zona', featured: 'Destacadas', ver_mas: 'Ver más resultados', promo_btc: 'Promo Buscá tu casa',
   region: 'Elegir región', region_pill: 'Cambiar región', hdr_region: 'Región (menú)', service: 'Servicios', sim_bancos: 'Simulador de crédito',
-  seg: 'Selector', ficha_view: 'Ver ficha', filter: 'Usar un filtro', filters_open: 'Abrir filtros', ya_open: 'Abrir Ya', ya_option: 'Elegir opción en Ya',
-  ya_text: 'Escribirle a Ya', stage_ask: 'Preguntar en la portada', stage_zone: 'Tocar zona en el mapa', btc_input: 'Completar Buscá tu casa', btc_select: 'Elegir casa en Buscá tu casa',
+  seg: 'Selector', ficha_view: 'Ver ficha', filter: 'Usar un filtro', filters_open: 'Abrir filtros', ya_open: 'Abrir Moya', ya_owner: 'Elegir vender o alquilar su propiedad en Moya', ya_option: 'Elegir opción en Moya',
+  ya_text: 'Escribirle a Moya', stage_ask: 'Preguntar en la portada', stage_zone: 'Tocar zona en el mapa', btc_input: 'Completar Buscá tu casa', btc_select: 'Elegir casa en Buscá tu casa',
 };
 export const clickLabel = (n: string) => CLICK_LABELS[n] ?? n.replace(/_/g, ' ');
 

@@ -131,7 +131,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                           </div>
                         </div>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS') + (l.op === 'alquiler' ? '/mes' : '') : '—'}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS') + (l.op === 'alquiler' ? '/mes' : l.op === 'temporario' ? '/noche' : '') : '—'}</td>
                       <td>
                         <span className={pillCls(l.status)}>{STATUS_LABEL[l.status] ?? l.status}</span>
                         {l.reject_reason && <div className="tiny" style={{ color: 'var(--sun-d)', maxWidth: 180 }}>{l.reject_reason}</div>}
@@ -142,6 +142,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                       <td>
                         <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                           <Link href={`/panel/propiedades/${l.id}`} className="btn sm btn-line">Editar</Link>
+                          <Link href={`/panel/propiedades/${l.id}/posteo`} className="btn sm btn-line" title="Crear posteo para Instagram">Posteo</Link>
                           {l.status === 'activa' && !feat && plan.featured > featUsed && (
                             <form action={featureListing}><input type="hidden" name="id" value={l.id} /><button className="btn sm btn-mint">Destacar</button></form>
                           )}
