@@ -137,7 +137,8 @@ export function fromPage(html: string, url: string): Draft {
   const d = fromText(`${title}. ${desc}. ${ldText} ${body.slice(0, 4000)}`);
   d.title = title.split(/[|–-]\s*(zonaprop|argenprop|inmoclick|mercadolibre|inmoup)/i)[0].trim().slice(0, 90) || undefined;
   d.description = desc || d.description?.slice(0, 1500);
-  d.photoUrls = [...images].filter((u) => /^https?:\/\//.test(u)).map((u) => new URL(u, url).toString()).slice(0, 15);
+  const seeds = [...images].filter((u) => /^https?:\/\//.test(u)).map((u) => new URL(u, url).toString());
+  d.photoUrls = pickGallery(seeds, galleryCandidates(html, url), url);
   d.external_id = url;
   // Airbnb, Booking, Vrbo...: siempre es temporario; guardamos el link para mostrar "también en Airbnb".
   let host = '';
@@ -239,7 +240,7 @@ export function fromRecord(r: Record<string, string>, extraImages: string[] = []
     barrio: get(r, 'barrio') || z.barrio || base.barrio, calle: get(r, 'calle') || undefined, price: price || base.price, exp: n('expensas') || base.exp,
     m2: n('m2') || base.m2, m2t: n('m2t') || n('m2') || base.m2t, amb: n('ambientes') || base.amb, dorms: n('dormitorios') || base.dorms,
     baths: n('banos') || base.baths, cochera: n('cocheras') || base.cochera, antig: n('antiguedad'), description: get(r, 'descripcion') || undefined,
-    photoUrls: [...new Set(photos)].slice(0, 15), media,
+    photoUrls: [...new Set(photos)].slice(0, 40), media,
   };
   if (!all.trim()) d.missing.push('todo');
   return withMissing(d);
@@ -268,3 +269,91 @@ export const CSV_TEMPLATE =
   'codigo;operacion;tipo;zona;barrio;direccion;precio;moneda;expensas;m2_cubiertos;m2_totales;ambientes;dormitorios;banos;cocheras;antiguedad;descripcion;fotos;video\n' +
   'A-101;venta;casa;Chacras de Coria;Chacras de Coria;Viamonte 4200;185000;USD;0;160;600;4;3;2;1;10;"Casa con pileta y vista a la precordillera";https://tusitio.com/foto1.jpg|https://tusitio.com/foto2.jpg;https://www.youtube.com/watch?v=xxxx\n' +
   'A-102;alquiler;departamento;Ciudad;5ª Sección;Belgrano 1100;650000;ARS;85000;55;60;2;1;1;0;5;"Depto luminoso cerca del parque";;\n';
+
+// ---------- Galería: juntar TODAS las fotos del aviso ----------
+const IMG_RE = /https?:\/\/[^\s"'<>()\\,]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>()\\]*)?/gi;
+const JUNK = /(logo|icon|favicon|avatar|sprite|placeholder|banner|badge|flag|emoji|marker|pin[-_.]|loading|spinner|blank|pixel|1x1|watermark|whatsapp|facebook|instagram|google|apple-touch|qr[-_.]|\/ads?\/|publicidad)/i;
+
+/** Clave para detectar la misma foto en distintos tamaños. */
+function photoKey(u: string) {
+  try {
+    const x = new URL(u);
+    const p = x.pathname.toLowerCase()
+      .replace(/\/(thumbs?|thumbnails?|small|medium|large|big|full|original|resized?|\d{2,4}x\d{2,4}|w_?\d+|h_?\d+)\//g, '/')
+      .replace(/[-_.](thumb|small|medium|large|big|full|orig|sm|md|lg|xl|\d{2,4}x\d{2,4}|w\d{2,4}|h\d{2,4}|\d{3,4}w?)(?=\.[a-z]+$)/g, '')
+      .replace(/\.(jpe?g|png|webp|avif)$/, '');
+    return x.hostname.replace(/^(img|images?|static|cdn|media)\d*\./, '') + p;
+  } catch { return u; }
+}
+/** Puntaje de "tamaño" para quedarse con la versión más grande. */
+function sizeScore(u: string) {
+  const l = u.toLowerCase();
+  let s = 0;
+  const m = l.match(/(\d{3,4})x(\d{3,4})/); if (m) s = Number(m[1]);
+  const w = l.match(/[?&/_-]w(?:idth)?[=_]?(\d{3,4})/); if (w) s = Math.max(s, Number(w[1]));
+  if (/thumb|small|_s\.|-s\.|\/s\//.test(l)) s -= 500;
+  if (/full|original|large|big|_xl|-xl|1600|1920|2048/.test(l)) s += 400;
+  return s;
+}
+
+/** Saca todas las URLs de imágenes del HTML (atributos, srcset, data-src, JSON embebido, scripts). */
+export function galleryCandidates(html: string, base: string): string[] {
+  const txt = html
+    .replace(/\\+u002[fF]/g, '/').replace(/\\+\//g, '/').replace(/\\+u0026/g, '&').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x2F;/gi, '/');
+  const out: string[] = [];
+  // srcset / data-srcset: quedarse con el candidato más ancho
+  for (const m of txt.matchAll(/(?:data-)?srcset=["']([^"']+)["']/gi)) {
+    const parts = m[1].split(',').map((s) => s.trim().split(/\s+/)).filter((p) => p[0]);
+    parts.sort((a, b) => parseFloat(b[1] || '0') - parseFloat(a[1] || '0'));
+    if (parts[0]) out.push(parts[0][0]);
+  }
+  // atributos sueltos con rutas relativas (src, data-src, data-lazy, data-original, href, content)
+  for (const m of txt.matchAll(/(?:src|data-[a-z-]*src|data-lazy|data-original|data-full|data-zoom(?:-image)?|data-image|href|content)=["']([^"']+?\.(?:jpe?g|png|webp|avif)(?:\?[^"']*)?)["']/gi)) out.push(m[1]);
+  // optimizadores de imágenes (/_next/image?url=..., cdn-cgi, etc.): la original va codificada
+  for (const m of txt.matchAll(/[?&](?:url|src|image)=(https?%3A%2F%2F[^&"'\s]+)/gi)) { try { out.push(decodeURIComponent(m[1])); } catch {} }
+  // cualquier URL absoluta de imagen en el resto (JSON embebido, scripts, estilos)
+  for (const m of txt.matchAll(IMG_RE)) out.push(m[0]);
+  const seen = new Set<string>();
+  const res: string[] = [];
+  for (const raw of out) {
+    let u: string;
+    try { u = new URL(decode(raw).trim(), base).toString(); } catch { continue; }
+    if (!/^https?:/.test(u) || JUNK.test(u) || /\.svg(\?|$)/i.test(u)) continue;
+    if (seen.has(u)) continue;
+    seen.add(u); res.push(u);
+  }
+  return res;
+}
+
+/** Elige las fotos del aviso (no las de "propiedades similares") y saca duplicados por tamaño. */
+export function pickGallery(seeds: string[], cands: string[], pageUrl: string, max = 40): string[] {
+  const all = [...seeds, ...cands];
+  let chosen = all;
+  const dir = (u: string) => { try { const x = new URL(u); return x.hostname + x.pathname.replace(/\/[^/]*$/, '/'); } catch { return ''; } };
+  if (seeds.length) {
+    // 1) mismas carpetas que la foto principal
+    const dirs = new Set(seeds.map(dir));
+    const sameDir = all.filter((u) => dirs.has(dir(u)));
+    // 2) rutas que llevan los números del link del aviso (ej. /79085/335/)
+    let ids: string[] = [];
+    try { ids = (new URL(pageUrl).pathname.match(/\d{2,}/g) ?? []); } catch {}
+    const seedIds = ids.filter((id) => seeds.some((s) => new RegExp(`[/_=-]${id}(?:[/_.-]|$)`).test(s)));
+    const byId = seedIds.length ? all.filter((u) => seedIds.every((id) => new RegExp(`[/_=-]${id}(?:[/_.-]|$)`).test(u))) : [];
+    const uniq = (a: string[]) => new Set(a.map(photoKey)).size;
+    const best = [sameDir, byId].sort((a, b) => uniq(b) - uniq(a))[0];
+    // Si la carpeta es genérica (comparte fotos de otros avisos), ids gana; si nada sirve, quedamos con las semillas + mismo host
+    if (uniq(best) > uniq(seeds)) chosen = best;
+    else {
+      const hosts = new Set(seeds.map((s) => { try { return new URL(s).hostname; } catch { return ''; } }));
+      const sameHost = all.filter((u) => { try { return hosts.has(new URL(u).hostname); } catch { return false; } });
+      chosen = uniq(sameHost) <= 60 ? sameHost : seeds;
+    }
+  }
+  const byKey = new Map<string, string>();
+  for (const u of chosen) {
+    const k = photoKey(u);
+    const prev = byKey.get(k);
+    if (!prev || sizeScore(u) > sizeScore(prev)) byKey.set(k, u);
+  }
+  return [...byKey.values()].slice(0, max);
+}

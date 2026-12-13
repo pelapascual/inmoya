@@ -10,12 +10,13 @@ export function logImport(bizId: number, source: string, result: string) {
 }
 
 async function downloadPhotos(bizId: number, urls: string[]) {
-  const out: string[] = [];
-  for (const u of urls.slice(0, 12)) {
-    const p = await savePhotoFromUrl(bizId, u);
-    if (p) out.push(p);
-  }
-  return out;
+  // Hasta 40 fotos, de a 4 en paralelo, respetando el orden del aviso.
+  const list = urls.slice(0, 40);
+  const res: (string | null)[] = new Array(list.length).fill(null);
+  let i = 0;
+  const worker = async () => { while (i < list.length) { const k = i++; res[k] = await savePhotoFromUrl(bizId, list[k]).catch(() => null); } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return res.filter((p): p is string => !!p);
 }
 
 /** Inserta o actualiza una propiedad importada. Las nuevas quedan en borrador para revisarlas. */
