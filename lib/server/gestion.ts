@@ -30,8 +30,10 @@ export function gestionState(biz: Pick<Business, 'id'>) {
   const until = r.gestion_until ?? 0;
   const status = r.gestion_status;
   const grace = status === 'activa' ? GRACE_DAYS * DAY : 0;
-  const active = !!status && until + grace > now();
-  return { status, until, active, trial: status === 'prueba', daysLeft: Math.max(0, Math.ceil((until - now()) / DAY)) };
+  // Cortesía sin fecha (la da el super admin): no vence nunca.
+  const forever = status === 'cortesia' && !r.gestion_until;
+  const active = !!status && (forever || until + grace > now());
+  return { status, until, active, forever, trial: status === 'prueba', daysLeft: forever ? Infinity : Math.max(0, Math.ceil((until - now()) / DAY)) };
 }
 
 /** Para cada página de /gestion: hace falta cuenta de negocio y el módulo activo (o ser super admin). */

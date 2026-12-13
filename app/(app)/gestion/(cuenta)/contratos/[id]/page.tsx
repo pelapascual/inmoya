@@ -6,6 +6,8 @@ import { applyAdjustment, deleteContract, payRent, sendWhatsApp, setContractStat
 import { ContractForm } from '@/components/gestion/ContractForm';
 import { StatePill, WaButton } from '@/components/gestion/Wa';
 import { FilePick } from '@/components/gestion/FilePick';
+import { suggestFor } from '@/lib/server/indices';
+import { isMonthly } from '@/lib/indices';
 import { TEMPLATES, everyLabel, fmtDate, fmtPeriod, indexLabel, money, nextAdjust, templateLabel, today, type MsgCtx } from '@/lib/gestion';
 
 export const metadata = { title: 'Contrato' };
@@ -45,6 +47,8 @@ export default async function Contrato({ params, searchParams }: { params: Promi
   const adjs = db().prepare('SELECT * FROM g_adjustments WHERE contract_id = ? ORDER BY date DESC').all(c.id) as { id: number; date: string; from_amount: number; to_amount: number; pct: number; note: string | null }[];
   const msgs = db().prepare('SELECT * FROM g_msgs WHERE contract_id = ? ORDER BY ts DESC LIMIT 20').all(c.id) as unknown as GMsg[];
   const next = nextAdjust(c);
+  const sug = next ? suggestFor(c, next) : null;
+  const ix = (p: { date: string; value: number }) => `${p.value.toLocaleString('es-AR', { maximumFractionDigits: 4 })} (${isMonthly(c.index_kind) ? fmtPeriod(p.date.slice(0, 7)).toLowerCase() : fmtDate(p.date)})`;
   const d = today();
   const back = `/gestion/contratos/${c.id}`;
   const cur = rents.find((r) => r.status !== 'pagado' && r.period <= d.slice(0, 7)) ?? rents.find((r) => r.status !== 'pagado');
@@ -97,11 +101,17 @@ export default async function Contrato({ params, searchParams }: { params: Promi
           {c.index_kind === 'sin' ? <p className="small muted" style={{ margin: 0 }}>Este contrato no tiene ajustes. Si hace falta cambiar el monto, editá el contrato.</p> : (
             <>
               <p className="small" style={{ margin: 0 }}>{next ? <>El próximo es el <b>{fmtDate(next)}</b>{next <= d ? ' (ya toca)' : ''}.</> : 'No quedan ajustes antes del fin del contrato.'} {WHERE[c.index_kind] && <>El valor del índice lo publica el <a href={WHERE[c.index_kind][1]} target="_blank" rel="noopener">{WHERE[c.index_kind][0]}</a>.</>}</p>
+              {sug && (
+                <div className="okmsg" style={{ display: 'grid', gap: 4 }}>
+                  <span>Según el {indexLabel(c.index_kind)}: <b>+{sug.pct.toLocaleString('es-AR')}%</b> → {money(Math.round(c.rent * (1 + sug.pct / 100)), c.currency)} por mes.</span>
+                  <span className="small">De {ix(sug.from)} a {ix(sug.to)}.{sug.partial ? ' Todavía no salió el último dato: es un cálculo con lo publicado hasta hoy y se completa solo.' : ''}</span>
+                </div>
+              )}
               <form action={applyAdjustment} style={{ display: 'grid', gap: 10 }}>
                 <input type="hidden" name="id" value={c.id} />
                 <div className="f2">
                   <label className="fld"><span>Desde</span><input className="inp" type="date" name="date" defaultValue={next ?? d} /></label>
-                  <label className="fld"><span>Porcentaje de aumento</span><input className="inp" name="pct" inputMode="decimal" defaultValue={c.index_kind === 'fijo' ? c.index_pct : ''} placeholder="Ej: 8,4" /></label>
+                  <label className="fld"><span>Porcentaje de aumento</span><input className="inp" name="pct" inputMode="decimal" defaultValue={c.index_kind === 'fijo' ? c.index_pct : sug && !sug.partial ? String(sug.pct).replace('.', ',') : ''} placeholder={sug ? String(sug.pct).replace('.', ',') : 'Ej: 8,4'} /></label>
                 </div>
                 {c.index_kind !== 'fijo' && (
                   <details className="gmore"><summary>Calcular con los valores del índice</summary>

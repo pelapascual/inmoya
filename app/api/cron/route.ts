@@ -13,6 +13,7 @@ import { dailyMails } from '@/lib/server/notify';
 import { personalPushes } from '@/lib/server/push';
 import { syncAllIcal } from '@/lib/server/ical';
 import { weeklyCron } from '@/lib/server/weekly';
+import { updateIndices } from '@/lib/server/indices';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -42,5 +43,8 @@ export async function GET(req: NextRequest) {
   const mc = mpConf();
   if (mc.pause_on) { const p = pauseUnpaid(mc.grace_days); p.forEach(mailPausedUnpaid); out.push(`Negocios pausados por falta de pago: ${p.length}`); }
   out.push(`Facturas reintentadas: ${await retryInvoices()}`);
+  // Índices para los aumentos de inmoya Gestión (IPC, ICL, CER).
+  const ix = await updateIndices();
+  out.push(`Índices: ${Object.entries(ix.ok).map(([k, n]) => `${k} ${n}`).join(', ') || 'sin novedades'}${Object.keys(ix.err).length ? ` · errores: ${Object.entries(ix.err).map(([k, e]) => `${k} ${e}`).join(', ')}` : ''}`);
   return new Response(out.join('\n') || 'Sin feeds', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

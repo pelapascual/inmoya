@@ -3,6 +3,7 @@ import { db } from '@/lib/server/db';
 import { contractsOf, ensureRents, requireGestion } from '@/lib/server/gestion';
 import { payRent } from '@/lib/server/actions/gestion';
 import { WaButton } from '@/components/gestion/Wa';
+import { suggestFor } from '@/lib/server/indices';
 import { TEMPLATES, addDays, billLabel, daysBetween, fmtDate, fmtPeriod, indexShort, money, nextAdjust, payerLabel, thisPeriod, today } from '@/lib/gestion';
 
 export const metadata = { title: 'Tablero' };
@@ -36,7 +37,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
      LEFT JOIN g_contracts c ON c.id = (SELECT id FROM g_contracts WHERE unit_id = u.id AND status = 'vigente' ORDER BY start DESC LIMIT 1) LEFT JOIN g_people p ON p.id = c.tenant_id
      WHERE b.business_id = ? AND b.status = 'pendiente' AND b.due IS NOT NULL AND b.due <= ? ORDER BY b.due`,
   ).all(biz.id, addDays(d, 7)) as unknown as BillRow[];
-  const adjust = contracts.map((c) => ({ c, next: nextAdjust(c) })).filter((x) => x.next && x.next <= addDays(d, 30)).sort((a, b) => a.next!.localeCompare(b.next!));
+  const adjust = contracts.map((c) => ({ c, next: nextAdjust(c) })).filter((x) => x.next && x.next <= addDays(d, 30)).sort((a, b) => a.next!.localeCompare(b.next!)).map((x) => ({ ...x, sug: suggestFor(x.c, x.next!) }));
   const ending = contracts.filter((c) => c.end <= addDays(d, 90)).sort((a, b) => a.end.localeCompare(b.end));
   const todo = late.length + soon.length + bills.length + adjust.length + ending.length;
   const ctx = (r: { tenant: string | null; unit: string }) => ({ tenant: r.tenant?.split(' ')[0] ?? '', unit: r.unit, biz: biz.name });
@@ -98,9 +99,9 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
               </div>
             </div>
           ))}
-          {adjust.map(({ c, next }) => (
+          {adjust.map(({ c, next, sug }) => (
             <div key={'a' + c.id}>
-              <div className="what"><span className="ic g">↗</span><div><b>Toca aumento: {c.unit_name}</b><span>{indexShort(c.index_kind)}{c.index_kind === 'fijo' ? ` ${c.index_pct}%` : ''} · desde el {fmtDate(next)} · hoy paga {money(c.rent, c.currency)}</span></div></div>
+              <div className="what"><span className="ic g">↗</span><div><b>Toca aumento: {c.unit_name}</b><span>{indexShort(c.index_kind)}{c.index_kind === 'fijo' ? ` ${c.index_pct}%` : sug ? ` +${sug.pct.toLocaleString('es-AR')}%${sug.partial ? ' (parcial)' : ''}` : ''} · desde el {fmtDate(next)} · hoy paga {money(c.rent, c.currency)}</span></div></div>
               <Link className="btn btn-line sm" href={`/gestion/contratos/${c.id}#ajuste`}>Calcular aumento</Link>
             </div>
           ))}

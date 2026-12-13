@@ -28,6 +28,14 @@ export async function activateTrial() {
   redirect('/gestion?ok=bienvenida');
 }
 
+/** "No me interesa": oculta la oferta de Gestión del panel de Negocios. */
+export async function hideGestionOffer() {
+  const { biz } = await requireBusiness();
+  const st = JSON.parse(biz.settings || '{}');
+  db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify({ ...st, gesOffer: 'oculta' }), biz.id);
+  redirect('/panel');
+}
+
 /** Contratar (o renovar) el abono: genera el cobro y lleva a Pagos, donde se paga como cualquier otro. */
 export async function subscribeGestion() {
   const { biz } = await requireBusiness('/gestion/alta');
@@ -99,13 +107,39 @@ export async function deleteUnit(fd: FormData) {
 }
 
 // ——— Contratos ———
+const LISTING_TIPO: Record<string, string> = { Casa: 'Casa', Depto: 'Depto', PH: 'PH', Oficina: 'Oficina', Local: 'Local', Consultorio: 'Consultorio', Cochera: 'Cochera', Galpon: 'Galpon', Quinta: 'Quinta', Hotel: 'Cabaña', Terreno: 'Terreno' };
+
+/** Crea (o reusa) la propiedad administrada a partir de un aviso del negocio. */
+function unitFromListing(bizId: number, listingId: number) {
+  const ex = db().prepare('SELECT id FROM g_units WHERE business_id = ? AND listing_id = ?').get(bizId, listingId) as { id: number } | undefined;
+  if (ex) return ex.id;
+  const l = db().prepare('SELECT id, title, tipo, calle, barrio, zona FROM listings WHERE id = ? AND business_id = ?').get(listingId, bizId) as { id: number; title: string | null; tipo: string; calle: string | null; barrio: string | null; zona: string } | undefined;
+  if (!l) return 0;
+  const tipo = LISTING_TIPO[l.tipo] ?? 'Otro';
+  const name = (l.title || `${tipo === 'Depto' ? 'Depto' : tipo} ${l.calle || l.barrio || ''}`).trim().slice(0, 120);
+  return Number(db().prepare('INSERT INTO g_units (business_id, listing_id, name, tipo, modalidad, address, zona, created_at) VALUES (?,?,?,?,?,?,?,?)').run(
+    bizId, l.id, name, tipo, ['Oficina', 'Local', 'Consultorio', 'Galpon'].includes(tipo) ? 'comercial' : 'mensual', l.calle, l.barrio, now(),
+  ).lastInsertRowid);
+}
+
+/** Pasa a inquilino a quien hizo la consulta por el aviso. */
+function personFromLead(bizId: number, leadId: number) {
+  const l = db().prepare('SELECT name, contact FROM leads WHERE id = ? AND business_id = ?').get(leadId, bizId) as { name: string; contact: string } | undefined;
+  if (!l) return null;
+  const mail = l.contact.includes('@') ? l.contact.trim() : null;
+  return Number(db().prepare("INSERT INTO g_people (business_id, role, name, whatsapp, email, created_at) VALUES (?, 'inquilino', ?, ?, ?, ?)").run(bizId, l.name.slice(0, 120), mail ? null : l.contact.slice(0, 30), mail, now()).lastInsertRowid);
+}
+
 export async function saveContract(fd: FormData) {
   const { biz } = await requireGestion();
   const id = Number(fd.get('id')) || 0;
-  const unit = Number(fd.get('unit_id'));
-  if (!db().prepare('SELECT 1 FROM g_units WHERE id = ? AND business_id = ?').get(unit, biz.id)) redirect(withOk(back(fd, '/gestion/contratos/nuevo'), 'falta-propiedad'));
-  // Inquilino: elegido de la lista o cargado en el momento.
-  let tenant = Number(fd.get('tenant_id')) || null;
+  // La propiedad puede venir de un aviso publicado que se acaba de alquilar ("listing:ID"): se crea enlazada.
+  const rawUnit = t(fd, 'unit_id', 30);
+  const unit = rawUnit.startsWith('listing:') ? unitFromListing(biz.id, Number(rawUnit.slice(8))) : Number(rawUnit);
+  if (!unit || !db().prepare('SELECT 1 FROM g_units WHERE id = ? AND business_id = ?').get(unit, biz.id)) redirect(withOk(back(fd, '/gestion/contratos/nuevo'), 'falta-propiedad'));
+  // Inquilino: elegido de la lista, sacado de una consulta del aviso ("lead:ID") o cargado en el momento.
+  const rawTenant = t(fd, 'tenant_id', 30);
+  let tenant = rawTenant.startsWith('lead:') ? personFromLead(biz.id, Number(rawTenant.slice(5))) : Number(rawTenant) || null;
   if (tenant && !db().prepare('SELECT 1 FROM g_people WHERE id = ? AND business_id = ?').get(tenant, biz.id)) tenant = null;
   const newName = t(fd, 'tenant_name', 120);
   if (!tenant && newName) {

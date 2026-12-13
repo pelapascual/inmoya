@@ -55,7 +55,7 @@ export default async function GestionLayout({ children }: { children: React.Reac
           head={
             <div className="biz">
               <img className="av ges-av" src="/icons/ges-192.png" alt="" width={40} height={40} />
-              <div><b>{biz.name}</b><span>{st.trial && st.active ? `Prueba gratis · ${st.daysLeft} ${st.daysLeft === 1 ? 'día' : 'días'}` : st.active ? 'inmoya Gestión' : st.status ? 'Abono vencido' : 'Sin activar'}</span></div>
+              <div><b>{biz.name}</b><span>{st.trial && st.active ? `Prueba gratis · ${st.daysLeft} ${st.daysLeft === 1 ? 'día' : 'días'}` : st.status === 'cortesia' && st.active ? 'inmoya Gestión · de regalo' : st.active ? 'inmoya Gestión' : st.status ? 'Abono vencido' : 'Sin activar'}</span></div>
             </div>
           }
         />
