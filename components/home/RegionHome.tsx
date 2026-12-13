@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { Stage } from './Stage';
 import { NewsTabs } from './NewsTabs';
 import { BannerSlot } from '@/components/ads/Banner';
+import { ColsPicker } from '@/components/ColsPicker';
 import { OwnerCards } from './OwnerCards';
 import { ZoneArt } from '@/components/ZoneArt';
 import { ZONE_ART } from '@/lib/zone-art';
 import { connection } from 'next/server';
 import { getHomeContent } from '@/lib/server/home-content';
 import { homeFeatured } from '@/lib/server/featured';
+import { publicProps } from '@/lib/server/listings';
 
 export async function RegionHome({ regionName, countryName }: { regionName: string; countryName: string }) {
   await connection();
@@ -19,7 +21,7 @@ export async function RegionHome({ regionName, countryName }: { regionName: stri
       <Stage regionName={regionName} countryName={countryName} hero={h.hero} />
 
       <main className="wrap">
-        {h.novedades.show && <NewsTabs eyebrow={h.novedades.eyebrow} title={h.novedades.title} />}
+        {h.novedades.show && <NewsTabs eyebrow={h.novedades.eyebrow} title={h.novedades.title} live={publicProps().slice(0, 300)} />}
 
         <BannerSlot slot="home_hero" className="section" hideLibre />
 
@@ -29,12 +31,15 @@ export async function RegionHome({ regionName, countryName }: { regionName: stri
               <h2 className="h2">{h.destacados.title}</h2>
               <span className="ad-tag">Publicidad</span>
             </div>
-            <span className="small">{h.destacados.note}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span className="small">{h.destacados.note}</span>
+              <ColsPicker />
+            </div>
           </div>
-          <div className="grid-cards" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
+          <div className="grid-cards">
             {dest.map((f) => (
               <Link key={(f.link || "") + f.title} href={f.link || `/buscar?zonas=${f.zone}`} className="pcard" data-track="featured" data-label={f.title}>
-                <div className="cover" style={{ background: (ZONE_ART[f.zone] ?? ZONE_ART.ciudad).bg, height: 190 }}>
+                <div className="cover" style={{ background: (ZONE_ART[f.zone] ?? ZONE_ART.ciudad).bg }}>
                   {f.photo
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={f.photo + '-800.webp'} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
