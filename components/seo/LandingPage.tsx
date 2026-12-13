@@ -4,6 +4,8 @@ import { regionBySlug } from '@/lib/geo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { geoShows } from '@/lib/geo-state';
+import { geoNow } from '@/lib/server/geo-state';
 import { ColsPicker } from '../ColsPicker';
 import { PropertyCard } from '@/components/PropertyCard';
 import { ZONES, fmtC } from '@/lib/data';
@@ -41,6 +43,8 @@ const indexable = (l: Landing, count: number) => count > 0 || (!l.barrio && !l.d
 function resolve(op: Op, segs: string[] | undefined) {
   const l = parseLanding(op, (segs ?? []).map((s) => decodeURIComponent(s).toLowerCase()));
   if (!l) return null;
+  const gv = geoNow();
+  if (l.zona && !geoShows(gv, { zona: l.zona, barrio: l.barrio })) return null;
   const all = realProps();
   const list = all.filter((p) => matches(p, l));
   return { l, all, list };
@@ -92,8 +96,9 @@ export async function LandingPage({ op, params }: { op: Op; params: LandingParam
   // Links a búsquedas relacionadas (lo que más ayuda a que Google recorra y entienda el sitio).
   const linkTipos = TIPOS.filter((t) => t.id !== l.tipo).map((t) => ({ l: { op, tipo: t.id, zona: l.zona }, label: t.plural.replace(/^./, (c) => c.toUpperCase()) }))
     .filter((x) => MAIN_TIPOS.includes(x.l.tipo) || count(x.l) > 0);
-  const linkZonas = ZONES.filter((z) => z.id !== l.zona).map((z) => ({ l: { op, tipo: l.tipo, zona: z.id }, label: zoneSeoName(z.id) }));
-  const linkBarrios = zone ? zone.barrios.filter((b) => b !== l.barrio).map((b) => ({ l: { op, tipo: l.tipo, zona: l.zona, barrio: b }, label: b })) : [];
+  const offZ = geoNow().offZones;
+  const linkZonas = ZONES.filter((z) => z.id !== l.zona && !offZ.includes(z.id)).map((z) => ({ l: { op, tipo: l.tipo, zona: z.id }, label: zoneSeoName(z.id) }));
+  const linkBarrios = zone ? zone.barrios.filter((b) => b !== l.barrio && geoShows(geoNow(), { zona: zone.id, barrio: b })).map((b) => ({ l: { op, tipo: l.tipo, zona: l.zona, barrio: b }, label: b })) : [];
   const linkDorms = l.tipo && tipoDef(l.tipo).rooms && !l.barrio ? [1, 2, 3, 4].filter((d) => d !== l.dorms).map((d) => ({ l: { op, tipo: l.tipo, dorms: d }, label: `${d}${d === 4 ? ' o más' : ''} dormitorio${d > 1 ? 's' : ''}` })) : [];
   const other = OPS.find((x) => x.id !== op)!;
   const otherL: Landing = { ...l, op: other.id };
@@ -197,13 +202,14 @@ export function landingSitemap(): { path: string; count: number }[] {
   for (const { id: op } of OPS) {
     add({ op });
     for (const t of TIPOS) add({ op, tipo: t.id });
-    for (const z of ZONES) {
+    const gv = geoNow();
+    for (const z of ZONES.filter((x) => !gv.offZones.includes(x.id))) {
       add({ op, zona: z.id });
       for (const t of TIPOS) {
         add({ op, tipo: t.id, zona: z.id });
-        for (const b of z.barrios) add({ op, tipo: t.id, zona: z.id, barrio: b });
+        for (const b of z.barrios.filter((x) => geoShows(gv, { zona: z.id, barrio: x }))) add({ op, tipo: t.id, zona: z.id, barrio: b });
       }
-      for (const b of z.barrios) add({ op, zona: z.id, barrio: b });
+      for (const b of z.barrios.filter((x) => geoShows(gv, { zona: z.id, barrio: x }))) add({ op, zona: z.id, barrio: b });
     }
     for (const t of TIPOS.filter((x) => x.rooms)) for (const d of [1, 2, 3, 4]) add({ op, tipo: t.id, dorms: d });
   }

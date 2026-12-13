@@ -9,6 +9,8 @@ import { BannerSlot } from '@/components/ads/Banner';
 import { NearPlaces } from '@/components/NearPlaces';
 import { PROPS, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
 import { publicPropById, publicProps } from '@/lib/server/listings';
+import { geoShows } from '@/lib/geo-state';
+import { geoNow } from '@/lib/server/geo-state';
 import { breadcrumbLd, isRealProp, landingPath, ldJson, opDef, propLd, zoneSeoName } from '@/lib/seo';
 
 export const dynamicParams = true;
@@ -27,7 +29,9 @@ const hashStr = (s: string) => {
 
 const get = (slug: string) => {
   const id = parseInt(slug, 10);
-  return propById(id) ?? publicPropById(id) ?? undefined;
+  const p = propById(id) ?? publicPropById(id) ?? undefined;
+  // Zona o barrio apagado desde el super admin: la ficha no se muestra (el aviso queda guardado).
+  return p && geoShows(geoNow(), p) ? p : undefined;
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

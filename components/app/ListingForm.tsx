@@ -37,7 +37,7 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit; bizInstagram: string | null; bizName: string }) {
+export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBarrios = [], regions }: { init: ListingInit; bizInstagram: string | null; bizName: string; offZones?: string[]; offBarrios?: string[]; regions?: string[] }) {
   const [state, action, pending] = useActionState(saveListing, undefined);
   const [op, setOp] = useState(init.op);
   const [tipo, setTipo] = useState(init.tipo as Tipo);
@@ -128,12 +128,12 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
               <label className="fld"><span>Zona</span>
                 <select className="inp" name="zona" value={zona} onChange={(e) => setZona(e.target.value)} required>
                   <option value="" disabled>Elegí…</option>
-                  {liveRegions().map((r) => <optgroup key={r.region.slug} label={r.region.name}>{ZONES.filter((x) => x.region === r.region.slug).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}
+                  {liveRegions().filter((r) => !regions || regions.includes(r.region.slug) || ZONES.some((x) => x.id === init.zona && x.region === r.region.slug)).map((r) => <optgroup key={r.region.slug} label={r.region.name}>{ZONES.filter((x) => x.region === r.region.slug && (!offZones.includes(x.id) || x.id === init.zona)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}
                 </select>
               </label>
               <label className="fld"><span>Barrio</span>
                 <input className="inp" name="barrio" defaultValue={init.barrio} list="barrios" maxLength={60} />
-                <datalist id="barrios">{z?.barrios.map((b) => <option key={b} value={b} />)}</datalist>
+                <datalist id="barrios">{z?.barrios.filter((b) => !offBarrios.includes(`${z.id}|${b}`)).map((b) => <option key={b} value={b} />)}</datalist>
               </label>
               <label className="fld"><span>Calle y altura</span>
                 <input className="inp" name="calle" defaultValue={init.calle} maxLength={90} placeholder="Se muestra sin el número exacto si querés" />

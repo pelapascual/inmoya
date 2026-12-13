@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { ZONES } from '@/lib/data';
 import { regionName } from '@/lib/geo';
+import { geoNow } from '@/lib/server/geo-state';
 import { BarrioGuia } from '@/components/BarrioGuia';
 import type { ZoneId } from '@/lib/types';
 
@@ -22,6 +23,6 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function Page({ params }: P) {
   await connection();
   const id = (await params).zona;
-  if (!ZONES.some((x) => x.id === id)) notFound();
+  if (!ZONES.some((x) => x.id === id) || geoNow().offZones.includes(id)) notFound();
   return <BarrioGuia id={id as ZoneId} />;
 }

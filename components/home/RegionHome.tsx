@@ -15,6 +15,8 @@ import { publicProps } from '@/lib/server/listings';
 import { db, now } from '@/lib/server/db';
 import { PROPS, freshDays, zonesOf } from '@/lib/data';
 import { shelfPick } from '@/lib/home-shelf';
+import { geoShows } from '@/lib/geo-state';
+import { geoNow } from '@/lib/server/geo-state';
 import { homeOrder } from '@/lib/home-content';
 import { kindLabel } from '@/lib/plans';
 import type { Prop } from '@/lib/types';
@@ -23,10 +25,11 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
   await connection();
   const h = getHomeContent();
   // Las propiedades destacadas de verdad van primero, en el orden del super admin; las cargadas a mano completan.
-  const regZones = new Set(zonesOf(region).map((z) => z.id as string));
+  const gv = geoNow();
+  const regZones = new Set(zonesOf(region).map((z) => z.id as string).filter((id) => !gv.offZones.includes(id)));
   const dest = homeFeatured(h.destacados.items).filter((f) => regZones.has(f.zone));
   // Cada región muestra solo lo suyo.
-  const inReg = (p: Prop) => (p.region || 'gran-mendoza') === region;
+  const inReg = (p: Prop) => (p.region || 'gran-mendoza') === region && geoShows(gv, p);
   const live = publicProps().filter(inReg);
   const demo = PROPS.filter(inReg);
   const all: Prop[] = [...live, ...demo];
@@ -132,7 +135,7 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
 
   return (
     <>
-      <Stage regionName={regionName} countryName={countryName} hero={h.hero} region={region} />
+      <Stage regionName={regionName} countryName={countryName} hero={h.hero} region={region} offZones={gv.offZones} />
 
       <main className="wrap">
         {order.map((id, i) => (

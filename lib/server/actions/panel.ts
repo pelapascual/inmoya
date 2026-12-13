@@ -11,6 +11,8 @@ import { bumpListing } from '../bumps';
 import { logFeatured } from '../featured';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { DOLAR, ZONES } from '@/lib/data';
+import { geoShows } from '@/lib/geo-state';
+import { geoNow } from '../geo-state';
 import type { MediaLink } from '@/lib/types';
 import { attrsFor, isTipo, type Attrs } from '@/lib/tipos';
 import type { FormState } from './auth';
@@ -80,6 +82,13 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   }
   const zona = ZONES.some((z) => z.id === fd.get('zona')) ? String(fd.get('zona')) : '';
   if (!zona) return { error: 'Elegí la zona.' };
+  {
+    // Zonas y barrios apagados (o en Próximamente) no reciben avisos nuevos; si ya estaba ahí, se puede seguir editando.
+    const gv = geoNow();
+    const b = txt(fd.get('barrio'), 60) ?? '';
+    const same = prev && prev.zona === zona && (prev.barrio ?? '') === b;
+    if (!same && !geoShows(gv, { zona, barrio: b || undefined })) return { error: 'Esa zona o barrio todavía no está abierto en inmoya. Elegí otro o escribinos.' };
+  }
   let price = num(fd.get('price'));
   const cur = fd.get('currency') === 'ARS' ? 'ARS' : 'USD';
   // El sitio muestra venta en dólares y alquiler en pesos: si lo cargaron en la otra moneda, lo pasamos al dólar de referencia.

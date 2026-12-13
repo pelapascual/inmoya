@@ -26,7 +26,14 @@ export const ZONES: Zone[] = [
 export const zoneById = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 export const zoneName = (id: ZoneId) => zoneById(id).name;
 /** Zonas de una región (Gran Mendoza si no se dice cuál). */
-export const zonesOf = (region = 'gran-mendoza') => ZONES.filter((z) => z.region === region);
+// Zonas y barrios apagados desde el super admin (Regiones > Qué se ve en el sitio). Lo fija el server o el buscador.
+let HIDE: { z: string[]; b: string[] } = { z: [], b: [] };
+export const setGeoHide = (z: string[], b: string[]) => {
+  HIDE = { z, b };
+};
+export const geoHidden = (p: { zona: string; barrio?: string }) => HIDE.z.includes(p.zona) || (!!p.barrio && HIDE.b.includes(p.zona + '|' + p.barrio));
+export const barrioOn = (zona: string, b: string) => !HIDE.b.includes(zona + '|' + b);
+export const zonesOf = (region = 'gran-mendoza') => ZONES.filter((z) => z.region === region && !HIDE.z.includes(z.id));
 
 /** Links externos de ejemplo. En producción los carga cada inmobiliaria desde su panel. */
 const SAMPLE_MEDIA: Record<number, Pick<Prop, 'media' | 'instagram'>> = {
@@ -81,7 +88,10 @@ export const PROPS: Prop[] = base.map((p) => {
 
 /** Propiedades reales cargadas por negocios. En el navegador las llena lib/live.ts al pedirlas al server. */
 export const LIVE: Prop[] = [];
-export const allProps = (): Prop[] => (LIVE.length ? [...LIVE, ...PROPS] : PROPS);
+export const allProps = (): Prop[] => {
+  const all = LIVE.length ? [...LIVE, ...PROPS] : PROPS;
+  return HIDE.z.length || HIDE.b.length ? all.filter((p) => !geoHidden(p)) : all;
+};
 
 export const propById = (id: number) => LIVE.find((p) => p.id === id) ?? PROPS.find((p) => p.id === id);
 

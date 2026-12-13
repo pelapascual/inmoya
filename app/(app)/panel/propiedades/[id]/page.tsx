@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { geoNow } from '@/lib/server/geo-state';
 import { ListingForm } from '@/components/app/ListingForm';
 import { requireBusiness } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
@@ -12,6 +13,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(Number((await params).id), biz.id) as ListingRow | undefined;
   if (!l) notFound();
   const tips = qualityTips(l);
+  const gv = geoNow();
   return (
     <>
       <div className="ap-head">
@@ -25,7 +27,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           <Link href={`/panel/estadisticas?p=${l.id}`} className="btn btn-line">Ver sus estadísticas</Link>
         </div>
       </div>
-      <ListingForm
+      <ListingForm offZones={gv.offZones} offBarrios={gv.offBarrios} regions={gv.regions.map((r) => r.slug)}
         bizInstagram={biz.instagram}
         bizName={biz.name}
         init={{

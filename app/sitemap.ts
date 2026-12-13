@@ -4,6 +4,7 @@ import { ZONES, propSlug } from '@/lib/data';
 import { abs } from '@/lib/seo';
 import { publicProps } from '@/lib/server/listings';
 import { db } from '@/lib/server/db';
+import { geoNow } from '@/lib/server/geo-state';
 
 // Lista de todas las páginas que queremos en Google, con los avisos reales.
 // Las propiedades de ejemplo no van: Google solo tiene que ver avisos reales.
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+  const off = geoNow().offZones;
   const out: MetadataRoute.Sitemap = [
     { url: abs('/'), lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: abs('/buscar'), lastModified: now, changeFrequency: 'daily', priority: 0.8 },
@@ -20,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/servicios'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/barrios'), changeFrequency: 'weekly', priority: 0.7 },
-    ...ZONES.map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),
+    ...ZONES.filter((z) => !off.includes(z.id)).map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),
     { url: abs('/franquicias'), changeFrequency: 'monthly', priority: 0.3 },
   ];
   try {

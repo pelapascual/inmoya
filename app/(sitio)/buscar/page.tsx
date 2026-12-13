@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { SearchApp } from '@/components/search/SearchApp';
+import { geoNow } from '@/lib/server/geo-state';
 
 export const metadata: Metadata = {
   title: 'Propiedades en venta y alquiler en Gran Mendoza',
@@ -9,10 +11,12 @@ export const metadata: Metadata = {
   alternates: { canonical: '/buscar' },
 };
 
-export default function BuscarPage() {
+export default async function BuscarPage() {
+  await connection();
+  const geo = geoNow();
   return (
     <Suspense>
-      <SearchApp />
+      <SearchApp geo={geo} />
     </Suspense>
   );
 }

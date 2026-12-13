@@ -7,6 +7,8 @@ import { requireAdmin } from '../auth';
 import { PUBLIC_OFFSET } from '../listings';
 import { DEFAULT_PLANS, PLAN_IDS, planRefresh, type Plan } from '@/lib/plans';
 import type { FormState } from './auth';
+import { geoMap } from '../geo-state';
+import { regionState, type GeoMap, type GeoState } from '@/lib/geo-state';
 
 export async function moderate(fd: FormData) {
   await requireAdmin();
@@ -59,7 +61,17 @@ export async function updateRegion(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get('id'));
   const status = String(fd.get('status'));
-  if (['activa', 'beta', 'pronto', 'pausada'].includes(status)) db().prepare('UPDATE regions SET status = ? WHERE id = ?').run(status, id);
+  if (['activa', 'beta', 'pronto', 'pausada'].includes(status)) {
+    db().prepare('UPDATE regions SET status = ? WHERE id = ?').run(status, id);
+    // Las regiones también mandan en "Qué se ve en el sitio".
+    const r = db().prepare("SELECT slug FROM regions WHERE id = ? AND level = 'region'").get(id) as { slug: string } | undefined;
+    if (r) {
+      const m = geoMap();
+      m['r:' + r.slug] = status === 'activa' ? 'activa' : status === 'pausada' ? 'apagada' : 'pronto';
+      setSetting('geo_status', m);
+      revalidatePath('/', 'layout');
+    }
+  }
   const manager = fd.get('manager');
   if (manager != null) db().prepare('UPDATE regions SET manager = ? WHERE id = ?').run(String(manager).slice(0, 60) || null, id);
   revalidatePath('/admin/regiones');
@@ -162,4 +174,29 @@ export async function adminBulk(fd: FormData) {
   const u = new URL(/^\/admin\/publicado(\?[\w=&%.+-]*)?$/.test(back) ? back : '/admin/publicado', 'http://x');
   u.searchParams.set('ok', 'lote'); u.searchParams.set('n', String(n));
   redirect(u.pathname + u.search);
+}
+
+/** Prender, apagar o poner "Próximamente" regiones, zonas y barrios. */
+export async function saveGeo(fd: FormData) {
+  await requireAdmin();
+  const m: GeoMap = {};
+  const ok = ['activa', 'pronto', 'apagada'];
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith('g_') || typeof v !== 'string' || !ok.includes(v)) continue;
+    const key = k.slice(2);
+    if (/^(r|z):[\w-]+$/.test(key) || /^b:[\w-]+\|.{1,80}$/.test(key)) m[key] = v as GeoState;
+  }
+  // Solo guardamos lo que cambia respecto de lo de fábrica, así lo nuevo arranca como corresponde.
+  const clean: GeoMap = {};
+  for (const [k, v] of Object.entries(m)) {
+    const def = k.startsWith('r:') ? regionState({}, k.slice(2)) : 'activa';
+    if (v !== def) clean[k] = v;
+  }
+  setSetting('geo_status', clean);
+  for (const [k, v] of Object.entries(m)) {
+    if (!k.startsWith('r:')) continue;
+    db().prepare("UPDATE regions SET status = ? WHERE level = 'region' AND slug = ?").run(v === 'activa' ? 'activa' : v === 'apagada' ? 'pausada' : 'pronto', k.slice(2));
+  }
+  revalidatePath('/', 'layout');
+  redirect('/admin/regiones?ok=geo');
 }

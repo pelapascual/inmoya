@@ -1,5 +1,7 @@
 import 'server-only';
 import { regionBySlug } from '@/lib/geo';
+import { geoShows } from '@/lib/geo-state';
+import { geoNow } from './geo-state';
 import { db, now } from './db';
 import { ZONES, avgM2 } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
@@ -100,7 +102,8 @@ const SELECT = `SELECT l.*, b.name b_name, b.slug b_slug, b.whatsapp b_whatsapp,
 export function publicProps(): Prop[] {
   try {
     const rows = db().prepare(`${SELECT} WHERE l.status IN ('activa','reservada') AND b.status = 'activo' ORDER BY MAX(COALESCE(l.bumped_at, 0), COALESCE(l.published_at, l.created_at)) DESC LIMIT 5000`).all() as unknown as Row[];
-    return rows.map(toProp);
+    const v = geoNow();
+    return rows.map(toProp).filter((p) => geoShows(v, p));
   } catch (e) {
     console.error('[listings]', e);
     return [];

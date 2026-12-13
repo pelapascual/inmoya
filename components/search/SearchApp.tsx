@@ -10,7 +10,8 @@ import { Seg } from '../Seg';
 import { ZoneShapes } from '../ZoneArt';
 import { IconBuilding, IconFilter, IconHouse } from '../Icons';
 import { liveRegions, regionName } from '@/lib/geo';
-import { DOLAR, ZONES, zonesOf, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
+import type { GeoView } from '@/lib/geo-state';
+import { DOLAR, ZONES, zonesOf, setGeoHide, barrioOn, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
 import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { AlertSheet } from './AlertSheet';
@@ -46,7 +47,10 @@ function useAnimatedNumber(n: number) {
   return v;
 }
 
-export function SearchApp() {
+export function SearchApp({ geo }: { geo?: GeoView }) {
+  // Zonas y barrios apagados desde el super admin: se esconden antes de calcular nada.
+  if (geo) setGeoHide(geo.offZones, geo.offBarrios);
+  const regions = geo?.regions ?? liveRegions().map((r) => ({ slug: r.region.slug, name: r.region.name }));
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -206,9 +210,9 @@ export function SearchApp() {
               {GROUPS.map((g) => <optgroup key={g.id} label={g.name}>{TIPOS.filter((t) => t.group === g.id).map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</optgroup>)}
             </select>
             <div className="sbar-zones">
-              {liveRegions().length > 1 && (
+              {regions.length > 1 && (
                 <select className="select sbar-region" aria-label="Región" value={f.region ?? 'gran-mendoza'} onChange={(e) => set({ region: e.target.value, zonas: [], barrio: '' })}>
-                  {liveRegions().map((r) => <option key={r.region.slug} value={r.region.slug}>{r.region.name}</option>)}
+                  {regions.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
                 </select>
               )}
               {RZ.map((z) => (
@@ -301,7 +305,7 @@ export function SearchApp() {
                 <label className="lbl" htmlFor="barrio">Barrio</label>
                 <select id="barrio" className="select" value={f.barrio} onChange={(e) => set({ barrio: e.target.value })} style={{ minWidth: 210 }}>
                   <option value="">Todos los barrios</option>
-                  {visibleZones.flatMap((z) => z.barrios.map((b) => <option key={b} value={b}>{b} · {z.name}</option>))}
+                  {visibleZones.flatMap((z) => z.barrios.filter((b) => barrioOn(z.id, b)).map((b) => <option key={b} value={b}>{b} · {z.name}</option>))}
                 </select>
               </div>
               {(!td || td.rooms) && <div className="field">

@@ -22,10 +22,10 @@ const ROADS_BY_REGION: Record<string, string[][]> = {
   'gran-cordoba': [['nvacba', 'cerro']],
   bariloche: [['brc', 'llao']],
 };
-const layout = (region: string) => {
-  const HZ = zonesOf(region).map((z) => ({ ...z, x: Math.round(C0.x + (z.x - C0.x) * 1.2), y: Math.round(C0.y + (z.y - C0.y) * 1.16) }));
+const layout = (region: string, off: string[] = []) => {
+  const HZ = zonesOf(region).filter((z) => !off.includes(z.id)).map((z) => ({ ...z, x: Math.round(C0.x + (z.x - C0.x) * 1.2), y: Math.round(C0.y + (z.y - C0.y) * 1.16) }));
   const hz = (id: string) => HZ.find((z) => z.id === id)!;
-  const ROADS = (ROADS_BY_REGION[region] ?? []).map(([a, b]) => `M${hz(a).x} ${hz(a).y} L${hz(b).x} ${hz(b).y}`).join(' ');
+  const ROADS = (ROADS_BY_REGION[region] ?? []).filter(([a, b]) => HZ.some((z) => z.id === a) && HZ.some((z) => z.id === b)).map(([a, b]) => `M${hz(a).x} ${hz(a).y} L${hz(b).x} ${hz(b).y}`).join(' ');
   return { HZ, hz, ROADS };
 };
 const VB = { x: 30, y: -30, w: 580, h: 530 };
@@ -33,9 +33,9 @@ const VB = { x: 30, y: -30, w: 580, h: 530 };
 type Mode = Op | 'vender' | 'poner';
 const MODES: [Mode, string][] = [['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['vender', 'Vender'], ['poner', 'Poner en alquiler']];
 
-export function Stage({ regionName, countryName, hero, region = 'gran-mendoza' }: { regionName: string; countryName: string; hero: HomeContent['hero']; region?: string }) {
+export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', offZones = [] }: { regionName: string; countryName: string; hero: HomeContent['hero']; region?: string; offZones?: string[] }) {
   const router = useRouter();
-  const { HZ, hz, ROADS } = layout(region);
+  const { HZ, hz, ROADS } = layout(region, offZones);
   const [hover, setHover] = useState<ZoneId | null>(null);
   // Comprar / Alquilar buscan; Vender / Poner en alquiler llevan al dueño a publicar.
   const [mode, setMode] = useState<Mode>('venta');
