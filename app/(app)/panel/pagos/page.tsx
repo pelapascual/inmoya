@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { requireBusiness } from '@/lib/server/auth';
 import { db, now } from '@/lib/server/db';
-import { CHARGE_STATUS, expireListings, money, payInfo, prices, statement } from '@/lib/server/billing';
+import { CHARGE_STATUS, expireListings, money, payInfo, prices, refreshPacks, statement } from '@/lib/server/billing';
 import { mpEnabled } from '@/lib/server/mp';
-import { buyForListing, payWithMP } from '@/lib/server/actions/pagos';
+import { buyForListing, buyRefresh, payWithMP } from '@/lib/server/actions/pagos';
 import { CopyBtn, ReceiptForm } from '@/components/app/ReceiptForm';
 import { Kpi } from '@/components/app/Charts';
 import { STATUS_LABEL } from '@/lib/plans';
+import { bumpBalance } from '@/lib/server/bumps';
 
 export const metadata: Metadata = { title: 'Pagos' };
 
@@ -24,6 +25,8 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
   const pay = payInfo();
   const pr = prices();
   const mp = mpEnabled();
+  const rp = refreshPacks();
+  const bal = bumpBalance(biz);
   const focus = Number(sp.c) || 0;
   const t = now();
   const listings = db().prepare(
@@ -95,6 +98,18 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
               <li>Lo revisamos y se activa. Te avisamos por acá.</li>
             </ol>
             {mp && <p className="small" style={{ margin: 0, color: '#ead9e0' }}>También podés pagar con Mercado Pago y se activa al instante.</p>}
+          </section>
+
+          <section className="card" aria-label="Refresh" id="refresh">
+            <h2>Refresh: subí tus propiedades</h2>
+            <p className="small muted" style={{ margin: 0 }}>
+              Cada refresh vuelve a poner una propiedad arriba de todo en &quot;Más nuevas&quot;, cuando vos quieras.
+              {bal.included ? ` Tu plan trae ${bal.included} por mes (te quedan ${bal.leftPlan}).` : ''} Los que comprás aparte no vencen{bal.extra ? `: tenés ${bal.extra}` : ''}.
+            </p>
+            <form action={buyRefresh} className="buy">
+              <button className="btn btn-line" name="pack" value="s"><b>{money(pr.refresh_s)}</b><span>{rp.s} refresh</span></button>
+              <button className="btn btn-primary" name="pack" value="l"><b>{money(pr.refresh_l)}</b><span>{rp.l} refresh</span></button>
+            </form>
           </section>
 
           <section className="card" aria-label="Avisos por 30 días">

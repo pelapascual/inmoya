@@ -7,6 +7,7 @@ import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
 import { geocodeListing } from '../geocode';
 import { checkWatches } from '../watches';
+import { bumpListing } from '../bumps';
 import { logFeatured } from '../featured';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { DOLAR, ZONES } from '@/lib/data';
@@ -174,6 +175,18 @@ export async function featureListing(fd: FormData) {
   if (r.changes) logFeatured(id, 'alta', 'plan', until);
   if (r.changes) db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify({ ...s, featMonth: month, featUsed: used + 1 }), biz.id);
   redirect('/panel?ok=destacada');
+}
+
+/** Refresh: sube la propiedad al principio de las más nuevas. Gasta uno del plan o, si no quedan, uno comprado. */
+export async function bumpAction(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const id = Number(fd.get('id'));
+  const r = bumpListing(biz, id);
+  if (r === 'ok') {
+    revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+    revalidatePath('/', 'layout');
+  }
+  redirect(`/panel?ok=${r === 'ok' ? 'subida' : r}`);
 }
 
 export async function saveBusiness(_: FormState, fd: FormData): Promise<FormState> {

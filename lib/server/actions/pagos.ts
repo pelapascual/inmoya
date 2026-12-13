@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, setSetting } from '../db';
 import { requireAdmin, requireBusiness } from '../auth';
-import { approveCharge, createCharge, monthlyPlanCharges, prices, type Charge, type ChargeKind, type PayInfo, type Prices } from '../billing';
+import { approveCharge, createCharge, monthlyPlanCharges, prices, refreshPacks, type Charge, type ChargeKind, type PayInfo, type Prices } from '../billing';
 import { mpCheckoutUrl, mpEnabled } from '../mp';
 import { mailApproved, mailRejected } from '../notify';
 
@@ -23,6 +23,18 @@ export async function buyForListing(fd: FormData) {
   const amount = p[kind as keyof Prices];
   const name = l.title || `${l.tipo}${l.barrio ? ' en ' + l.barrio : ''}`;
   const cid = open?.id ?? createCharge({ bizId: biz.id, kind, concept: `${LABEL[kind]} · ${name}`, amount, listingId: id, dueDays: 3 });
+  redirect(`/panel/pagos?c=${cid}`);
+}
+
+/** Compra un pack de refresh (chico o grande). Se acreditan cuando el pago queda aprobado. */
+export async function buyRefresh(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const size = fd.get('pack') === 'l' ? 'l' : 's';
+  const n = refreshPacks()[size];
+  const amount = prices()[size === 'l' ? 'refresh_l' : 'refresh_s'];
+  if (!n || !amount) redirect('/panel/pagos');
+  const open = db().prepare("SELECT id FROM charges WHERE business_id = ? AND kind = 'refresh' AND status IN ('pendiente','rechazado') AND meta = ?").get(biz.id, JSON.stringify({ n })) as { id: number } | undefined;
+  const cid = open?.id ?? createCharge({ bizId: biz.id, kind: 'refresh', concept: `Pack de ${n} refresh`, amount, meta: { n }, dueDays: 3 });
   redirect(`/panel/pagos?c=${cid}`);
 }
 
@@ -79,7 +91,12 @@ export async function savePayment(fd: FormData) {
   setSetting('pay', pay);
   const n = (k: string, d: number) => Math.max(0, Number(String(fd.get(k) ?? '').replace(/\D/g, '')) || d);
   const p = prices();
-  setSetting('prices', { aviso: n('p_aviso', p.aviso), aviso_dest: n('p_aviso_dest', p.aviso_dest), renov: n('p_renov', p.renov), destacado: n('p_destacado', p.destacado) });
+  setSetting('prices', {
+    aviso: n('p_aviso', p.aviso), aviso_dest: n('p_aviso_dest', p.aviso_dest), renov: n('p_renov', p.renov), destacado: n('p_destacado', p.destacado),
+    refresh_s: n('p_refresh_s', p.refresh_s), refresh_l: n('p_refresh_l', p.refresh_l),
+  });
+  const rp = refreshPacks();
+  setSetting('refresh_packs', { s: n('rp_s', rp.s), l: n('rp_l', rp.l), cooldown_h: Math.min(24 * 30, n('rp_cooldown', rp.cooldown_h)) });
   setSetting('free_plans', fd.getAll('free_plans').map(String));
   revalidatePath('/admin/cobros');
   redirect('/admin/cobros?ok=guardado');

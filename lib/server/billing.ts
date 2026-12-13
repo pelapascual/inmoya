@@ -16,15 +16,19 @@ export type Charge = {
   receipt: string | null; note: string | null; reject_reason: string | null; mp_id: string | null;
   informed_at: number | null; paid_at: number | null; created_at: number;
 };
-export type ChargeKind = 'plan' | 'aviso' | 'aviso_dest' | 'renov' | 'destacado' | 'publicidad' | 'otro';
+export type ChargeKind = 'plan' | 'aviso' | 'aviso_dest' | 'renov' | 'destacado' | 'publicidad' | 'refresh' | 'otro';
 export type ChargeStatus = 'pendiente' | 'informado' | 'pagado' | 'rechazado' | 'anulado';
 
 export const CHARGE_STATUS: Record<ChargeStatus, string> = {
   pendiente: 'A pagar', informado: 'Comprobante enviado', pagado: 'Pagado', rechazado: 'Comprobante rechazado', anulado: 'Anulado',
 };
 
-export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number };
-export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000 };
+export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number; refresh_s: number; refresh_l: number };
+export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000, refresh_s: 3000, refresh_l: 7500 };
+/** Packs de refresh que se compran aparte (cantidad y precio se editan en Super admin → Cobros). */
+export type RefreshPacks = { s: number; l: number; cooldown_h: number };
+export const DEFAULT_PACKS: RefreshPacks = { s: 10, l: 30, cooldown_h: 24 };
+export const refreshPacks = (): RefreshPacks => ({ ...DEFAULT_PACKS, ...getSetting<Partial<RefreshPacks>>('refresh_packs', {}) });
 export const prices = () => ({ ...DEFAULT_PRICES, ...getSetting<Partial<Prices>>('prices', {}) });
 
 export type PayInfo = { alias: string; holder: string; bank: string; cvu: string; cuit: string; mp_on: boolean; due_days: number };
@@ -75,6 +79,10 @@ function applyEffect(c: Charge) {
       db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, c.listing_id);
       logFeatured(c.listing_id, (l.featured_until ?? 0) > t ? 'extension' : 'alta', 'pago', until);
     }
+  }
+  if (c.kind === 'refresh') {
+    const meta = c.meta ? (JSON.parse(c.meta) as { n?: number }) : {};
+    if (meta.n && meta.n > 0) db().prepare('UPDATE businesses SET bump_credits = bump_credits + ? WHERE id = ?').run(Math.round(meta.n), c.business_id);
   }
   if (c.kind === 'publicidad') {
     const meta = c.meta ? (JSON.parse(c.meta) as { banner?: number }) : {};

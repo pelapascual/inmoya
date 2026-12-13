@@ -14,7 +14,7 @@ export interface ListingRow {
   m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; feats: string;
   calef: string | null; orient: string | null; piso: number; description: string | null; photos: string; media: string;
   instagram: string | null; source: string; external_id: string | null; featured_until: number | null;
-  created_at: number; updated_at: number; published_at: number | null; prev_price: number | null; lat?: number | null; lon?: number | null; attrs?: string | null;
+  created_at: number; updated_at: number; published_at: number | null; bumped_at?: number | null; prev_price: number | null; lat?: number | null; lon?: number | null; attrs?: string | null;
 }
 
 export type Feats = Partial<Record<'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'amob' | 'aire' | 'priv', boolean>>;
@@ -88,6 +88,7 @@ export function toProp(r: Row): Prop {
     business: { name: r.b_name, slug: r.b_slug, whatsapp: r.b_whatsapp, instagram: r.b_instagram, verified: !!r.b_verified },
     featured: !!(r.featured_until && r.featured_until > now()),
     attrs: parseJSON<Attrs>(r.attrs, {}),
+    ...(r.bumped_at && r.bumped_at > (r.published_at || r.created_at) ? { fresh: Math.max(0, Math.floor((now() - r.bumped_at) / 864e5)) } : {}),
     ...(r.lat && r.lon ? { lat: r.lat, lon: r.lon } : {}),
   };
 }
@@ -97,7 +98,7 @@ const SELECT = `SELECT l.*, b.name b_name, b.slug b_slug, b.whatsapp b_whatsapp,
 
 export function publicProps(): Prop[] {
   try {
-    const rows = db().prepare(`${SELECT} WHERE l.status IN ('activa','reservada') AND b.status = 'activo' ORDER BY l.published_at DESC LIMIT 5000`).all() as unknown as Row[];
+    const rows = db().prepare(`${SELECT} WHERE l.status IN ('activa','reservada') AND b.status = 'activo' ORDER BY MAX(COALESCE(l.bumped_at, 0), COALESCE(l.published_at, l.created_at)) DESC LIMIT 5000`).all() as unknown as Row[];
     return rows.map(toProp);
   } catch (e) {
     console.error('[listings]', e);

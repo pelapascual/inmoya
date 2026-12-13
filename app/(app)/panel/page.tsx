@@ -3,7 +3,8 @@ import { requireBusiness } from '@/lib/server/auth';
 import { db, getSetting, now } from '@/lib/server/db';
 import { PUBLIC_OFFSET, parseJSON, quality, type ListingRow } from '@/lib/server/listings';
 import { kpis, perListing } from '@/lib/server/stats';
-import { featureListing, setStatus } from '@/lib/server/actions/panel';
+import { bumpAction, featureListing, setStatus } from '@/lib/server/actions/panel';
+import { bumpBalance, bumpWaits } from '@/lib/server/bumps';
 import { Kpi, delta } from '@/components/app/Charts';
 import { Thumb } from '@/components/app/Thumb';
 import { DEFAULT_PLANS, STATUS_LABEL, type Plan } from '@/lib/plans';
@@ -20,6 +21,10 @@ const OK: Record<string, string> = {
   guardada: 'Guardada como borrador.',
   destacada: 'Destacada por 7 días: sale en la franja de Destacados de la portada y con la marca Destacada.',
   'sin-destacados': 'Ya usaste los destacados de tu plan este mes.',
+  subida: 'Listo, la subiste: ya aparece primera en "Más nuevas".',
+  'sin-refresh': 'Te quedaste sin refresh este mes. Podés comprar un pack en Pagos o esperar al mes que viene.',
+  espera: 'Esa propiedad ya la subiste hace poco. Probá más tarde.',
+  'no-activa': 'Solo se pueden subir las propiedades publicadas.',
   limite: 'Llegaste al máximo de publicadas de tu plan. Pausá otra, pasate a Pro o publicala como aviso suelto en Pagos.',
 };
 const pillCls = (s: string) => (s === 'activa' ? 'pill' : s === 'revision' || s === 'reservada' ? 'pill w' : s === 'rechazada' ? 'pill b' : 'pill n');
@@ -40,6 +45,9 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
   const month = new Date().toISOString().slice(0, 7);
   const st = parseJSON<{ featMonth?: string; featUsed?: number }>(biz.settings, {});
   const featUsed = st.featMonth === month ? st.featUsed ?? 0 : 0;
+  const bal = bumpBalance(biz);
+  const waits = bumpWaits(biz.id);
+  const until = (ms: number) => new Date(ms).toLocaleString('es-AR', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Mendoza' });
   const active = all.filter((l) => l.status === 'activa').length;
   const todo = [
     { done: all.length > 0, t: 'Cargá tu primera propiedad', d: 'Con fotos y precio. Tarda 2 minutos.', href: '/panel/propiedades/nueva' },
@@ -55,11 +63,11 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
       <div className="ap-head">
         <div>
           <h1>{sp.bienvenida ? `¡Listo, ${biz.name}! Ya podés publicar.` : 'Tus propiedades'}</h1>
-          <p>Cargá, editá, pausá y destacá. Todo lo que publicás aparece al instante en el buscador.</p>
+          <p>Cargá, editá, pausá, destacá y subí al principio. Todo lo que publicás aparece al instante en el buscador.</p>
         </div>
         <Link href="/panel/propiedades/nueva" className="btn btn-primary">+ Cargar propiedad</Link>
       </div>
-      {sp.ok && OK[sp.ok] && <div className={sp.ok === 'limite' || sp.ok === 'sin-destacados' ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
+      {sp.ok && OK[sp.ok] && <div className={['limite', 'sin-destacados', 'sin-refresh', 'espera', 'no-activa'].includes(sp.ok) ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
       <AppCard />
       <div className="row" style={{ alignItems: 'center', gap: 10 }}><PushButton kind="negocio" className="btn btn-line sm" label="Avisarme cada consulta en este dispositivo" /></div>
 
@@ -84,6 +92,9 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
         <Kpi k="Consultas nuevas" n={newLeads}><Link href="/panel/consultas" className="small">Ver bandeja</Link></Kpi>
         <Kpi k="Destacados del mes" n={<>{featUsed} <span className="small muted">/ {plan.featured}</span></>}>
           <div className="bar"><i style={{ width: `${plan.featured ? (featUsed / plan.featured) * 100 : 0}%` }} /></div>
+        </Kpi>
+        <Kpi k="Refresh disponibles" n={bal.total}>
+          <span className="small muted">{bal.included ? `${bal.leftPlan} de ${bal.included} del plan este mes` : 'Tu plan no trae refresh'}{bal.extra ? ` + ${bal.extra} comprados` : ''} · <Link href="/panel/pagos#refresh">Comprar más</Link></span>
         </Kpi>
       </div>
 
@@ -146,6 +157,13 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                           {l.status === 'activa' && !feat && plan.featured > featUsed && (
                             <form action={featureListing}><input type="hidden" name="id" value={l.id} /><button className="btn sm btn-mint">Destacar</button></form>
                           )}
+                          {['activa', 'reservada'].includes(l.status) && (waits.has(l.id) ? (
+                            <span className="btn sm btn-line" aria-disabled="true" title="Ya la subiste hace poco" style={{ opacity: 0.6, cursor: 'default' }}>Subida · otra vez {until(waits.get(l.id)!)}</span>
+                          ) : bal.total > 0 ? (
+                            <form action={bumpAction}><input type="hidden" name="id" value={l.id} /><button className="btn sm btn-primary" title="Usa 1 refresh: la propiedad vuelve arriba en Más nuevas">↑ Subir</button></form>
+                          ) : (
+                            <Link href="/panel/pagos#refresh" className="btn sm btn-line" title="No te quedan refresh este mes">↑ Subir</Link>
+                          ))}
                           {['activa', 'reservada'].includes(l.status) && <a className="btn sm btn-line" href={`/propiedad/${slug}`} target="_blank" rel="noopener">Ver</a>}
                           <form action={setStatus} className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                             <input type="hidden" name="id" value={l.id} />

@@ -110,6 +110,10 @@ export const propSlug = (p: Prop) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
 
+/** Días para ordenar por "más nuevas": cuenta desde el último refresh si lo hubo. */
+export const freshDays = (p: { days: number; fresh?: number }) => Math.min(p.days, p.fresh ?? p.days);
+export const freshLabel = (p: { days: number; fresh?: number }) =>
+  p.fresh != null && p.fresh < p.days ? (p.fresh === 0 ? 'Actualizada hoy' : p.fresh === 1 ? 'Actualizada ayer' : `Actualizada hace ${p.fresh} días`) : daysLabel(p.days);
 export const daysLabel = (d: number) => (d === 1 ? 'Publicada ayer' : d === 0 ? 'Publicada hoy' : `Hace ${d} días`);
 
 export const m2Compare = (p: Prop) => {

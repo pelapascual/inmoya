@@ -1,4 +1,4 @@
-import { allProps, conv, native, avgM2 } from './data';
+import { allProps, conv, freshDays, native, avgM2 } from './data';
 import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
@@ -161,7 +161,7 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
 export const NEAR_KM = 1;
 export const nearKm = (p: Prop, cat: string) => spotsOf(cat).reduce((m, o) => Math.min(m, km(p, o)), 99);
 
-const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - p.days / 20 + (p.credito ? 0.5 : 0);
+const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - freshDays(p) / 20 + (p.credito ? 0.5 : 0);
 
 export function search(f: Filters): Prop[] {
   const list = allProps().filter((p) => passes(p, f));
@@ -172,7 +172,7 @@ export function search(f: Filters): Prop[] {
     asc: (a, b) => dp(a) - dp(b),
     desc: (a, b) => dp(b) - dp(a),
     m2: (a, b) => m2r(a) - m2r(b),
-    new: (a, b) => a.days - b.days,
+    new: (a, b) => freshDays(a) - freshDays(b),
   };
   return list.sort(sorters[f.sort]);
 }
