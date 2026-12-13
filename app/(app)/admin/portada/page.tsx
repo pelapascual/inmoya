@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getHomeContent } from '@/lib/server/home-content';
 import { resetHome, saveHome } from '@/lib/server/actions/portada';
 import { ZONES } from '@/lib/data';
+import { HOME_SECTIONS, homeOrder } from '@/lib/home-content';
 
 export const metadata: Metadata = { title: 'Portada y textos' };
 
@@ -69,6 +70,28 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         <section className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2>Lo nuevo de esta semana</h2><Show n="n_show" v={h.novedades.show} l="Mostrar" /></div>
           <div className="halves"><F n="n_eyebrow" l="Volanta" v={h.novedades.eyebrow} max={40} /><F n="n_title" l="Título" v={h.novedades.title} max={80} /></div>
+        </section>
+
+        <section className="card">
+          <h2>Más filas de propiedades y negocios</h2>
+          <div className="halves"><F n="v_title" l="Título de Lo más visto" v={h.vistos.title} max={80} /><Show n="v_show" v={h.vistos.show} l="Mostrar" /></div>
+          <div className="halves"><F n="p_title" l="Título de Mejor puntuadas" v={h.puntuados.title} max={80} /><Show n="p_show" v={h.puntuados.show} l="Mostrar" /></div>
+          <div className="halves"><F n="r_title" l="Título de Descubrí (al azar)" v={h.descubri.title} max={80} /><Show n="r_show" v={h.descubri.show} l="Mostrar" /></div>
+          <div className="halves"><F n="b_title" l="Título de Servicios y comercios" v={h.negocios.title} max={80} /><Show n="b_show" v={h.negocios.show} l="Mostrar" /></div>
+          <p className="small muted" style={{ margin: 0 }}>Lo más visto aparece cuando hay al menos 4 fichas vistas en los últimos 30 días. Mejor puntuadas aparece cuando haya reseñas.</p>
+        </section>
+
+        <section className="card">
+          <h2>Orden de la portada</h2>
+          <p className="small muted" style={{ margin: 0 }}>Poné el número de lugar de cada fila (1 arriba de todo). El banner principal va después de la primera fila y el del medio después de la tercera.</p>
+          <div className="pt-order">
+            {homeOrder(h.orden.ids).map((id, i) => (
+              <label key={id} className="row" style={{ gap: 10 }}>
+                <input className="inp" type="number" min={1} max={9} name={`o_${id}`} defaultValue={i + 1} style={{ width: 70 }} />
+                <span>{HOME_SECTIONS.find((x) => x.id === id)?.label}</span>
+              </label>
+            ))}
+          </div>
         </section>
 
         <section className="card">

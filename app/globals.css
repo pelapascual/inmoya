@@ -3198,3 +3198,10 @@ input[type='range'] {
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .share-fab { background: #13212c; color: #5ee0b5; } }
 @media (max-width: 720px) { .share-float { right: 26px; bottom: 102px; } .share-fab { width: 48px; height: 48px; } }
 @media print { .share-float { display: none; } }
+
+/* ——— Servicios y comercios en la portada ——— */
+.biz-card { text-decoration: none; color: inherit; }
+.biz-card .pbody { gap: 6px; min-height: 170px; }
+.biz-av { width: 48px; height: 48px; border-radius: 14px; background: #13212c; color: #5ee0b5; display: grid; place-items: center; font: 700 22px var(--display); margin-bottom: 4px; }
+.biz-join { border: 2px dashed #5ee0b5; background: transparent; }
+.biz-join .biz-av { background: #5ee0b5; color: #13212c; }

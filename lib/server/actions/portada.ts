@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, setSetting } from '../db';
 import { requireAdmin } from '../auth';
-import { HOME_DEFAULT, type Featured, type HomeContent, type Service } from '@/lib/home-content';
+import { HOME_DEFAULT, HOME_SECTIONS, homeOrder, type Featured, type HomeContent, type Service } from '@/lib/home-content';
 import { ZONES } from '@/lib/data';
 
 const t = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -44,6 +44,12 @@ export async function saveHome(fd: FormData) {
     destacados: { show: on(fd, 'd_show'), title: or(t(fd, 'd_title', 60), d.destacados.title), note: t(fd, 'd_note', 160), items },
     novedades: { show: on(fd, 'n_show'), eyebrow: t(fd, 'n_eyebrow', 40), title: or(t(fd, 'n_title', 80), d.novedades.title) },
     servicios: { show: on(fd, 's_show'), eyebrow: t(fd, 's_eyebrow', 40), title: or(t(fd, 's_title', 80), d.servicios.title), sub: t(fd, 's_sub', 200), items: services },
+    vistos: { show: on(fd, 'v_show'), title: or(t(fd, 'v_title', 80), d.vistos.title) },
+    puntuados: { show: on(fd, 'p_show'), title: or(t(fd, 'p_title', 80), d.puntuados.title) },
+    descubri: { show: on(fd, 'r_show'), title: or(t(fd, 'r_title', 80), d.descubri.title) },
+    negocios: { show: on(fd, 'b_show'), title: or(t(fd, 'b_title', 80), d.negocios.title) },
+    // Orden: cada fila trae su número de posición; se ordena por ese número.
+    orden: { ids: homeOrder(HOME_SECTIONS.map((x, i) => ({ id: x.id, n: Number(fd.get('o_' + x.id)) || 100 + i })).sort((a, b) => a.n - b.n).map((x) => x.id)) },
     inmos: { show: on(fd, 'i_show'), eyebrow: t(fd, 'i_eyebrow', 40), title: or(t(fd, 'i_title', 120), d.inmos.title), text: t(fd, 'i_text', 500), cta: or(t(fd, 'i_cta', 40), d.inmos.cta) },
   };
   setSetting('home_content', c);

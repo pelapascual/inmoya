@@ -10,6 +10,12 @@ export type HomeContent = {
   zonas: { title: string; sub: string };
   destacados: { show: boolean; title: string; note: string; items: Featured[] };
   novedades: { show: boolean; eyebrow: string; title: string };
+  vistos: { show: boolean; title: string };
+  puntuados: { show: boolean; title: string };
+  descubri: { show: boolean; title: string };
+  negocios: { show: boolean; title: string };
+  /** Orden de las filas de la portada (ids de HOME_SECTIONS). */
+  orden: { ids: string[] };
   servicios: { show: boolean; eyebrow: string; title: string; sub: string; items: Service[] };
   inmos: { show: boolean; eyebrow: string; title: string; text: string; cta: string };
 };
@@ -34,6 +40,11 @@ export const HOME_DEFAULT: HomeContent = {
     ],
   },
   novedades: { show: true, eyebrow: 'Al día', title: 'Lo nuevo de esta semana' },
+  vistos: { show: true, title: 'Lo más visto' },
+  puntuados: { show: true, title: 'Mejor puntuadas' },
+  descubri: { show: true, title: 'Descubrí' },
+  negocios: { show: true, title: 'Servicios y comercios' },
+  orden: { ids: ['destacados', 'nuevos', 'vistos', 'puntuados', 'descubri', 'negocios'] },
   servicios: {
     show: true,
     eyebrow: 'Después de encontrar casa',
@@ -55,6 +66,23 @@ export const HOME_DEFAULT: HomeContent = {
     text: 'Conectás tu sistema o cargás a mano. Sumás tus videos, reels y recorridos 360 con un link. Recibís consultas con el perfil del interesado y ves estadísticas de cada aviso: visitas, desde dónde, cuánto tiempo y qué botones tocaron.',
     cta: 'Sumar mi negocio en 1 minuto',
   },
+};
+
+/** Filas de la portada que se pueden ordenar desde Portada y textos. */
+export const HOME_SECTIONS: { id: string; label: string }[] = [
+  { id: 'destacados', label: 'Destacados' },
+  { id: 'nuevos', label: 'Lo nuevo (incluye las que usaron refresh)' },
+  { id: 'vistos', label: 'Lo más visto (últimos 30 días)' },
+  { id: 'puntuados', label: 'Mejor puntuadas (sale cuando haya reseñas)' },
+  { id: 'descubri', label: 'Descubrí (al azar, cambia en cada visita)' },
+  { id: 'negocios', label: 'Servicios y comercios (lo último sumado)' },
+];
+
+/** Orden válido: lo guardado primero y, al final, cualquier fila nueva que no estuviera. */
+export const homeOrder = (ids: string[] | undefined) => {
+  const ok = HOME_SECTIONS.map((x) => x.id);
+  const out = (ids ?? []).filter((x, i, a) => ok.includes(x) && a.indexOf(x) === i);
+  return [...out, ...ok.filter((x) => !out.includes(x))];
 };
 
 /** Mezcla lo guardado con los valores de fábrica (sección por sección). */
