@@ -3,6 +3,7 @@ import { db, getSetting } from '@/lib/server/db';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { SUB_STATUS, subOf, subsEnabled } from '@/lib/server/mp';
 import { cancelSub, subscribePlan } from '@/lib/server/actions/cobroauto';
+import { ivaLabel } from '@/lib/server/payconf';
 
 const OK: Record<string, [string, string]> = {
   'mp-sub': ['okmsg', '¡Listo! Cuando Mercado Pago confirme el débito, tu plan queda activo solo.'],
@@ -17,6 +18,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
   const promo = getSetting<string>('promo', '');
   const subs = subsEnabled();
+  const iva = ivaLabel();
   const sub = subOf(biz.id);
   const live = sub && ['authorized', 'pending'].includes(sub.status) ? sub : null;
   const until = (db().prepare('SELECT plan_until FROM businesses WHERE id = ?').get(biz.id) as { plan_until: number | null }).plan_until;
@@ -39,7 +41,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           <div key={p.id} className="card" style={p.id === biz.plan ? { border: '2px solid var(--green)' } : undefined}>
             <div className="row sb"><h2>{p.name}</h2>{p.id === biz.plan && <span className="pill">Tu plan</span>}</div>
             <span className="small muted">{p.blurb}</span>
-            <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 700 }}>{p.price ? `$ ${p.price.toLocaleString('es-AR')}` : 'Por aviso'}<span className="small muted" style={{ fontWeight: 400 }}>{p.price ? ' /mes + IVA' : ''}</span></div>
+            <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 700 }}>{p.price ? `$ ${p.price.toLocaleString('es-AR')}` : 'Por aviso'}<span className="small muted" style={{ fontWeight: 400 }}>{p.price ? ` /mes${iva}` : ''}</span></div>
             <ul className="small" style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             {subs && p.price > 0 && !(live?.plan === p.id) ? (
               <form action={subscribePlan} style={{ display: 'grid', gap: 6 }}>

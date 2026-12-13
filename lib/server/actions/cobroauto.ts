@@ -49,6 +49,7 @@ export async function saveArca(fd: FormData) {
   const next = { ...c, cuit, razon: t('razon'), domicilio: t('domicilio', 160), inicio: t('inicio', 10), iibb: t('iibb', 30), pv, cond: (t('cond') === 'ri' ? 'ri' : 'monotributo') as 'ri' | 'monotributo', prod: fd.get('prod') !== 'homo', on: fd.get('on') === 'on' };
   if (next.on && !(next.cuit && next.pv && next.key && next.crt && next.razon)) { next.on = false; saveArcaConf(next); go({ err: 'Guardado, pero la factura sigue apagada: faltan datos o el certificado.', tab: 'arca' }); }
   saveArcaConf(next);
+  if (next.cond !== c.cond) revalidatePath('/', 'layout'); // cambia el "+ IVA" de los precios en todo el sitio
   revalidatePath(P);
   go({ ok: 'Datos de facturación guardados.', tab: 'arca' });
 }

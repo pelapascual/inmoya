@@ -21,3 +21,6 @@ export const arcaConf = (): ArcaConf => ({
 export const saveArcaConf = (c: ArcaConf) => setSetting('arca', c);
 /** Lo que se puede mostrar en pantalla (sin la clave privada). */
 export const mask = (s: string) => (s ? `••••${s.slice(-4)}` : '');
+
+/** "+ IVA" en los precios: solo si inmoya factura como responsable inscripto (Factura A/B). Monotributo no discrimina IVA. */
+export const ivaLabel = () => (arcaConf().cond === 'ri' ? ' + IVA' : '');

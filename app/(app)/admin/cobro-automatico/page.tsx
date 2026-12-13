@@ -95,7 +95,7 @@ export default async function CobroAuto({ searchParams }: { searchParams: Promis
             <h2>Tus datos fiscales</h2>
             <div className="f2">
               <label className="fld"><span>CUIT</span><input className="inp" name="cuit" defaultValue={ac.cuit} inputMode="numeric" placeholder="20-12345678-9" /></label>
-              <label className="fld"><span>Condición</span><select className="inp" name="cond" defaultValue={ac.cond}><option value="monotributo">Monotributo (Factura C)</option><option value="ri">Responsable inscripto (Factura A/B)</option></select></label>
+              <label className="fld"><span>Condición</span><select className="inp" name="cond" defaultValue={ac.cond}><option value="monotributo">Monotributo (Factura C)</option><option value="ri">Responsable inscripto (Factura A/B)</option></select><span className="small muted">Con responsable inscripto, los precios del sitio pasan a mostrar “+ IVA”.</span></label>
               <label className="fld"><span>Razón social o nombre</span><input className="inp" name="razon" defaultValue={ac.razon} /></label>
               <label className="fld"><span>Punto de venta (Web Services)</span><input className="inp" name="pv" type="number" min={1} max={99999} defaultValue={ac.pv || ''} placeholder="Ej: 3" /></label>
               <label className="fld"><span>Domicilio comercial</span><input className="inp" name="domicilio" defaultValue={ac.domicilio} /></label>
