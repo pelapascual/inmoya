@@ -279,6 +279,13 @@ export const DICT: Record<string, [string, string]> = {
   'Colectivos cerca': ['Buses nearby', 'Ônibus perto'],
   'Cerca': ['Nearby', 'Perto'],
 
+  'Opiniones': ['Reviews', 'Avaliações'],
+  'Dejar mi opinión': ['Leave a review', 'Deixar avaliação'],
+  'Enviar opinión': ['Send review', 'Enviar avaliação'],
+  'Cancelar': ['Cancel', 'Cancelar'],
+  'Todavía no hay opiniones. ¿La visitaste o te alojaste? Contá cómo te fue.': ['No reviews yet. Did you visit or stay here? Tell us how it went.', 'Ainda não há avaliações. Visitou ou se hospedou? Conte como foi.'],
+  '¡Gracias! Tu opinión se publica apenas la revisemos.': ['Thanks! Your review will be published once we check it.', 'Obrigado! Sua avaliação será publicada após a revisão.'],
+  'Mejor puntuadas': ['Top rated', 'Mais bem avaliados'],
   // Buscá tu casa
   'Contanos cómo es tu semana. Te mostramos dónde te conviene vivir.': ['Tell us about your week. We show you where it makes sense to live.', 'Conte como é sua semana. Mostramos onde vale a pena morar.'],
   '¿Qué buscás?': ['What are you looking for?', 'O que você procura?'],

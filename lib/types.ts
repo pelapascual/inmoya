@@ -44,6 +44,8 @@ export interface RawProp {
 }
 
 export interface Prop extends RawProp {
+  /** Promedio de reseñas publicadas (solo avisos reales). */
+  rating?: { avg: number; n: number };
   country: string;
   province: string;
   region: string;

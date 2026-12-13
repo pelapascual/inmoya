@@ -129,6 +129,12 @@ const MIGRATIONS: string[] = [
      listing_id INTEGER NOT NULL, source TEXT NOT NULL, ts INTEGER NOT NULL);
    CREATE INDEX bumps_biz ON bumps(business_id, ts);
    CREATE INDEX bumps_listing ON bumps(listing_id, ts);`,
+  // Reseñas de propiedades: entran pendientes y se publican cuando las aprueba el super admin. El contacto nunca se muestra.
+  `CREATE TABLE reviews (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+     business_id INTEGER NOT NULL, stars INTEGER NOT NULL, name TEXT NOT NULL, contact TEXT, text TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX reviews_l ON reviews(listing_id, status);
+   CREATE INDEX reviews_b ON reviews(business_id, status);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

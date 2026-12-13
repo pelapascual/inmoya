@@ -3298,3 +3298,20 @@ input[type='range'] {
 .a11y-btn { position: relative; }
 .lang-badge { position: absolute; top: -6px; right: -6px; background: #5ee0b5; color: #13212c; font: 800 10px/1 var(--body); padding: 3px 4px; border-radius: 6px; }
 .ya-faq-link { font-weight: 700; white-space: nowrap; }
+/* Reseñas */
+.resenas { display: grid; gap: 10px; }
+.stars-row span { color: #d5d0e3; letter-spacing: 1px; }
+.stars-row span.on { color: #e0a100; }
+.resena { border-top: 1px solid var(--line); padding-top: 10px; }
+.resena-reply { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--soft, #f2f4f6); }
+.resena-form { display: grid; gap: 8px; }
+.resena-form .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .resena-form .f2 { grid-template-columns: 1fr; } }
+.resena-form .inp { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; background: var(--card); font: inherit; font-size: 16px; color: var(--text); }
+.resena-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.resena-form .err { color: #a12a2a; margin: 0; }
+.stars-pick { display: flex; gap: 4px; }
+.stars-pick button { font-size: 30px; line-height: 1; background: none; border: 0; color: #d5d0e3; cursor: pointer; padding: 2px; }
+.stars-pick button.on { color: #e0a100; }
+.card-rating { color: var(--text); }
+.card-rating > span:first-child { color: #e0a100; }

@@ -121,6 +121,7 @@ export function PropertyCard({
         </div>
         <span className="tiny">{p.exp ? `+ $ ${p.exp.toLocaleString('es-AR')} expensas` : 'Sin expensas'}</span>
         <strong style={{ fontSize: 15 }}>{p.title || propTitle(p)}</strong>
+        {p.rating && <span className="small card-rating"><span aria-hidden="true">★</span> {p.rating.avg.toFixed(1)} <span className="muted">({p.rating.n} {p.rating.n === 1 ? 'opinión' : 'opiniones'})</span></span>}
         <span className="small">
           {p.calle} · {p.barrio}, {zoneName(p.zona)}
         </span>

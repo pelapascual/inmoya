@@ -84,7 +84,7 @@ export const HOME_SECTIONS: { id: string; label: string }[] = [
   { id: 'nuevos', label: 'Lo nuevo (incluye las que usaron refresh)' },
   { id: 'sumate', label: 'Banner Sumá lo tuyo (casa, negocio, servicio)' },
   { id: 'vistos', label: 'Lo más visto (últimos 30 días)' },
-  { id: 'puntuados', label: 'Mejor puntuadas (sale cuando haya reseñas)' },
+  { id: 'puntuados', label: 'Mejor puntuadas (sale cuando haya 3 con opiniones)' },
   { id: 'zonas', label: 'Por zona (pestañas por zona)' },
   { id: 'inmos', label: 'Por inmobiliaria (pestañas por inmobiliaria o dueño)' },
   { id: 'descubri', label: 'Descubrí (al azar, cambia en cada visita)' },

@@ -14,14 +14,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             (SELECT COUNT(*) FROM charges WHERE status = 'informado') pay,
             (SELECT COUNT(*) FROM alert_hits h JOIN alerts a ON a.id = h.alert_id WHERE h.sent_at IS NULL AND a.status = 'activa') al,
             (SELECT COUNT(*) FROM watch_events e JOIN watches w ON w.id = e.watch_id WHERE e.sent_at IS NULL AND w.active = 1) we,
-            (SELECT COUNT(*) FROM listings WHERE featured_until > ?1 AND featured_until < ?1 + 3 * 86400000) dv`,
-  ).get(Date.now()) as { mod: number; ver: number; pay: number; al: number; we: number; dv: number };
+            (SELECT COUNT(*) FROM listings WHERE featured_until > ?1 AND featured_until < ?1 + 3 * 86400000) dv,
+            (SELECT COUNT(*) FROM reviews WHERE status = 'pendiente') rv`,
+  ).get(Date.now()) as { mod: number; ver: number; pay: number; al: number; we: number; dv: number; rv: number };
   const items = [
     { href: '/admin', label: 'Métricas' },
     { href: '/admin/analitica', label: 'Analítica del sitio' },
     { href: '/admin/google', label: 'Google' },
     { href: '/admin/publicado', label: 'Todo lo publicado' },
     { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver },
+    { href: '/admin/resenas', label: 'Reseñas', count: c.rv },
     { href: '/admin/crm', label: 'CRM' },
     { href: '/admin/negocios', label: 'Negocios' },
     { href: '/admin/cobros', label: 'Cobros', count: c.pay },

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { priceLines } from './PropertyCard';
 import { Stories } from './Stories';
+import { Resenas } from './Resenas';
 import { IconInstagram, IconWhatsapp } from './Icons';
 import { Seg } from './Seg';
 import { ShareButton } from './ShareButton';
@@ -123,6 +124,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>Descripción</h3>
             <p style={{ margin: 0, lineHeight: 1.65, color: '#3C3755' }}>{desc}</p>
           </div>
+          {p.business && <Resenas propId={p.id} />}
           {forHome && <div className="bars">
             <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Precio del m² comparado</h3>
             {[

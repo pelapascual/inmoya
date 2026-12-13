@@ -86,7 +86,13 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
       return list.length >= 4 && <NewsTabs id="mas-vistos" eyebrow="Lo que más miran" title={h.vistos.title} note="Las fichas más abiertas en los últimos 30 días." list={shelfPick(list)} sort="" />;
     },
     // Todavía no hay reseñas de propiedades: la fila aparece sola cuando las haya.
-    puntuados: () => null,
+    puntuados: () => {
+      // Aparece solo cuando hay al menos 3 propiedades con opiniones publicadas.
+      if (!h.puntuados.show) return null;
+      const rated = live.filter((p) => p.rating).sort((a, b) => b.rating!.avg - a.rating!.avg || b.rating!.n - a.rating!.n);
+      if (rated.length < 3) return null;
+      return <NewsTabs id="puntuados" eyebrow="Con opiniones" title={h.puntuados.title} note="Las mejor puntuadas por quienes las visitaron o se alojaron." list={shelfPick(rated)} sort="" />;
+    },
     descubri: () => {
       if (!h.descubri.show) return null;
       const list = [...all];

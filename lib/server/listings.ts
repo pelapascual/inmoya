@@ -64,7 +64,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-type Row = ListingRow & { b_name: string; b_slug: string; b_whatsapp: string | null; b_instagram: string | null; b_verified: number; b_settings?: string | null };
+type Row = ListingRow & { b_name: string; b_slug: string; b_whatsapp: string | null; b_instagram: string | null; b_verified: number; b_settings?: string | null; r_avg?: number | null; r_n?: number | null };
 
 export function toProp(r: Row): Prop {
   const z = ZONES.find((x) => x.id === r.zona) ?? ZONES[0];
@@ -94,10 +94,13 @@ export function toProp(r: Row): Prop {
     attrs: parseJSON<Attrs>(r.attrs, {}),
     ...(r.bumped_at && r.bumped_at > (r.published_at || r.created_at) ? { fresh: Math.max(0, Math.floor((now() - r.bumped_at) / 864e5)) } : {}),
     ...(r.lat && r.lon ? { lat: r.lat, lon: r.lon } : {}),
+    ...(r.r_n ? { rating: { avg: Math.round(Number(r.r_avg) * 10) / 10, n: Number(r.r_n) } } : {}),
   };
 }
 
-const SELECT = `SELECT l.*, b.name b_name, b.slug b_slug, b.whatsapp b_whatsapp, b.instagram b_instagram, b.verified b_verified, b.settings b_settings
+const SELECT = `SELECT l.*, b.name b_name, b.slug b_slug, b.whatsapp b_whatsapp, b.instagram b_instagram, b.verified b_verified, b.settings b_settings,
+  (SELECT AVG(stars) FROM reviews WHERE listing_id = l.id AND status = 'publicada') r_avg,
+  (SELECT COUNT(*) FROM reviews WHERE listing_id = l.id AND status = 'publicada') r_n
   FROM listings l JOIN businesses b ON b.id = l.business_id`;
 
 export function publicProps(): Prop[] {

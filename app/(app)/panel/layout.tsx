@@ -21,6 +21,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: '/panel', label: isInmo ? 'Propiedades' : 'Inicio', count: isInmo ? c.props : 0 },
     { href: '/panel/consultas', label: 'Consultas', count: c.leads },
     { href: '/panel/estadisticas', label: 'Estadísticas' },
+    ...(isInmo ? [{ href: '/panel/resenas', label: 'Opiniones' }] : []),
     ...(biz.kind === 'inmobiliaria' ? [{ href: '/panel/importar', label: 'Importar propiedades' }] : []),
     { href: '/panel/redes', label: 'Instagram y videos' },
     { href: '/panel/negocio', label: 'Mi negocio' },
