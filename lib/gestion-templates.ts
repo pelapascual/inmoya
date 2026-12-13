@@ -8,7 +8,7 @@ export const VARS: { k: string; label: string }[] = [
   { k: 'propietario_dni', label: 'Propietario: DNI o CUIT' },
   { k: 'propietario_domicilio', label: 'Propietario: domicilio' },
   { k: 'inquilino', label: 'Inquilino: nombre' },
-  { k: 'inquilino_dni', label: 'Inquilino: DNI o CUIT' },
+  { k: 'inquilino_dni', label: 'Inquilino: DNI o CUIT (con la sigla)' },
   { k: 'inquilino_domicilio', label: 'Inquilino: domicilio' },
   { k: 'garantes', label: 'Garantes (nombre y DNI)' },
   { k: 'propiedad', label: 'Propiedad: nombre' },
@@ -82,17 +82,17 @@ GARANTE/S
 
 const VIVIENDA = `CONTRATO DE LOCACIÓN DE INMUEBLE CON DESTINO VIVIENDA
 
-Entre {{propietario}}, DNI/CUIT {{propietario_dni}}, con domicilio en {{propietario_domicilio}}, en adelante "LA PARTE LOCADORA", y {{inquilino}}, DNI/CUIT {{inquilino_dni}}, con domicilio en {{inquilino_domicilio}}, en adelante "LA PARTE LOCATARIA", se celebra el presente contrato de locación, sujeto a las siguientes cláusulas y a lo dispuesto por el Código Civil y Comercial de la Nación:
+Entre {{propietario}}, {{propietario_dni}}, con domicilio en {{propietario_domicilio}}, en adelante "LA PARTE LOCADORA", y {{inquilino}}, {{inquilino_dni}}, con domicilio en {{inquilino_domicilio}}, en adelante "LA PARTE LOCATARIA", se celebra el presente contrato de locación, sujeto a las siguientes cláusulas y a lo dispuesto por el Código Civil y Comercial de la Nación:
 
 PRIMERA. OBJETO: LA PARTE LOCADORA da en locación a LA PARTE LOCATARIA el inmueble ubicado en {{direccion}} ({{tipo}}), que se destinará exclusivamente a vivienda familiar.
 
 SEGUNDA. PLAZO: El plazo es de {{plazo_meses}} meses, desde el {{inicio}} hasta el {{fin}}, fecha en la que LA PARTE LOCATARIA deberá restituir el inmueble libre de ocupantes.
 
-TERCERA. PRECIO: El alquiler mensual inicial es de {{moneda}} {{alquiler}} ({{moneda}} {{alquiler_letras}}), pagadero por mes adelantado del 1 al {{dia_pago}} de cada mes, por transferencia o en el domicilio que indique LA PARTE LOCADORA o su administradora {{inmobiliaria}}.
+TERCERA. PRECIO: El alquiler mensual inicial es de {{alquiler}} ({{alquiler_letras}}), pagadero por mes adelantado del 1 al {{dia_pago}} de cada mes, por transferencia o en el domicilio que indique LA PARTE LOCADORA o su administradora {{inmobiliaria}}.
 
-CUARTA. ACTUALIZACIÓN: El alquiler se actualizará {{frecuencia}} según {{indice}}{{porcentaje}}, tomando como base el último monto vigente.
+CUARTA. ACTUALIZACIÓN: El alquiler se actualizará {{frecuencia}} según {{indice}}, tomando como base el último monto vigente.
 
-QUINTA. DEPÓSITO: LA PARTE LOCATARIA entrega en este acto la suma de {{moneda}} {{deposito}} ({{moneda}} {{deposito_letras}}) en garantía, que será devuelta al finalizar la locación, una vez verificado el estado del inmueble y el pago de servicios e impuestos a su cargo.
+QUINTA. DEPÓSITO: LA PARTE LOCATARIA entrega en este acto la suma de {{deposito}} ({{deposito_letras}}) en garantía, que será devuelta al finalizar la locación, una vez verificado el estado del inmueble y el pago de servicios e impuestos a su cargo.
 
 SEXTA. MORA: La falta de pago en término produce la mora automática. Los atrasos devengarán un interés punitorio que las partes acuerdan.
 
@@ -105,17 +105,17 @@ ${COMUN_FINAL}`;
 
 const COMERCIAL = `CONTRATO DE LOCACIÓN DE INMUEBLE CON DESTINO COMERCIAL
 
-Entre {{propietario}}, DNI/CUIT {{propietario_dni}}, con domicilio en {{propietario_domicilio}}, en adelante "LA PARTE LOCADORA", y {{inquilino}}, DNI/CUIT {{inquilino_dni}}, con domicilio en {{inquilino_domicilio}}, en adelante "LA PARTE LOCATARIA", se celebra el presente contrato de locación, sujeto a las siguientes cláusulas y a lo dispuesto por el Código Civil y Comercial de la Nación:
+Entre {{propietario}}, {{propietario_dni}}, con domicilio en {{propietario_domicilio}}, en adelante "LA PARTE LOCADORA", y {{inquilino}}, {{inquilino_dni}}, con domicilio en {{inquilino_domicilio}}, en adelante "LA PARTE LOCATARIA", se celebra el presente contrato de locación, sujeto a las siguientes cláusulas y a lo dispuesto por el Código Civil y Comercial de la Nación:
 
 PRIMERA. OBJETO: LA PARTE LOCADORA da en locación a LA PARTE LOCATARIA el inmueble ubicado en {{direccion}} ({{tipo}}), que se destinará a la actividad comercial o profesional de LA PARTE LOCATARIA. Las habilitaciones necesarias corren por su cuenta.
 
 SEGUNDA. PLAZO: El plazo es de {{plazo_meses}} meses, desde el {{inicio}} hasta el {{fin}}.
 
-TERCERA. PRECIO: El alquiler mensual inicial es de {{moneda}} {{alquiler}} ({{moneda}} {{alquiler_letras}}) más IVA si correspondiera, pagadero por mes adelantado del 1 al {{dia_pago}} de cada mes.
+TERCERA. PRECIO: El alquiler mensual inicial es de {{alquiler}} ({{alquiler_letras}}) más IVA si correspondiera, pagadero por mes adelantado del 1 al {{dia_pago}} de cada mes.
 
-CUARTA. ACTUALIZACIÓN: El alquiler se actualizará {{frecuencia}} según {{indice}}{{porcentaje}}, tomando como base el último monto vigente.
+CUARTA. ACTUALIZACIÓN: El alquiler se actualizará {{frecuencia}} según {{indice}}, tomando como base el último monto vigente.
 
-QUINTA. DEPÓSITO: LA PARTE LOCATARIA entrega en este acto {{moneda}} {{deposito}} ({{moneda}} {{deposito_letras}}) en garantía, que será devuelto al terminar la locación, una vez verificado el estado del inmueble y el pago de lo que esté a su cargo.
+QUINTA. DEPÓSITO: LA PARTE LOCATARIA entrega en este acto {{deposito}} ({{deposito_letras}}) en garantía, que será devuelto al terminar la locación, una vez verificado el estado del inmueble y el pago de lo que esté a su cargo.
 
 SEXTA. MORA: La falta de pago en término produce la mora automática y devengará los intereses que las partes acuerden.
 
@@ -128,15 +128,15 @@ ${COMUN_FINAL}`;
 
 const TEMPORARIO = `CONTRATO DE LOCACIÓN TEMPORARIA
 
-Entre {{propietario}}, DNI/CUIT {{propietario_dni}}, representado por {{inmobiliaria}}, en adelante "LA PARTE LOCADORA", y {{inquilino}}, DNI/CUIT {{inquilino_dni}}, con domicilio en {{inquilino_domicilio}}, en adelante "LA PARTE LOCATARIA", se celebra este contrato de locación temporaria (artículo 1199 del Código Civil y Comercial):
+Entre {{propietario}}, {{propietario_dni}}, representado por {{inmobiliaria}}, en adelante "LA PARTE LOCADORA", y {{inquilino}}, {{inquilino_dni}}, con domicilio en {{inquilino_domicilio}}, en adelante "LA PARTE LOCATARIA", se celebra este contrato de locación temporaria (artículo 1199 del Código Civil y Comercial):
 
 PRIMERA. OBJETO: Se alquila el inmueble ubicado en {{direccion}} ({{tipo}}) con fines de turismo, descanso o similares, amueblado y equipado según el inventario adjunto.
 
 SEGUNDA. PLAZO: Desde el {{inicio}} hasta el {{fin}}. Al vencer, LA PARTE LOCATARIA dejará el inmueble libre en el horario acordado.
 
-TERCERA. PRECIO: El precio total o mensual es de {{moneda}} {{alquiler}} ({{moneda}} {{alquiler_letras}}).
+TERCERA. PRECIO: El precio total o mensual es de {{alquiler}} ({{alquiler_letras}}).
 
-CUARTA. DEPÓSITO: Se entrega un depósito de {{moneda}} {{deposito}}, que se devolverá al finalizar, descontando roturas o faltantes del inventario.
+CUARTA. DEPÓSITO: Se entrega un depósito de {{deposito}}, que se devolverá al finalizar, descontando roturas o faltantes del inventario.
 
 QUINTA. USO: La cantidad de personas no podrá superar la acordada. No se permiten fiestas ni actividades que molesten a los vecinos. Se respetará el reglamento del edificio o complejo.
 

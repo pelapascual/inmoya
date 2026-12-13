@@ -7,6 +7,7 @@ import { ContractForm } from '@/components/gestion/ContractForm';
 import { StatePill, WaButton } from '@/components/gestion/Wa';
 import { FilePick } from '@/components/gestion/FilePick';
 import { suggestFor } from '@/lib/server/indices';
+import { templatesOf } from '@/lib/server/gestion-docs';
 import { isMonthly } from '@/lib/indices';
 import { TEMPLATES, everyLabel, fmtDate, fmtPeriod, indexLabel, money, nextAdjust, templateLabel, today, type MsgCtx } from '@/lib/gestion';
 
@@ -92,6 +93,11 @@ export default async function Contrato({ params, searchParams }: { params: Promi
             <dt>Garantes</dt><dd>{guarantors.length ? guarantors.map((g, i) => <span key={g.id}>{i ? ', ' : ''}<Link href={`/gestion/personas/${g.id}`}>{g.name}</Link></span>) : '—'}</dd>
             <dt>Contrato firmado</dt><dd>{c.file ? <a href={fileUrl(c.file)!} target="_blank">Ver el contrato</a> : 'Sin subir'}</dd>
           </dl>
+          <form action={`/gestion/imprimir/contrato/${c.id}`} method="get" className="ginline">
+            <select className="inp" name="t" aria-label="Modelo de contrato">{templatesOf(biz.id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+            <button className="btn btn-line sm">Generar contrato</button>
+            <Link href="/gestion/plantillas" className="small">Modelos</Link>
+          </form>
           <form action={uploadContractFile} className="ginline"><input type="hidden" name="id" value={c.id} /><FilePick name="file" label="Elegir PDF o foto" required /><button className="btn btn-line sm">{c.file ? 'Reemplazar contrato' : 'Subir contrato'}</button></form>
           {c.notes && <p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{c.notes}</p>}
         </section>
@@ -168,6 +174,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
                           ) : (
                             <>
                               {(r.paid_at ?? 0) > Date.now() - 7 * 864e5 && <WaButton person={tenant?.id ?? null} phone={tenant?.whatsapp ?? null} contract={c.id} kind="recibido" back={back} label="Confirmar recibido" text={TEMPLATES.find((t) => t.id === 'recibido')!.text({ ...ctx, period: fmtPeriod(r.period).toLowerCase(), amount: money(r.paid || r.amount, c.currency) })} />}
+                              <Link href={`/gestion/imprimir/recibo/${r.id}`} className="btn btn-line sm">Recibo{r.receipt_no ? ` N.º ${r.receipt_no}` : ''}</Link>
                               <form action={unpayRent}>{hid(r.id)}<button className="btn btn-line sm">Deshacer</button></form>
                             </>
                           )}

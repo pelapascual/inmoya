@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { db, now } from '../db';
 import { requireBusiness } from '../auth';
 import { createCharge, gestionPrice, waLink } from '../billing';
+import { assignReceipt, settlementsFor } from '../gestion-docs';
+import { BUILTIN } from '@/lib/gestion-templates';
 import { ensureRents, logMsg, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
 import { BILLS, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, today } from '@/lib/gestion';
 
@@ -242,6 +244,7 @@ export async function payRent(fd: FormData) {
   if (r) {
     const paid = Math.round(num(fd, 'paid')) || r.amount;
     db().prepare('UPDATE g_rents SET status = ?, paid = ?, paid_at = ?, method = ?, note = ? WHERE id = ?').run(paid >= r.amount ? 'pagado' : 'parcial', paid, now(), opt(fd, 'method', 40) ?? 'transferencia', opt(fd, 'note', 300), id);
+    assignReceipt(biz.id, id);
   }
   revalidatePath('/gestion', 'layout');
   redirect(withOk(back(fd, '/gestion/cobros'), 'cobrado'));
@@ -343,4 +346,59 @@ export async function sendWhatsApp(fd: FormData) {
   const contract = Number(fd.get('contract_id')) || null;
   logMsg(biz.id, { person: p!.id, contract: contract && db().prepare('SELECT 1 FROM g_contracts WHERE id = ? AND business_id = ?').get(contract, biz.id) ? contract : null, kind: t(fd, 'kind', 30) || 'libre', text });
   redirect(waLink(p!.whatsapp, text));
+}
+
+// ——— Plantillas de contrato ———
+export async function saveTemplate(fd: FormData) {
+  const { biz } = await requireGestion();
+  const id = Number(fd.get('id')) || 0;
+  const name = t(fd, 'name', 80) || 'Mi modelo';
+  const body = String(fd.get('body') ?? '').slice(0, 60000);
+  if (!body.trim()) redirect('/gestion/plantillas?ok=vacia');
+  let tid = id;
+  if (id) db().prepare('UPDATE g_templates SET name = ?, body = ?, updated_at = ? WHERE id = ? AND business_id = ?').run(name, body, now(), id, biz.id);
+  else tid = Number(db().prepare('INSERT INTO g_templates (business_id, name, body, created_at, updated_at) VALUES (?,?,?,?,?)').run(biz.id, name, body, now(), now()).lastInsertRowid);
+  revalidatePath('/gestion/plantillas');
+  redirect(`/gestion/plantillas?ok=guardada&ver=${tid}`);
+}
+
+/** Copia un modelo de base para editarlo como propio. */
+export async function copyTemplate(fd: FormData) {
+  const { biz } = await requireGestion();
+  const b = BUILTIN.find((x) => `b-${x.id}` === t(fd, 'id', 40));
+  if (!b) redirect('/gestion/plantillas');
+  const id = Number(db().prepare('INSERT INTO g_templates (business_id, name, body, created_at, updated_at) VALUES (?,?,?,?,?)').run(biz.id, `${b.name} (mío)`, b.body, now(), now()).lastInsertRowid);
+  redirect(`/gestion/plantillas?editar=${id}`);
+}
+
+export async function deleteTemplate(fd: FormData) {
+  const { biz } = await requireGestion();
+  db().prepare('DELETE FROM g_templates WHERE id = ? AND business_id = ?').run(Number(fd.get('id')), biz.id);
+  redirect('/gestion/plantillas?ok=borrada');
+}
+
+// ——— Liquidaciones ———
+/** Marca la liquidación del mes como transferida al dueño y guarda cómo quedó (por si después cambia algo). */
+export async function markSettlement(fd: FormData) {
+  const { biz } = await requireGestion();
+  const period = /^\d{4}-\d{2}$/.test(t(fd, 'period', 7)) ? t(fd, 'period', 7) : today().slice(0, 7);
+  const s = settlementsFor(biz.id, period, Number(fd.get('owner')))[0];
+  if (s) {
+    db().prepare(
+      `INSERT INTO g_settlements (business_id, owner_id, period, income, commission, expenses, total, detail, status, paid_at, created_at)
+       VALUES (?,?,?,?,?,?,?,?, 'transferida', ?, ?)
+       ON CONFLICT (business_id, owner_id, period) DO UPDATE SET income = excluded.income, commission = excluded.commission, expenses = excluded.expenses,
+       total = excluded.total, detail = excluded.detail, status = 'transferida', paid_at = excluded.paid_at`,
+    ).run(biz.id, s.owner.id, period, s.income, s.commission, s.expenses, s.total, JSON.stringify(s.lines), now(), now());
+  }
+  revalidatePath('/gestion/liquidaciones');
+  redirect(`/gestion/liquidaciones?mes=${period}&ok=transferida`);
+}
+
+export async function unmarkSettlement(fd: FormData) {
+  const { biz } = await requireGestion();
+  const period = t(fd, 'period', 7);
+  db().prepare('DELETE FROM g_settlements WHERE business_id = ? AND owner_id = ? AND period = ?').run(biz.id, Number(fd.get('owner')), period);
+  revalidatePath('/gestion/liquidaciones');
+  redirect(`/gestion/liquidaciones?mes=${period}`);
 }

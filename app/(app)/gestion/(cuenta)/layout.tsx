@@ -31,6 +31,8 @@ export default async function GestionLayout({ children }: { children: React.Reac
         { href: '/gestion/contratos', label: 'Contratos', count: c.contracts },
         { href: '/gestion/cobros', label: 'Cobros del alquiler', count: c.late },
         { href: '/gestion/impuestos', label: 'Impuestos y servicios', count: c.bills },
+        { href: '/gestion/liquidaciones', label: 'Liquidaciones' },
+        { href: '/gestion/plantillas', label: 'Modelos de contrato' },
         { href: '/gestion/mensajes', label: 'Mensajes' },
         { href: '/gestion/pagos', label: 'Pagos', count: c.debt },
         { href: '/gestion/activar', label: 'Mi cuenta' },
