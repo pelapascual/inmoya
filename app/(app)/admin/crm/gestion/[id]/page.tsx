@@ -49,7 +49,7 @@ export default async function FichaGestion({ params }: { params: Promise<{ id: s
             <dt>CUIT / CUIL</dt><dd>{p.cuit || '—'}</dd>
             <dt>Domicilio</dt><dd>{p.address || '—'}</dd>
             {p.notes && <><dt>Notas de la inmobiliaria</dt><dd>{p.notes}</dd></>}
-            <dt>Inmobiliaria</dt><dd>{p.biz}{p.gestion_status ? ` · Gestión ${p.gestion_status}` : ''}</dd>
+            <dt>Inmobiliaria</dt><dd>{p.biz}{p.gestion_status ? ` · Gestión ${p.gestion_status === 'cortesia' ? 'cortesía' : p.gestion_status}` : ''}</dd>
           </dl>
         </section>
         <section className="card">

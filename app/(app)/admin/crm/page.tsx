@@ -56,7 +56,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<{ q?
       return {
         key: 'c' + c.id, href: `/admin/crm/${c.id}`, name: c.name || c.email || c.whatsapp || '—', sub: [c.whatsapp, c.email].filter(Boolean).join(' · '),
         type: seg, typeLabel: seg === 'negocio' ? (b ? BIZ_KIND[b.kind] ?? 'Negocio' : 'Negocio') : seg === 'busca' ? 'Busca propiedad' : 'Registrado',
-        extra: b?.gestion_status ? `Gestión: ${b.gestion_status === 'prueba' ? 'prueba' : b.gestion_status === 'activa' ? 'activa' : b.gestion_status}` : undefined,
+        extra: b?.gestion_status ? `Gestión: ${b.gestion_status === 'cortesia' ? 'cortesía' : b.gestion_status}` : undefined,
         status: <span className={`pill ${c.stage === 'nuevo' ? 'b' : c.stage === 'perdido' ? 'n' : ''}`}>{st}</span>,
         from: (JSON.parse(c.sources) as string[]).map((s) => SRC[s] ?? s).join(', ') + (c.city ? ` · ${c.city}` : ''),
         last: c.last_at, wa: c.whatsapp, email: c.email, tags: JSON.parse(c.tags),
