@@ -23,14 +23,21 @@ export const CHARGE_STATUS: Record<ChargeStatus, string> = {
   pendiente: 'A pagar', informado: 'Comprobante enviado', pagado: 'Pagado', rechazado: 'Comprobante rechazado', anulado: 'Anulado',
 };
 
-export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number; refresh_s: number; refresh_l: number; gestion: number; gestion_trial: number };
-// gestion: abono mensual de inmoya Gestión (precio tentativo); gestion_trial: días de prueba gratis.
-export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000, refresh_s: 3000, refresh_l: 7500, gestion: 20000, gestion_trial: 30 };
+export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number; refresh_s: number; refresh_l: number; gestion: number; gestion_off: number; gestion_trial: number };
+// gestion: precio de lista del abono mensual de inmoya Gestión (Pela, 13 dic 2026: $ 200.000 con 50% off de lanzamiento);
+// gestion_off: descuento en % (0 = sin descuento); gestion_trial: días de prueba gratis.
+export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000, refresh_s: 3000, refresh_l: 7500, gestion: 200000, gestion_off: 50, gestion_trial: 30 };
 /** Packs de refresh que se compran aparte (cantidad y precio se editan en Super admin → Cobros). */
 export type RefreshPacks = { s: number; l: number; cooldown_h: number };
 export const DEFAULT_PACKS: RefreshPacks = { s: 10, l: 30, cooldown_h: 24 };
 export const refreshPacks = (): RefreshPacks => ({ ...DEFAULT_PACKS, ...getSetting<Partial<RefreshPacks>>('refresh_packs', {}) });
 export const prices = () => ({ ...DEFAULT_PRICES, ...getSetting<Partial<Prices>>('prices', {}) });
+/** Abono de inmoya Gestión: precio de lista, descuento y lo que se cobra. */
+export function gestionPrice() {
+  const p = prices();
+  const off = Math.max(0, Math.min(100, p.gestion_off || 0));
+  return { list: p.gestion, off, final: Math.round((p.gestion * (100 - off)) / 100) };
+}
 
 export type PayInfo = { alias: string; holder: string; bank: string; cvu: string; cuit: string; mp_on: boolean; due_days: number };
 export const payInfo = (): PayInfo => ({ alias: '', holder: '', bank: 'Lemon', cvu: '', cuit: '', mp_on: false, due_days: 10, ...getSetting<Partial<PayInfo>>('pay', {}) });
@@ -149,10 +156,11 @@ export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)
     if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}`, amount: p.price, period, meta: { plan: p.id } })) n++;
   }
   // inmoya Gestión: abono aparte para los que lo contrataron (la prueba gratis no genera cuota).
-  const gp = prices().gestion;
+  const gpr = gestionPrice();
+  const gp = gpr.final;
   if (gp > 0) {
     const ges = db().prepare("SELECT id FROM businesses WHERE status = 'activo' AND gestion_status = 'activa'").all() as { id: number }[];
-    for (const b of ges) if (createCharge({ bizId: b.id, kind: 'gestion', concept: `inmoya Gestión · ${label}`, amount: gp, period })) n++;
+    for (const b of ges) if (createCharge({ bizId: b.id, kind: 'gestion', concept: `inmoya Gestión · ${label}${gpr.off ? ` (${gpr.off}% off)` : ''}`, amount: gp, period })) n++;
   }
   return n;
 }

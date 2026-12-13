@@ -171,7 +171,8 @@ export default async function Cobros({ searchParams }: { searchParams: Promise<{
             <h3>inmoya Gestión</h3>
             <p className="small muted" style={{ margin: 0 }}>Módulo aparte para administrar alquileres. Se cobra como abono mensual, además del plan.</p>
             <div className="f2">
-              <label className="fld"><span>Abono mensual</span><input className="inp" name="p_gestion" inputMode="numeric" defaultValue={pr.gestion} /></label>
+              <label className="fld"><span>Abono mensual (precio de lista)</span><input className="inp" name="p_gestion" inputMode="numeric" defaultValue={pr.gestion} /></label>
+              <label className="fld"><span>Descuento de lanzamiento (%)</span><input className="inp" name="p_gestion_off" inputMode="numeric" defaultValue={pr.gestion_off} /><small>Poné 0 para sacarlo. Se cobra {money(Math.round((pr.gestion * (100 - pr.gestion_off)) / 100))} por mes.</small></label>
               <label className="fld"><span>Días de prueba gratis</span><input className="inp" name="p_gestion_trial" inputMode="numeric" defaultValue={pr.gestion_trial} /></label>
             </div>
             <h3>Planes sin cuota por ahora</h3>

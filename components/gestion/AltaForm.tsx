@@ -2,14 +2,15 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { signupGestion } from '@/lib/server/actions/auth';
+import { GPrice } from './Price';
 
-export function AltaForm({ loggedEmail, trialDays, price }: { loggedEmail: string | null; trialDays: number; price: string }) {
+export function AltaForm({ loggedEmail, trialDays, price, iva }: { loggedEmail: string | null; trialDays: number; price: { list: number; off: number; final: number }; iva: string }) {
   const [state, action, pending] = useActionState(signupGestion, undefined);
   return (
     <form action={action}>
       <img src="/icons/ges-192.png" alt="" width={56} height={56} style={{ borderRadius: 14 }} />
       <h1>Probá inmoya Gestión</h1>
-      <p className="muted" style={{ margin: 0 }}>{trialDays} días gratis, sin tarjeta. Después, {price} por mes. No hace falta tener plan ni avisos en inmoya.</p>
+      <p className="muted" style={{ margin: 0 }}>{trialDays} días gratis, sin tarjeta. Después, <GPrice p={price} iva={iva} />. No hace falta tener plan ni avisos en inmoya.</p>
       {loggedEmail ? (
         <p className="small" style={{ margin: 0 }}>Vas a usar tu cuenta <b>{loggedEmail}</b>.</p>
       ) : (

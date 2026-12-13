@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { businessOf, currentUser } from '@/lib/server/auth';
 import { gestionState } from '@/lib/server/gestion';
-import { money, prices } from '@/lib/server/billing';
+import { gestionPrice, prices } from '@/lib/server/billing';
 import { ivaLabel } from '@/lib/server/payconf';
 import { AltaForm } from '@/components/gestion/AltaForm';
 
@@ -31,7 +31,7 @@ export default async function Alta() {
         <img className="ges-big" src="/brand/isotipo-gestion.svg" alt="" width={300} height={300} />
       </aside>
       <div className="form-side">
-        <AltaForm loggedEmail={u?.email ?? null} trialDays={p.gestion_trial} price={money(p.gestion) + ivaLabel()} />
+        <AltaForm loggedEmail={u?.email ?? null} trialDays={p.gestion_trial} price={gestionPrice()} iva={ivaLabel()} />
       </div>
     </main>
   );

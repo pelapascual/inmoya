@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { requireBusiness } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import { gestionState } from '@/lib/server/gestion';
-import { money, prices } from '@/lib/server/billing';
+import { gestionPrice, money, prices } from '@/lib/server/billing';
+import { GPrice } from '@/components/gestion/Price';
 import { ivaLabel } from '@/lib/server/payconf';
 import { activateTrial, cancelGestion, saveGestionAccount, subscribeGestion } from '@/lib/server/actions/gestion';
 
@@ -15,6 +16,7 @@ export default async function Activar({ searchParams }: { searchParams: Promise<
   const { biz } = await requireBusiness('/gestion/alta');
   const st = gestionState(biz);
   const p = prices();
+  const gp = gestionPrice();
   const iva = ivaLabel();
   const open = db().prepare("SELECT id, status FROM charges WHERE business_id = ? AND kind = 'gestion' AND status IN ('pendiente','rechazado','informado') ORDER BY id DESC LIMIT 1").get(biz.id) as { id: number; status: string } | undefined;
   const until = st.until ? new Date(st.until).toLocaleDateString('es-AR') : '';
@@ -29,7 +31,7 @@ export default async function Activar({ searchParams }: { searchParams: Promise<
           {!st.status && (
             <form action={activateTrial} className="row">
               <button className="btn btn-gold">Probar gratis {p.gestion_trial} días</button>
-              <span className="small" style={{ color: 'var(--soft)' }}>Después, {money(p.gestion)} por mes{iva}. Sin tarjeta.</span>
+              <span className="small" style={{ color: 'var(--soft)' }}>Después, <GPrice p={gp} iva={iva} />. Sin tarjeta.</span>
             </form>
           )}
           {st.status && st.active && <Link href="/gestion" className="btn btn-gold">Ir al tablero</Link>}
@@ -45,14 +47,14 @@ export default async function Activar({ searchParams }: { searchParams: Promise<
       {st.status && (
         <section className="card">
           <h2>Mi abono</h2>
-          {st.trial && <p style={{ margin: 0 }}>Estás en la <b>prueba gratis</b>: {st.active ? `te quedan ${st.daysLeft} días (hasta el ${until}).` : `terminó el ${until}.`} Para seguir, contratá el abono de {money(p.gestion)} por mes{iva}. Todo lo que cargaste queda guardado.</p>}
+          {st.trial && <p style={{ margin: 0 }}>Estás en la <b>prueba gratis</b>: {st.active ? `te quedan ${st.daysLeft} días (hasta el ${until}).` : `terminó el ${until}.`} Para seguir, contratá el abono: <GPrice p={gp} iva={iva} />. Todo lo que cargaste queda guardado.</p>}
           {st.status === 'activa' && <p style={{ margin: 0 }}>Abono <b>activo</b>, pagado hasta el {until}. Cada mes te llega el cobro en Pagos.</p>}
           {st.status === 'baja' && <p style={{ margin: 0 }}>Diste de baja el abono. {st.active ? `Podés usarlo hasta el ${until}.` : `Terminó el ${until}.`} Lo que cargaste queda guardado por si volvés.</p>}
           <div className="row">
             {open ? (
               <Link href={`/gestion/pagos?c=${open.id}`} className="btn btn-primary">{open.status === 'informado' ? 'Ver el pago en revisión' : 'Pagar el abono'}</Link>
             ) : st.status !== 'activa' ? (
-              <form action={subscribeGestion}><button className="btn btn-primary">Contratar por {money(p.gestion)} al mes</button></form>
+              <form action={subscribeGestion}><button className="btn btn-primary">Contratar por {money(gp.final)} al mes</button></form>
             ) : null}
             {st.status === 'activa' && <form action={cancelGestion}><button className="btn btn-line sm">Dar de baja</button></form>}
           </div>
