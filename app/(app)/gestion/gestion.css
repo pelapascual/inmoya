@@ -52,3 +52,32 @@ details.gmore[open] > summary { margin-bottom: 12px; }
 }
 .ges-old { opacity: 0.65; font-weight: 400; }
 .ges-off { display: inline-block; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 12px; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+
+/* Hojas para imprimir: contrato, recibo y liquidación */
+.gprint { background: #eceaf3; min-height: 100vh; padding: 0 12px 40px; }
+.gprint-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; max-width: 820px; margin: 0 auto; padding: 12px 0; background: #eceaf3; }
+.gsheet { max-width: 820px; margin: 0 auto; background: #fff; color: #111; padding: 56px 64px; border-radius: 6px; box-shadow: 0 2px 16px rgba(23,21,59,.1); font-family: Georgia, 'Times New Roman', serif; font-size: 14.5px; line-height: 1.6; }
+.gsheet h1 { font-size: 20px; margin: 0 0 4px; font-family: inherit; }
+.gsheet .gs-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 2px solid #17153b; padding-bottom: 14px; margin-bottom: 18px; }
+.gsheet .gs-head img { max-height: 56px; max-width: 160px; object-fit: contain; }
+.gsheet .gs-muted { color: #555; font-size: 13px; }
+.gsheet .gs-body { white-space: pre-wrap; outline: none; }
+.gsheet .gs-body:focus { box-shadow: 0 0 0 2px #ffc65c; border-radius: 4px; }
+.gsheet table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.gsheet td, .gsheet th { padding: 7px 4px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+.gsheet .r { text-align: right; white-space: nowrap; }
+.gsheet .gs-total td { font-weight: 700; border-top: 2px solid #17153b; border-bottom: 0; font-size: 16px; }
+.gsheet .gs-sign { margin-top: 64px; display: flex; justify-content: flex-end; }
+.gsheet .gs-sign div { border-top: 1px solid #111; padding-top: 6px; min-width: 240px; text-align: center; font-size: 13px; }
+.gsheet .gs-big { font-size: 22px; font-weight: 700; }
+.gsheet .gs-dup { margin-top: 28px; border-top: 1px dashed #999; padding-top: 6px; text-align: center; color: #888; font-size: 12px; }
+@media (max-width: 640px) { .gsheet { padding: 28px 20px; } }
+@media print {
+  .gprint { background: #fff; padding: 0; }
+  .gprint-bar { display: none; }
+  .gsheet { box-shadow: none; padding: 0; max-width: none; border-radius: 0; }
+  .gsheet .gs-body:focus { box-shadow: none; }
+}
+.gtpl { white-space: pre-wrap; font-family: Georgia, serif; font-size: 13px; max-height: 360px; overflow: auto; background: var(--bg, #f7f6fb); border-radius: 12px; padding: 14px; margin: 0; }
+.gvars { display: flex; flex-wrap: wrap; gap: 6px; }
+.gvars code { background: var(--gold-bg, #fff3d6); border-radius: 6px; padding: 2px 6px; font-size: 12px; }

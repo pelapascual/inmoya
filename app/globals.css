@@ -3347,3 +3347,26 @@ input[type='range'] {
 .mnav .mnav-app{display:flex;align-items:center;gap:12px;margin:4px 0 10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.08);border:0;font-family:var(--body);font-size:16px;text-decoration:none}
 .mnav .mnav-app img{border-radius:10px;flex:none}
 .mnav .mnav-app small{display:block;opacity:.7;font-size:13px}
+/* inmoya Gestión en la parte de inmobiliarias */
+.ges-promo{margin-top:18px;background:#17153b;color:#fff;border-radius:24px;padding:32px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.ges-promo-txt{flex:1 1 420px;display:flex;flex-direction:column;gap:10px}
+.ges-promo-kick{display:flex;align-items:center;gap:10px;margin:0;color:#ffc65c;font-weight:700}
+.ges-promo-kick img{border-radius:10px}
+.ges-promo h2{font-family:var(--display),sans-serif;font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0;color:#fff}
+.ges-promo-txt p{margin:0;color:#c9c6e8}
+.ges-promo ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.ges-promo li::before{content:'✓  ';color:#ffc65c;font-weight:700}
+.ges-promo-box{flex:0 1 280px;background:#ffc65c;color:#17153b;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.ges-promo-box s{opacity:.6;font-size:18px}
+.ges-promo-box b{font-family:var(--display),sans-serif;font-size:38px;line-height:1.05}
+.ges-promo-box .btn{margin-top:10px;width:100%;justify-content:center}
+.ges-promo-box small{opacity:.75}
+.ges-promo-off{background:#17153b;color:#ffc65c;font-weight:700;font-size:12px;border-radius:999px;padding:3px 10px}
+.ges-promo-panel{position:relative;margin:14px 0 18px;padding:24px 52px 24px 24px}
+.ges-promo-panel h2{font-size:clamp(22px,2.4vw,28px)}
+.ges-promo-x{position:absolute;top:10px;right:12px;margin:0}
+.ges-promo-x button{background:none;border:0;color:#c9c6e8;font-size:24px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}
+.ges-promo-x button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ges-promo-more{color:#ffc65c;font-weight:600;text-decoration:none}
+.ges-promo-box form{margin:6px 0 0}
+.btn-link-ink{background:none;border:0;padding:0;color:#17153b;text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}

@@ -177,6 +177,15 @@ const MIGRATIONS: string[] = [
    CREATE TABLE g_msgs (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
      person_id INTEGER, contract_id INTEGER, kind TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL);
    CREATE INDEX g_msgs_b ON g_msgs(business_id, ts);`,
+  // Gestión, etapa 2: índices oficiales (IPC, ICL, CER, Casa Propia), plantillas de contrato, recibos numerados y liquidaciones.
+  `CREATE TABLE g_index (kind TEXT NOT NULL, date TEXT NOT NULL, value REAL NOT NULL, source TEXT NOT NULL DEFAULT 'auto', PRIMARY KEY (kind, date));
+   CREATE TABLE g_templates (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+   ALTER TABLE g_rents ADD COLUMN receipt_no INTEGER;
+   CREATE TABLE g_settlements (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     owner_id INTEGER NOT NULL, period TEXT NOT NULL, income REAL NOT NULL, commission REAL NOT NULL, expenses REAL NOT NULL, total REAL NOT NULL,
+     detail TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'pendiente', paid_at INTEGER, created_at INTEGER NOT NULL,
+     UNIQUE (business_id, owner_id, period));`,
 ];
 
 function seedRegions(db: DatabaseSync) {

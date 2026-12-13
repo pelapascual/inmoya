@@ -40,6 +40,7 @@ export function SignupForm({ regions, loggedEmail, google, initialKind, op, impo
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setStep(1)}>Seguir</button>
         {!loggedEmail && <p className="small muted" style={{ margin: 0 }}>¿Ya tenés cuenta? <Link href="/entrar">Entrá</Link></p>}
+        <p className="small muted" style={{ margin: 0 }}>¿Solo administrás alquileres? <Link href="/gestion/alta">Probá inmoya Gestión</Link></p>
       </div>
 
       <div style={{ display: step === 1 ? 'flex' : 'none', flexDirection: 'column', gap: 14 }}>
