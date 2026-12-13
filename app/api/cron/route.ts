@@ -9,6 +9,7 @@ import { checkWatches } from '@/lib/server/watches';
 import { dailyMails } from '@/lib/server/notify';
 import { personalPushes } from '@/lib/server/push';
 import { syncAllIcal } from '@/lib/server/ical';
+import { weeklyCron } from '@/lib/server/weekly';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -33,5 +34,6 @@ export async function GET(req: NextRequest) {
   out.push(`Calendarios de temporarios: ${cal.ok} de ${cal.total}`);
   out.push(`Notificaciones personales: ${await personalPushes()}`);
   out.push(`Mails enviados: ${await dailyMails()}`);
+  out.push(`Resumen semanal: ${await weeklyCron()}`);
   return new Response(out.join('\n') || 'Sin feeds', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

@@ -377,3 +377,4 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .moya-row { display: grid; grid-template-columns: 1fr auto 1.4fr; gap: 8px; align-items: center; }
 .moya-faq { display: grid; grid-template-columns: 1fr 1.6fr 0.8fr; gap: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 @media (max-width: 720px) { .moya-faq { grid-template-columns: 1fr; } }
+.semanal-txt { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 14px/1.5 var(--body); margin: 10px 0; }

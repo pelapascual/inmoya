@@ -32,6 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/portada', label: 'Portada y textos' },
     { href: '/admin/contenido', label: 'Contenido (placas y guías)' },
     { href: '/admin/moya', label: 'Entrenar a Moya' },
+    { href: '/admin/semanal', label: 'Resumen semanal' },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/temporadas', label: 'Temporadas' },
     { href: '/admin/push', label: 'Notificaciones push' },

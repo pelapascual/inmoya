@@ -23,6 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/barrios'), changeFrequency: 'weekly', priority: 0.7 },
     ...ZONES.filter((z) => !off.includes(z.id)).map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),
+    { url: abs('/semana'), changeFrequency: 'weekly', priority: 0.6 },
     { url: abs('/franquicias'), changeFrequency: 'monthly', priority: 0.3 },
   ];
   try {
