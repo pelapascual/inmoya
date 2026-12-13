@@ -186,6 +186,19 @@ const MIGRATIONS: string[] = [
      owner_id INTEGER NOT NULL, period TEXT NOT NULL, income REAL NOT NULL, commission REAL NOT NULL, expenses REAL NOT NULL, total REAL NOT NULL,
      detail TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'pendiente', paid_at INTEGER, created_at INTEGER NOT NULL,
      UNIQUE (business_id, owner_id, period));`,
+  // Gestión, etapa 3: link privado del inquilino (datos, garante, pagos), cobro por Mercado Pago de la inmobiliaria y reservas temporarias.
+  `CREATE TABLE g_portal (token TEXT PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     contract_id INTEGER NOT NULL REFERENCES g_contracts(id) ON DELETE CASCADE, person_id INTEGER, created_at INTEGER NOT NULL,
+     filled_at INTEGER, seen_at INTEGER, own_guarantors TEXT NOT NULL DEFAULT '[]');
+   CREATE UNIQUE INDEX g_portal_c ON g_portal(contract_id);
+   ALTER TABLE businesses ADD COLUMN gestion_conf TEXT NOT NULL DEFAULT '{}';
+   ALTER TABLE g_rents ADD COLUMN notified_at INTEGER;
+   ALTER TABLE g_rents ADD COLUMN mp_payment TEXT;
+   CREATE TABLE g_bookings (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, guest TEXT NOT NULL, guest_wa TEXT, guests INTEGER NOT NULL DEFAULT 1,
+     start TEXT NOT NULL, end TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'ARS', paid REAL NOT NULL DEFAULT 0,
+     channel TEXT NOT NULL DEFAULT 'directo', status TEXT NOT NULL DEFAULT 'confirmada', notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_bookings_u ON g_bookings(unit_id, start);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

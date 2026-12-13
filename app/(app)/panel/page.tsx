@@ -14,7 +14,7 @@ import { parseMedia } from '@/lib/media';
 import { AppCard } from '@/components/pwa/InstallApp';
 import { gestionState } from '@/lib/server/gestion';
 import { PanelGestionOffer } from '@/components/gestion/Promo';
-import { activateTrial, hideGestionOffer, subscribeGestion } from '@/lib/server/actions/gestion';
+import { activateTrial, hideGestionOffer, matchTenant, subscribeGestion } from '@/lib/server/actions/gestion';
 import { gestionPrice, prices } from '@/lib/server/billing';
 import { ivaLabel } from '@/lib/server/payconf';
 import { PushButton } from '@/components/pwa/PushButton';
@@ -76,12 +76,33 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
         </div>
         <Link href="/panel/propiedades/nueva" className="btn btn-primary">+ Cargar propiedad</Link>
       </div>
-      {sp.ok === 'alquilada' && (
-        <div className="okmsg row sb" role="status">
-          <span>¡Alquilada! {ges.active ? '¿La pasás a inmoya Gestión? Armamos la propiedad, el inquilino de la consulta y el contrato, enlazados a este aviso.' : 'Con inmoya Gestión llevás los cobros, aumentos e impuestos de este alquiler.'}</span>
-          <a className="btn sm btn-primary" href={ges.active ? `/gestion/contratos/nuevo?listing=${Number(sp.l) || ''}` : '/gestion/activar'}>{ges.active ? 'Pasar a Gestión' : 'Conocé Gestión'}</a>
-        </div>
-      )}
+      {sp.ok === 'alquilada' && (() => {
+        const lid = Number(sp.l) || 0;
+        const leads = ges.active && lid ? (db().prepare("SELECT id, name, contact FROM leads WHERE business_id = ? AND listing_id = ? ORDER BY CASE status WHEN 'respondida' THEN 0 WHEN 'nueva' THEN 1 ELSE 2 END, ts DESC LIMIT 6").all(biz.id, lid) as { id: number; name: string; contact: string }[]) : [];
+        if (!ges.active) return (
+          <div className="okmsg row sb" role="status">
+            <span>¡Alquilada! Con inmoya Gestión llevás los cobros, aumentos e impuestos de este alquiler, y el inquilino carga sus datos y su garante desde un link.</span>
+            <a className="btn sm btn-primary" href="/gestion/activar">Conocé Gestión</a>
+          </div>
+        );
+        return (
+          <section className="okmsg ges-match" role="status">
+            <b>¡Alquilada! ¿A quién se la alquilaste?</b>
+            <span className="small">Elegí la consulta: armamos la propiedad, el inquilino y el contrato en inmoya Gestión, y le mandamos por WhatsApp el link para que cargue sus datos y los de su garante.</span>
+            {leads.length > 0 && (
+              <ul>
+                {leads.map((x) => (
+                  <li key={x.id}>
+                    <span><b>{x.name}</b> <span className="small muted">{x.contact}</span></span>
+                    <form action={matchTenant}><input type="hidden" name="listing" value={lid} /><input type="hidden" name="lead" value={x.id} /><button className="btn btn-primary sm">{x.contact.includes('@') ? 'Alquiló: mandarle el link por mail' : 'Alquiló: mandarle el link'}</button></form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a className="btn sm btn-line" href={`/gestion/contratos/nuevo?listing=${lid || ''}`}>{leads.length ? 'Fue otra persona: cargar a mano' : 'Pasar a Gestión'}</a>
+          </section>
+        );
+      })()}
       {sp.ok && OK[sp.ok] && <div className={['limite', 'impago', 'sin-destacados', 'sin-refresh', 'espera', 'no-activa'].includes(sp.ok) ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
       {!ges.active && st.gesOffer !== 'oculta' && (
         <PanelGestionOffer price={gestionPrice()} iva={ivaLabel()} trial={prices().gestion_trial || 30} canTrial={!ges.status} onTrial={activateTrial} onBuy={subscribeGestion} onHide={hideGestionOffer} />
