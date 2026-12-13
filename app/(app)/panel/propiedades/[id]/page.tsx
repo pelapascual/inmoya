@@ -8,7 +8,8 @@ import { parseJSON, qualityTips, type ListingRow } from '@/lib/server/listings';
 import { STATUS_LABEL } from '@/lib/plans';
 import type { MediaLink } from '@/lib/types';
 
-export default async function Editar({ params }: { params: Promise<{ id: string }> }) {
+export default async function Editar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ importada?: string }> }) {
+  const imp = (await searchParams).importada;
   const { biz } = await requireBusiness();
   const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(Number((await params).id), biz.id) as ListingRow | undefined;
   if (!l) notFound();
@@ -27,6 +28,11 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           <Link href={`/panel/estadisticas?p=${l.id}`} className="btn btn-line">Ver sus estadísticas</Link>
         </div>
       </div>
+      {imp && parseJSON<string[]>(l.photos, []).length > 0 && (
+        <div className="notice wm-notice" role="status">
+          <b>Revisá las fotos:</b> las que vienen de otros portales a veces traen la marca de agua de ese portal (su logo encima). No la sacamos, porque es de ellos. Si alguna la tiene, cambiala por tu foto original. Y si querés proteger las tuyas, prendé tu propia marca en <Link href="/panel/negocio">Mi negocio</Link>.
+        </div>
+      )}
       <ListingForm offZones={gv.offZones} offBarrios={gv.offBarrios} regions={gv.regions.map((r) => r.slug)}
         bizInstagram={biz.instagram}
         bizName={biz.name}

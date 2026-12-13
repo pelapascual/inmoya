@@ -27,6 +27,9 @@ export default async function Importar({ searchParams }: { searchParams: Promise
         ))}
       </nav>
       {sp.ok && <div className="okmsg">Listo: {sp.ok} propiedades cargadas como borrador. <Link href="/panel?f=otras">Revisalas y publicalas</Link>.</div>}
+      {m !== 'texto' && (
+        <p className="notice wm-notice small">Ojo: las fotos de otros portales a veces traen su marca de agua. No la borramos (es de ellos); cuando entren, revisalas y cambiá por tus originales las que la tengan. Tu propia marca la prendés en <Link href="/panel/negocio">Mi negocio</Link>.</p>
+      )}
       {m === 'planilla' && <CsvForm />}
       {m === 'feed' && (
         <>

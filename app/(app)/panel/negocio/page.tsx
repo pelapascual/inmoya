@@ -1,6 +1,8 @@
 import { BizForm, PasswordForm } from '@/components/app/BizForm';
 import { requireBusiness } from '@/lib/server/auth';
 import { parseJSON } from '@/lib/server/listings';
+import { WatermarkCard } from '@/components/app/WatermarkCard';
+import { wmOf } from '@/lib/server/watermark';
 
 export default async function Negocio() {
   const { biz } = await requireBusiness();
@@ -8,6 +10,7 @@ export default async function Negocio() {
     <>
       <div className="ap-head"><div><h1>Mi negocio</h1><p>Así te ven los interesados en cada ficha y en tu página de inmoya.</p></div></div>
       <BizForm b={{ ...biz, zones: parseJSON<string[]>(biz.zones, []), verified: !!biz.verified }} />
+      {(() => { const wm = wmOf(biz.settings); return <WatermarkCard on={wm.on} pos={wm.pos} logo={biz.logo} />; })()}
       <PasswordForm />
     </>
   );

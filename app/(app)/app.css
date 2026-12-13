@@ -361,3 +361,14 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .geo-zone { border-top: 1px dashed var(--line, #e3e7eb); padding-top: 4px; }
 .geo-zone summary { cursor: pointer; margin: 0 0 4px; }
 .geo-barrios { margin: 2px 0 6px 18px; display: grid; gap: 2px; }
+
+/* Marca de agua (Mi negocio) */
+.wm-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: 16px; align-items: start; margin-top: 10px; }
+@media (max-width: 720px) { .wm-grid { grid-template-columns: 1fr; } }
+.wm-prev img { width: 100%; border-radius: 14px; display: block; background: #eef2f4; aspect-ratio: 3 / 2; object-fit: cover; }
+.wm-opts { display: grid; gap: 14px; }
+.wm-opts fieldset { border: 0; padding: 0; margin: 0; }
+.radio-row, .switch-row { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 32px; cursor: pointer; }
+.switch-row input { width: 20px; height: 20px; }
+.wm-logo { width: 48px; height: 48px; object-fit: contain; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+.wm-notice { background: #fff6e0; color: #6a4b00; border: 1px solid #f0d58c; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
