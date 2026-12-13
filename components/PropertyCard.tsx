@@ -113,6 +113,7 @@ export function PropertyCard({
           <span className="badge">{freshLabel(p)}</span>
         </div>
       </div>
+      {!p.business && <div className="demo-band" title="Propiedad de ejemplo cargada por inmoya para mostrar cómo funciona el sitio">DEMO · propiedad de ejemplo</div>}
       <div className="pbody">
         <div className="price-row">
           <span className="price">{main}</span>

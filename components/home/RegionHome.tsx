@@ -52,6 +52,7 @@ export async function RegionHome({ regionName, countryName }: { regionName: stri
                   <span className="badge dark">{f.kind}</span>
                 </div>
               </div>
+              {/ejemplo/i.test(f.by) && <div className="demo-band">DEMO · ejemplo</div>}
               <div className="pbody">
                 <span className="small">{f.where}</span>
                 <strong style={{ fontSize: 18 }}>{f.title}</strong>

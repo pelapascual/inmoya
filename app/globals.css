@@ -3205,3 +3205,7 @@ input[type='range'] {
 .biz-av { width: 48px; height: 48px; border-radius: 14px; background: #13212c; color: #5ee0b5; display: grid; place-items: center; font: 700 22px var(--display); margin-bottom: 4px; }
 .biz-join { border: 2px dashed #5ee0b5; background: transparent; }
 .biz-join .biz-av { background: #5ee0b5; color: #13212c; }
+
+/* ——— Guarda DEMO en lo cargado de ejemplo ——— */
+.demo-band { background: repeating-linear-gradient(-45deg, #13212c 0 12px, #1d3140 12px 24px); color: #5ee0b5; font: 700 11px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-band-ficha { border-radius: 10px; margin-bottom: 12px; padding: 9px 12px; font-size: 12px; white-space: normal; text-transform: none; letter-spacing: 0; }

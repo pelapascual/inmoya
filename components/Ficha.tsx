@@ -85,6 +85,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
       <div className="ficha-body">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
           <div>
+            {!p.business && <div className="demo-band demo-band-ficha">DEMO · Esta es una propiedad de ejemplo para mostrar cómo funciona inmoya. No está a la venta.</div>}
             <div className="small">{p.barrio}, {zn} · Gran Mendoza</div>
             <h1 className="display" style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 3vw, 34px)' }}>
               {p.title || propTitle(p)} {OP_TXT[p.op].en}
