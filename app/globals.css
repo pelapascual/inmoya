@@ -3180,3 +3180,11 @@ input[type='range'] {
   .cols-pick button[data-c='4'] { display: none; }
 }
 .cols-pick.in-a11y .cols-lbl { display: none; }
+
+/* Super admin → Google (Search Console + Analytics) */
+.g-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.6; }
+.g-steps code { font-size: 0.92em; }
+.g-form { display: grid; gap: 14px; padding-top: 6px; border-top: 1px solid var(--line, #e5e1da); }
+.g-form label { display: grid; gap: 6px; }
+.g-sec { margin: 28px 0 4px; font-size: 1.25rem; }
+.g-sec .small { font-weight: 400; }
