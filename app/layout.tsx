@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://inmoya.com.ar'),
   openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', images: [{ url: '/og/sitio', width: 1200, height: 630 }] },
   twitter: { card: 'summary_large_image' },
+  icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/icons/favicon-96.png', sizes: '96x96', type: 'image/png' }], shortcut: '/favicon.ico', apple: '/icons/apple-app.png' },
   applicationName: 'inmoya',
   appleWebApp: { capable: true, title: 'inmoya', statusBarStyle: 'default' },
   formatDetection: { telephone: false },

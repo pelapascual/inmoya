@@ -19,6 +19,7 @@ import { GROUPS, TIPOS, attrsFor, tipoDef, ATTRS } from '@/lib/tipos';
 import type { Tipo } from '@/lib/types';
 import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
+import { OP_TXT, addDays } from '@/lib/temporario';
 import type { Op, ZoneId } from '@/lib/types';
 
 const PER = 12;
@@ -72,6 +73,8 @@ export function SearchApp() {
   const inline = useBanners('buscar_lista', adCtx, 3);
   const count = useAnimatedNumber(list.length);
   const isV = f.op === 'venta';
+  const isT = f.op === 'temporario';
+  const opEn = OP_TXT[f.op].en;
   const cur = f.cur;
   const base = allProps().filter((p) => p.op === f.op);
 
@@ -152,6 +155,8 @@ export function SearchApp() {
   if (f.pmax != null) active.push({ label: 'Hasta ' + fmtC(f.pmax, cur), remove: { pmax: null } });
   f.extras.forEach((k) => active.push({ label: EXTRAS.find((e) => e[0] === k)![1], remove: { extras: f.extras.filter((x) => x !== k) } }));
   if (f.q) active.push({ label: `“${f.q}”`, remove: { q: '' } });
+  if (isT && f.llegada) active.push({ label: `Llegada ${f.llegada.split('-').reverse().slice(0, 2).join('/')}${f.noches ? ` · ${f.noches} noches` : ''}`, remove: { llegada: '', noches: 0 } });
+  if (isT && f.hues) active.push({ label: f.hues + ' personas', remove: { hues: 0 } });
   f.near.forEach((c) => active.push({ label: 'Cerca: ' + (PLACE_CATS.find((x) => x.id === c)?.name ?? c), remove: { near: f.near.filter((x) => x !== c) } }));
   const nActive = active.filter((a) => !('zonas' in a.remove)).length;
 
@@ -161,7 +166,9 @@ export function SearchApp() {
   const tax = f.tipo === 'all' ? [] : attrsFor(f.tipo);
   const pickTipo = (t: Tipo | 'all') => set({ tipo: t, ax: [], amin: {}, ...(t !== 'all' && !tipoDef(t).rooms ? { dorm: 0 } : {}) });
   const alertSummary = [
-    `${td ? td.name : 'Propiedad'} en ${isV ? 'venta' : 'alquiler'} en ${where}`,
+    `${td ? td.name : 'Propiedad'} ${opEn} en ${where}`,
+    f.llegada ? `llegando el ${f.llegada.split('-').reverse().slice(0, 2).join('/')}${f.noches ? `, ${f.noches} noches` : ''}` : '',
+    f.hues ? `${f.hues} personas` : '',
     f.dorm ? `${f.dorm}+ dormitorios` : '',
     f.pmax != null ? `hasta ${f.cur === 'USD' ? 'USD' : '$'} ${f.pmax.toLocaleString('es-AR')}` : '',
     ...f.extras.map((k) => EXTRAS.find((e) => e[0] === k)?.[1].toLowerCase() ?? ''),
@@ -189,7 +196,7 @@ export function SearchApp() {
             <button className="btn btn-primary" type="submit">Preguntar</button>
           </form>
           <div className="sbar-row">
-            <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
+            <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['temporario', 'Temporarios']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
             <label className="sr-only" htmlFor="tipo-top">Tipo de propiedad</label>
             <select id="tipo-top" className="select sbar-tipo" value={f.tipo} onChange={(e) => pickTipo(e.target.value as Tipo | 'all')}>
               <option value="all">Para vivir (todo)</option>
@@ -207,6 +214,7 @@ export function SearchApp() {
               <IconFilter size={18} /> Filtros{nActive ? ` · ${nActive}` : ''}
             </button>
           </div>
+          {isT && <TempBar f={f} set={set} />}
         </div>
       </section>
 
@@ -352,7 +360,7 @@ export function SearchApp() {
                 <PriceInput label="Desde" value={f.pmin} onCommit={(v) => set({ pmin: v })} />
                 <span className="muted">a</span>
                 <PriceInput label="Hasta" value={f.pmax} onCommit={(v) => set({ pmax: v })} />
-                <span className="tiny">{cur === 'USD' ? 'en dólares' : 'en pesos'}{isV ? '' : ' por mes'}</span>
+                <span className="tiny">{cur === 'USD' ? 'en dólares' : 'en pesos'}{OP_TXT[f.op].per === '/mes' ? ' por mes' : isT ? ' por noche' : ''}</span>
               </div>
             </div>
 
@@ -396,7 +404,7 @@ export function SearchApp() {
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <div>
               <h1 className="display" style={{ margin: 0, fontSize: 28 }} aria-live="polite">
-                <span className="counter">{count}</span> {list.length === 1 ? (td ? td.name.toLowerCase() : 'propiedad') : tipoTxt} {isV ? 'en venta' : 'en alquiler'} en {where}
+                <span className="counter">{count}</span> {list.length === 1 ? (td ? td.name.toLowerCase() : 'propiedad') : tipoTxt} {opEn} en {where}
               </h1>
               <p className="small" style={{ margin: '4px 0 0' }}>Cada propiedad aparece una sola vez, aunque la publiquen varias inmobiliarias.</p>
             </div>
@@ -410,7 +418,7 @@ export function SearchApp() {
                 <option value="new">Más nuevas</option>
               </select>
               <button className="btn btn-primary" data-track="alerta_boton" onClick={() => setAlert('boton')}>Avisame cuando entre algo</button>
-              <ShareButton path={'/buscar?' + filtersToQuery(f)} title={`${list.length} ${tipoTxt} ${isV ? 'en venta' : 'en alquiler'} en ${where} · inmoya`} text={`Mirá estas ${tipoTxt} ${isV ? 'en venta' : 'en alquiler'} en ${where} que encontré en inmoya`} campaign="busqueda" />
+              <ShareButton path={'/buscar?' + filtersToQuery(f)} title={`${list.length} ${tipoTxt} ${opEn} en ${where} · inmoya`} text={`Mirá estas ${tipoTxt} ${opEn} en ${where} que encontré en inmoya`} campaign="busqueda" />
             </div>
           </div>
 
@@ -456,7 +464,7 @@ export function SearchApp() {
         </section>
 
         <aside aria-label="Precios de la zona" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="panel bars" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {!isT && <div className="panel bars" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <h2 className="display" style={{ margin: 0, fontSize: 18 }}>Precio promedio del m²</h2>
             <p className="small" style={{ margin: '0 0 8px' }}>
               {isV ? 'Venta' : 'Alquiler mensual'}, en {cur === 'USD' ? 'dólares' : 'pesos'} por m². Dólar de referencia: $ {DOLAR.toLocaleString('es-AR')}.
@@ -470,7 +478,7 @@ export function SearchApp() {
                 <span style={{ width: 96, textAlign: 'right', fontWeight: 600 }}>{fmtC(v, cur)}</span>
               </button>
             ))}
-          </div>
+          </div>}
           <Link href="/busca-tu-casa" className="pcard" style={{ background: 'var(--ink)', color: '#fff', padding: 20, border: 'none' }} data-track="promo_btc">
             <span className="eyebrow" style={{ color: 'var(--mint)' }}>¿No sabés qué zona elegir?</span>
             <strong className="display" style={{ fontSize: 22, marginTop: 6 }}>Probá Buscá tu casa →</strong>
@@ -514,5 +522,37 @@ function PriceInput({ label, value, onCommit }: { label: string; value: number |
         style={{ width: 140 }}
       />
     </>
+  );
+}
+
+/** Temporarios: cuándo llegás, cuántas noches y cuántos son. Filtra por disponibilidad real del calendario. */
+function TempBar({ f, set }: { f: Filters; set: (patch: Partial<Filters>) => void }) {
+  const [hoy, setHoy] = useState('');
+  useEffect(() => { const d = new Date(); setHoy(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); }, []);
+  const noches = f.noches || 2;
+  return (
+    <div className="tempbar" role="group" aria-label="Fechas del temporario">
+      <label className="field">
+        <span className="lbl">Llegada</span>
+        <input type="date" className="select" min={hoy || undefined} value={f.llegada} onChange={(e) => set({ llegada: e.target.value, noches: f.noches || 2 })} />
+      </label>
+      <div className="field">
+        <span className="lbl">Noches</span>
+        <div className="stepper">
+          <button type="button" aria-label="Una noche menos" onClick={() => set({ noches: Math.max(1, noches - 1) })}>−</button>
+          <b>{noches}</b>
+          <button type="button" aria-label="Una noche más" onClick={() => set({ noches: Math.min(60, noches + 1) })}>+</button>
+        </div>
+      </div>
+      <div className="field">
+        <span className="lbl">Personas</span>
+        <div className="stepper">
+          <button type="button" aria-label="Una persona menos" onClick={() => set({ hues: Math.max(0, f.hues - 1) })}>−</button>
+          <b>{f.hues || 'Todas'}</b>
+          <button type="button" aria-label="Una persona más" onClick={() => set({ hues: Math.min(30, (f.hues || 1) + 1) })}>+</button>
+        </div>
+      </div>
+      <span className="small tempbar-txt">{f.llegada ? `Salida ${addDays(f.llegada, noches).split('-').reverse().slice(0, 2).join('/')} · solo te mostramos las libres` : 'Elegí la llegada y te mostramos solo las que están libres.'}</span>
+    </div>
   );
 }

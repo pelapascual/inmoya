@@ -1,10 +1,12 @@
 'use client';
-import { useActionState, useMemo, useRef, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { saveListing } from '@/lib/server/actions/panel';
 import { ZONES } from '@/lib/data';
 import { parseMedia } from '@/lib/media';
 import type { MediaLink, Tipo } from '@/lib/types';
 import { GROUPS, TIPOS, attrsFor, tipoDef, type Attrs } from '@/lib/tipos';
+import { TempCalendar, daysToRanges } from '../TempCalendar';
+import { addDays, busyToStr, parseBusy } from '@/lib/temporario';
 
 export type ListingInit = {
   id?: number; op: string; tipo: string; title: string; zona: string; barrio: string; calle: string; price: number; currency: string;
@@ -107,7 +109,7 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
           <section className="card">
             <h2>Lo básico</h2>
             <div className="chips" role="radiogroup" aria-label="Operación">
-              {[['venta', 'Venta'], ['alquiler', 'Alquiler']].map(([v, l]) => (
+              {[['venta', 'Venta'], ['alquiler', 'Alquiler'], ['temporario', 'Temporario (por noche)']].map(([v, l]) => (
                 <label key={v}><input type="radio" name="op" value={v} checked={op === v} onChange={() => { setOp(v); setCur(v === 'venta' ? 'USD' : 'ARS'); }} /><span>{l}</span></label>
               ))}
             </div>
@@ -137,16 +139,17 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
               </label>
             </div>
             <div className="f2">
-              <label className="fld"><span>Precio</span>
-                <input className="inp" name="price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder={op === 'venta' ? '185000' : '650000'} />
+              <label className="fld"><span>{op === 'temporario' ? 'Precio por noche' : op === 'alquiler' ? 'Precio por mes' : 'Precio'}</span>
+                <input className="inp" name="price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder={op === 'venta' ? '185000' : op === 'temporario' ? '60000' : '650000'} />
               </label>
               <label className="fld"><span>Moneda</span>
                 <select className="inp" name="currency" value={cur} onChange={(e) => setCur(e.target.value)}><option value="USD">Dólares</option><option value="ARS">Pesos</option></select>
-                {((op === 'venta' && cur === 'ARS') || (op === 'alquiler' && cur === 'USD')) && <small>Lo mostramos en {op === 'venta' ? 'dólares' : 'pesos'} al cambio de referencia, con la otra moneda al lado.</small>}
+                {((op === 'venta' && cur === 'ARS') || (op !== 'venta' && cur === 'USD')) && <small>Lo mostramos en {op === 'venta' ? 'dólares' : 'pesos'} al cambio de referencia, con la otra moneda al lado.</small>}
               </label>
-              <label className="fld"><span>Expensas ($/mes)</span><input className="inp" name="exp" inputMode="numeric" defaultValue={init.exp || ''} /></label>
+              {op !== 'temporario' && <label className="fld"><span>Expensas ($/mes)</span><input className="inp" name="exp" inputMode="numeric" defaultValue={init.exp || ''} /></label>}
             </div>
           </section>
+          {op === 'temporario' && <TempFields id={init.id} a0={a0} />}
 
           <section className="card">
             <div className="row sb"><h2>Fotos</h2><span className="small muted">{photos.length}/30 · la primera es la portada</span></div>
@@ -271,5 +274,47 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
         </div>
       </div>
     </form>
+  );
+}
+
+/** Temporario: limpieza, mínimo de noches, huéspedes, calendario de Airbnb/Booking y días bloqueados a mano. */
+function TempFields({ id, a0 }: { id?: number; a0: Attrs }) {
+  const [manual, setManual] = useState<string[]>(() => parseBusy(a0.t_manual).flatMap(([a, z]) => { const out: string[] = []; for (let d = a; d < z; d = addDays(d, 1)) out.push(d); return out; }));
+  const synced = parseBusy(a0.t_busy);
+  const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(location.origin), []);
+  const ourIcs = id && origin ? `${origin}/api/calendario/${id}.ics` : '';
+  return (
+    <section className="card">
+      <h2>Temporario</h2>
+      <div className="f2">
+        <label className="fld"><span>Limpieza (una vez, $)</span><input className="inp" name="t_limp" inputMode="numeric" defaultValue={Number(a0.t_limp) || ''} placeholder="20000" /></label>
+        <label className="fld"><span>Mínimo de noches</span><input className="inp" name="t_min" inputMode="numeric" defaultValue={Number(a0.t_min) || ''} placeholder="2" /></label>
+        <label className="fld"><span>Huéspedes máximo</span><input className="inp" name="t_hues" inputMode="numeric" defaultValue={Number(a0.t_hues) || ''} placeholder="4" /></label>
+      </div>
+      <label className="fld"><span>¿Está en Airbnb, Booking u otro? Link del aviso <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></span>
+        <input className="inp" name="t_link" type="url" defaultValue={typeof a0.t_link === 'string' ? a0.t_link : ''} placeholder="https://www.airbnb.com.ar/rooms/..." />
+      </label>
+      <label className="fld"><span>Calendario para sincronizar (iCal) <span className="muted" style={{ fontWeight: 400 }}>(opcional)</span></span>
+        <input className="inp" name="t_ical" type="url" defaultValue={typeof a0.t_ical === 'string' ? a0.t_ical : ''} placeholder="https://www.airbnb.com/calendar/ical/....ics" />
+        <small>En Airbnb: Calendario → Disponibilidad → Conectar calendarios → Exportar. En Booking: Tarifas y disponibilidad → Sincronizar calendarios → Exportar. Lo actualizamos todos los días.</small>
+        {a0.t_err ? <small style={{ color: 'var(--warn)' }}>No pudimos leer el calendario: {String(a0.t_err)}</small> : a0.t_sync ? <small>✓ Sincronizado: {synced.length} reservas traídas.</small> : null}
+      </label>
+      {ourIcs && (
+        <div className="fld">
+          <span>Y al revés: pegá este link en Airbnb o Booking para que se bloqueen allá los días que marcás acá</span>
+          <div className="row" style={{ gap: 8 }}>
+            <input className="inp" readOnly value={ourIcs} onFocus={(e) => e.target.select()} style={{ flex: 1 }} />
+            <button type="button" className="btn btn-line sm" onClick={() => { navigator.clipboard?.writeText(ourIcs); setCopied(true); }}>{copied ? 'Copiado' : 'Copiar'}</button>
+          </div>
+        </div>
+      )}
+      <div className="fld">
+        <span>Tocá los días que ya están ocupados (los de Airbnb/Booking aparecen solos)</span>
+        <TempCalendar busy={[...synced, ...daysToRanges(manual)]} manual={manual} onToggle={(d) => setManual((m) => (m.includes(d) ? m.filter((x) => x !== d) : [...m, d].sort()))} />
+        <input type="hidden" name="t_manual" value={busyToStr(daysToRanges(manual))} />
+      </div>
+    </section>
   );
 }

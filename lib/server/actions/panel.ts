@@ -12,6 +12,8 @@ import { DOLAR, ZONES } from '@/lib/data';
 import type { MediaLink } from '@/lib/types';
 import { attrsFor, isTipo, type Attrs } from '@/lib/tipos';
 import type { FormState } from './auth';
+import { opFrom, parseBusy, busyToStr } from '@/lib/temporario';
+import { syncListingIcal } from '../ical';
 
 const num = (v: FormDataEntryValue | null, max = 1e12) => {
   const n = Number(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
@@ -47,7 +49,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   const prev = id ? (db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as ListingRow | undefined) : undefined;
   if (id && !prev) return { error: 'No encontramos esa propiedad.' };
 
-  const op = fd.get('op') === 'alquiler' ? 'alquiler' : 'venta';
+  const op = opFrom(fd.get('op'));
   const rawTipo = fd.get('tipo');
   const tipo = isTipo(rawTipo) ? rawTipo : 'Casa';
   const attrs: Attrs = {};
@@ -58,6 +60,21 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     if (d.type === 'num') { const n = Number(String(raw).replace(',', '.')); if (Number.isFinite(n) && n > 0) attrs[d.k] = Math.min(n, 1e12); }
     else if (d.type === 'select') { if (d.options?.includes(String(raw))) attrs[d.k] = String(raw); }
     else attrs[d.k] = String(raw).trim().slice(0, 120);
+  }
+  if (op === 'temporario') {
+    const prevA = prev ? parseJSON<Attrs>(prev.attrs, {}) : {};
+    const n = (k: string, max: number) => { const x = Math.round(Number(String(fd.get(k) || '').replace(/[^\d]/g, ''))); return x > 0 ? Math.min(x, max) : 0; };
+    if (n('t_limp', 1e9)) attrs.t_limp = n('t_limp', 1e9);
+    if (n('t_min', 60)) attrs.t_min = n('t_min', 60);
+    if (n('t_hues', 50)) attrs.t_hues = n('t_hues', 50);
+    const ical = String(fd.get('t_ical') || '').trim();
+    if (/^https:\/\/[^\s]{8,600}$/.test(ical)) attrs.t_ical = ical;
+    const link = String(fd.get('t_link') || '').trim();
+    if (/^https:\/\/[^\s]{8,600}$/.test(link)) attrs.t_link = link;
+    const manual = busyToStr(parseBusy(String(fd.get('t_manual') || '')));
+    if (manual) attrs.t_manual = manual;
+    // Lo que trajo el calendario sincronizado se mantiene hasta la próxima sincronización.
+    if (attrs.t_ical && attrs.t_ical === prevA.t_ical) { if (prevA.t_busy) attrs.t_busy = prevA.t_busy; if (prevA.t_sync) attrs.t_sync = prevA.t_sync; }
   }
   const zona = ZONES.some((z) => z.id === fd.get('zona')) ? String(fd.get('zona')) : '';
   if (!zona) return { error: 'Elegí la zona.' };
@@ -119,6 +136,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
       v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, String(fd.get('source') || 'manual').slice(0, 30), t, t, status === 'activa' ? t : null).lastInsertRowid);
   }
   if (!prev || prev.calle !== v.calle || prev.zona !== v.zona) void geocodeListing(newId);
+  if (op === 'temporario' && attrs.t_ical && !attrs.t_busy) await syncListingIcal(newId).catch(() => null);
   if (prev) checkWatches(newId);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);
   redirect(`/panel?ok=${intent === 'publish' ? (status === 'activa' ? 'publicada' : 'revision') : 'guardada'}`);

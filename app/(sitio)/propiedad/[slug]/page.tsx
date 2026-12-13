@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Ficha } from '@/components/Ficha';
 import { PropertyCard } from '@/components/PropertyCard';
+import { OP_TXT } from '@/lib/temporario';
 import { BannerSlot } from '@/components/ads/Banner';
 import { NearPlaces } from '@/components/NearPlaces';
 import { PROPS, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     robots: isRealProp(p) ? undefined : { index: false, follow: true },
     description: desc.slice(0, 300),
     alternates: { canonical: `/propiedad/${propSlug(p)}` },
-    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: `/og/propiedad/${p.id}`, width: 1200, height: 630, alt: title }, ...imgs.slice(0, 3).map((url) => ({ url, alt: title }))] },
+    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${OP_TXT[p.op].per} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: `/og/propiedad/${p.id}`, width: 1200, height: 630, alt: title }, ...imgs.slice(0, 3).map((url) => ({ url, alt: title }))] },
     twitter: { card: 'summary_large_image' },
   };
 }

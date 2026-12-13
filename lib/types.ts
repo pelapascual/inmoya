@@ -1,4 +1,4 @@
-export type Op = 'venta' | 'alquiler';
+export type Op = 'venta' | 'alquiler' | 'temporario';
 export type Tipo = 'Casa' | 'Depto' | 'PH' | 'Quinta' | 'Terreno' | 'Finca' | 'Estancia' | 'Local' | 'Oficina' | 'Fondo' | 'Galpon' | 'Industria';
 export type ZoneId = 'ciudad' | 'gc' | 'guay' | 'lasheras' | 'maipu' | 'chacras' | 'lujan';
 export type Currency = 'USD' | 'ARS';

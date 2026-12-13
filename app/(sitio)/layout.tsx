@@ -9,7 +9,7 @@ import { SeasonDress } from '@/components/SeasonDress';
 
 export const metadata: Metadata = {
   manifest: '/app.webmanifest',
-  icons: { apple: '/icons/apple-app.png' },
+  icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/icons/favicon-96.png', sizes: '96x96', type: 'image/png' }], shortcut: '/favicon.ico', apple: '/icons/apple-app.png' },
 };
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {

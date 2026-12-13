@@ -10,18 +10,21 @@ import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTit
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
 import { attrsFor, tipoDef } from '@/lib/tipos';
+import { OP_TXT, addDays, isFree, nightsBetween, tempInfo } from '@/lib/temporario';
+import { TempCalendar } from './TempCalendar';
 
 export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => void; initialCur?: Currency }) {
   const nat = native(p);
   useEffect(() => fichaView(p.id, !!onClose), [p.id, onClose]);
   const [cur, setCur] = useState<Currency>(initialCur ?? nat);
   const isV = p.op === 'venta';
+  const isT = p.op === 'temporario';
   const zn = zoneName(p.zona);
   const { main, alt } = priceLines(p, cur);
   const bAvg = avgM2Barrio(p.op, p.barrio);
   const zAvg = avgM2(p.op, p.zona);
   const td = tipoDef(p.tipo);
-  const forHome = td.group === 'vivienda' && p.m2 > 0 && zAvg > 0;
+  const forHome = td.group === 'vivienda' && p.m2 > 0 && zAvg > 0 && !isT;
   const mine = p.m2 ? p.price / p.m2 : 0;
   const mx = Math.max(bAvg, zAvg, mine);
   const c2 = (v: number) => fmtC(conv(v, nat, cur, DOLAR), cur) + '/m²';
@@ -48,7 +51,8 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
     `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, orientación ${p.orient.toLowerCase()}, calefacción por ${p.calef.toLowerCase()}.`,
     p.priv ? 'Dentro de barrio privado con seguridad las 24 horas.' : '',
-    !isV ? (p.amob ? 'Se alquila amoblado.' : 'Se alquila sin muebles.') : '',
+    p.op === 'alquiler' ? (p.amob ? 'Se alquila amoblado.' : 'Se alquila sin muebles.') : '',
+    isT ? `Para ${tempInfo(p).huespedes || p.dorms * 2 || 2} personas, mínimo ${tempInfo(p).minNoches} ${tempInfo(p).minNoches > 1 ? 'noches' : 'noche'}.` : '',
   ].filter(Boolean).join(' '));
   const stats: [string, string][] = !td.rooms ? [
     ['Tipo', td.name],
@@ -83,7 +87,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
           <div>
             <div className="small">{p.barrio}, {zn} · Gran Mendoza</div>
             <h1 className="display" style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 3vw, 34px)' }}>
-              {p.title || propTitle(p)} {isV ? 'en venta' : 'en alquiler'}
+              {p.title || propTitle(p)} {OP_TXT[p.op].en}
             </h1>
             <div className="tiny" style={{ marginTop: 4 }}>
               Código INY-{1000 + p.id} · {p.days === 0 ? 'publicada hoy' : p.days === 1 ? 'publicada ayer' : `publicada hace ${p.days} días`} {p.business ? '' : `· ${120 + ((p.id * 37) % 400)} visitas esta semana`}
@@ -138,7 +142,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
           </div>}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="box">
+          {isT ? <TempBooking p={p} cur={cur} setCur={setCur} wa={wa} /> : <div className="box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <span className="small">{isV ? 'Precio de venta' : 'Alquiler mensual'}</span>
               <Seg label="Moneda" options={[['ARS', '$'], ['USD', 'USD']]} value={cur} onChange={setCur} />
@@ -159,7 +163,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               <ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
               <a href="#" className="btn btn-line" style={{ flex: 1 }} data-track="alerta_precio" data-prop={p.id}>Avisame si baja</a>
             </div>
-          </div>
+          </div>}
           <div className="box">
             <strong>{p.inmos.length > 1 ? `La publican ${p.inmos.length} inmobiliarias` : 'La publica'}</strong>
             {p.inmos.map((n, i) => {
@@ -240,5 +244,71 @@ function LeadForm({ p }: { p: Prop }) {
         </>
       )}
     </form>
+  );
+}
+
+const dm = (d: string) => d.split('-').reverse().slice(0, 2).join('/');
+
+/** Caja de reserva del temporario: calendario real, llegada + noches, total con limpieza y consulta por WhatsApp. */
+function TempBooking({ p, cur, setCur, wa }: { p: Prop; cur: Currency; setCur: (c: Currency) => void; wa: ((name: string) => string) | null }) {
+  const t = tempInfo(p);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [hues, setHues] = useState(2);
+  useEffect(() => {
+    // Si viene del buscador con fechas, las traemos.
+    const q = new URLSearchParams(location.search);
+    const ll = q.get('llegada');
+    if (ll && /^\d{4}-\d\d-\d\d$/.test(ll)) { setFrom(ll); setTo(addDays(ll, Math.max(t.minNoches, Number(q.get('noches')) || 2))); }
+    if (Number(q.get('hues')) > 0) setHues(Number(q.get('hues')));
+  }, [t.minNoches]);
+  const pick = (d: string) => {
+    if (!from || (from && to) || d <= from) { setFrom(d); setTo(''); return; }
+    setTo(d);
+  };
+  const noches = from && to ? nightsBetween(from, to) : 0;
+  const libre = noches > 0 && isFree(t.busy, from, noches);
+  const corto = noches > 0 && noches < t.minNoches;
+  const f = (v: number) => fmtC(conv(v, 'ARS', cur), cur);
+  const total = p.price * noches + t.limpieza;
+  const msg = (name: string) => {
+    const base = wa ? wa(name) : '';
+    if (!base || !noches) return base;
+    return base.replace(/text=[^&]*/, 'text=' + encodeURIComponent(`Hola ${name}, vi en inmoya el temporario INY-${1000 + p.id} (${p.barrio}). ¿Está libre del ${dm(from)} al ${dm(to)} (${noches} noches) para ${hues} ${hues > 1 ? 'personas' : 'persona'}? Me figura un total de ${fmtC(total, 'ARS')} con limpieza.`));
+  };
+  return (
+    <div className="box tbook">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span className="small">Precio por noche</span>
+        <Seg label="Moneda" options={[['ARS', '$'], ['USD', 'USD']]} value={cur} onChange={setCur} />
+      </div>
+      <strong className="display" style={{ fontSize: 34, letterSpacing: '-0.03em' }}>{f(p.price)}<span className="small" style={{ fontWeight: 500 }}> /noche</span></strong>
+      <span className="tiny">{[t.limpieza ? `Limpieza ${f(t.limpieza)} (una vez)` : 'Sin cargo de limpieza', `mínimo ${t.minNoches} ${t.minNoches > 1 ? 'noches' : 'noche'}`, t.huespedes ? `hasta ${t.huespedes} personas` : ''].filter(Boolean).join(' · ')}</span>
+      <TempCalendar busy={t.busy} from={from} to={to} onPick={pick} months={1} />
+      <div className="tbook-sel">
+        <div><span className="tiny">Llegada</span><b>{from ? dm(from) : 'Elegí'}</b></div>
+        <div><span className="tiny">Salida</span><b>{to ? dm(to) : from ? 'Elegí' : '—'}</b></div>
+        <div><span className="tiny">Personas</span>
+          <span className="stepper sm"><button type="button" aria-label="Una persona menos" onClick={() => setHues(Math.max(1, hues - 1))}>−</button><b>{hues}</b><button type="button" aria-label="Una persona más" onClick={() => setHues(Math.min(t.huespedes || 30, hues + 1))}>+</button></span>
+        </div>
+      </div>
+      {noches > 0 && (
+        <div className="tbook-total" style={{ background: libre && !corto ? 'var(--green-bg)' : '#FFF1E8' }}>
+          {!libre ? <b style={{ color: 'var(--warn)' }}>Hay días ocupados en esas fechas. Probá otras.</b>
+            : corto ? <b style={{ color: 'var(--warn)' }}>El mínimo es de {t.minNoches} noches.</b>
+            : <>
+              <div className="r"><span>{f(p.price)} × {noches} {noches > 1 ? 'noches' : 'noche'}</span><span>{f(p.price * noches)}</span></div>
+              {t.limpieza > 0 && <div className="r"><span>Limpieza</span><span>{f(t.limpieza)}</span></div>}
+              <div className="r tot"><span>Total</span><span>{f(total)}</span></div>
+            </>}
+        </div>
+      )}
+      {wa && <a href={msg(p.inmos[0])} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ marginTop: 4 }} data-track="temp_consulta" data-prop={p.id}>
+        <IconWhatsapp size={18} /> {noches && libre && !corto ? 'Consultar estas fechas' : 'Consultar disponibilidad'}
+      </a>}
+      <span className="tiny">{t.sync ? 'Calendario sincronizado con Airbnb/Booking todos los días.' : 'Calendario cargado por el anfitrión.'} La reserva y el pago se arreglan directo con el anfitrión.</span>
+      {t.link && <a className="tiny" href={t.link} target="_blank" rel="noopener noreferrer nofollow">También publicado en {(() => { try { return new URL(t.link).hostname.replace(/^www\./, ''); } catch { return 'otro sitio'; } })()}</a>}
+      <ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá este temporario en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${f(p.price)}/noche`} campaign="temporario" prop={p.id} />
+    </div>
   );
 }

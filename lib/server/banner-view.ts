@@ -12,7 +12,7 @@ export function targetLabel(b: Banner) {
   const t = parseT(b.target);
   const out: string[] = [];
   if (t.zonas?.length) out.push(t.zonas.map((z) => zoneName(z as ZoneId)).join(', '));
-  if (t.ops?.length) out.push(t.ops.map((o) => (o === 'venta' ? 'compra' : 'alquiler')).join(' y '));
+  if (t.ops?.length) out.push(t.ops.map((o) => (o === 'venta' ? 'compra' : o === 'temporario' ? 'temporario' : 'alquiler')).join(' y '));
   if (t.tipos?.length) out.push(t.tipos.join(', '));
   if (t.props?.length) out.push(`${t.props.length} ${t.props.length > 1 ? 'avisos puntuales' : 'aviso puntual'}`);
   if (t.device && t.device !== 'todos') out.push('solo ' + t.device);

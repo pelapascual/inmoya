@@ -11,10 +11,11 @@ import { DOLAR, conv, daysLabel, fmtC, m2Compare, native, propSlug, propTitle, z
 import { toggleFav, useFavs } from '@/lib/favs';
 import { observeSeen, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
+import { OP_TXT } from '@/lib/temporario';
 
 export function priceLines(p: Prop, cur: Currency) {
   const nat = native(p);
-  const per = p.op === 'alquiler' ? '/mes' : '';
+  const per = OP_TXT[p.op].per;
   const main = fmtC(conv(p.price, nat, cur, DOLAR), cur) + per;
   const other: Currency = cur === 'USD' ? 'ARS' : 'USD';
   const alt = '≈ ' + fmtC(conv(p.price, nat, other, DOLAR), other) + per;

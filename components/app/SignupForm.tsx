@@ -8,10 +8,10 @@ import { GoogleButton } from './GoogleButton';
 
 export type RegionOpt = { value: string; label: string; live: boolean };
 
-export function SignupForm({ regions, loggedEmail, google }: { regions: RegionOpt[]; loggedEmail: string | null; google: boolean }) {
+export function SignupForm({ regions, loggedEmail, google, initialKind, next }: { regions: RegionOpt[]; loggedEmail: string | null; google: boolean; initialKind?: string; next?: string }) {
   const [state, action, pending] = useActionState(signup, undefined);
   const [step, setStep] = useState(0);
-  const [kind, setKind] = useState('inmobiliaria');
+  const [kind, setKind] = useState(initialKind ?? 'inmobiliaria');
   const [name, setName] = useState('');
   const [region, setRegion] = useState(regions.find((r) => r.live)?.value ?? regions[0]?.value ?? '');
   const steps = loggedEmail ? 2 : 3;
@@ -20,6 +20,7 @@ export function SignupForm({ regions, loggedEmail, google }: { regions: RegionOp
 
   return (
     <form action={action} onKeyDown={(e) => e.key === 'Enter' && step < steps - 1 && (e.target as HTMLElement).tagName === 'INPUT' && (e.preventDefault(), name.trim().length > 1 && setStep(step + 1))}>
+      {next && <input type="hidden" name="next" value={next} />}
       <div className="steps" aria-label={`Paso ${step + 1} de ${steps}`}>
         {Array.from({ length: steps }, (_, i) => <span key={i} className={i <= step ? 'on' : ''} />)}
       </div>

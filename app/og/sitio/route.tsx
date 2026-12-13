@@ -1,5 +1,6 @@
-import { ogCard } from '@/lib/server/og';
+import { ogLogo } from '@/lib/server/og';
 
+// Imagen que sale al compartir cualquier página del sitio (que no sea una propiedad o un negocio): el logo.
 export async function GET() {
-  return ogCard({ kicker: 'Gran Mendoza', title: 'Buscá tu casa: todas las propiedades en un solo lugar', sub: 'Comprar · Alquilar · Buscá tu casa' });
+  return ogLogo();
 }
