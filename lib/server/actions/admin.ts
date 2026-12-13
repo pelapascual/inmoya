@@ -37,7 +37,22 @@ export async function updateBusiness(fd: FormData) {
 export async function viewAs(fd: FormData) {
   await requireAdmin();
   (await cookies()).set('iy_as', String(Number(fd.get('id'))), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 3600 });
-  redirect('/panel');
+  const next = String(fd.get('next') || '');
+  redirect(/^\/panel(\/[\w/-]*)?$/.test(next) ? next : '/panel');
+}
+
+/** Todo lo publicado: pausar, volver a activar o bajar una propiedad desde el super admin. */
+export async function adminListing(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const to = String(fd.get('to'));
+  const back = String(fd.get('back') || '/admin/publicado');
+  if (['activa', 'pausada', 'rechazada'].includes(to)) {
+    db().prepare(`UPDATE listings SET status = ?, reject_reason = ?, published_at = CASE WHEN ? = 'activa' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ? WHERE id = ?`)
+      .run(to, to === 'rechazada' ? 'La bajó el equipo de inmoya.' : null, to, now(), now(), id);
+  }
+  revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+  redirect(back.startsWith('/admin/publicado') ? back : '/admin/publicado');
 }
 
 export async function updateRegion(fd: FormData) {
