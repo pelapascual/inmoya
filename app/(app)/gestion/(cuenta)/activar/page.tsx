@@ -5,11 +5,15 @@ import { gestionState } from '@/lib/server/gestion';
 import { gestionPrice, money, prices } from '@/lib/server/billing';
 import { GPrice } from '@/components/gestion/Price';
 import { ivaLabel } from '@/lib/server/payconf';
-import { activateTrial, cancelGestion, saveGestionAccount, subscribeGestion } from '@/lib/server/actions/gestion';
+import { activateTrial, cancelGestion, saveGestionAccount, saveGestionCobro, saveGestionLogo, subscribeGestion } from '@/lib/server/actions/gestion';
+import { gconf } from '@/lib/server/portal';
+import { FilePick } from '@/components/gestion/FilePick';
 
 export const metadata = { title: 'Mi cuenta' };
 
-const OK: Record<string, string> = { datos: 'Guardamos tus datos.', baja: 'Listo, diste de baja el abono. Podés seguir usando Gestión hasta la fecha que ya pagaste.' };
+const OK: Record<string, string> = {
+  logo: 'Listo, actualizamos tu logo.', 'logo-mal': 'No pudimos leer esa imagen. Probá con un JPG o PNG.', cobro: 'Guardamos cómo te pagan los inquilinos.', 'mp-mal': 'Mercado Pago no aceptó esa credencial. Revisá que sea el Access Token de producción.',
+  datos: 'Guardamos tus datos.', baja: 'Listo, diste de baja el abono. Podés seguir usando Gestión hasta la fecha que ya pagaste.' };
 
 export default async function Activar({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const sp = await searchParams;
@@ -19,10 +23,11 @@ export default async function Activar({ searchParams }: { searchParams: Promise<
   const gp = gestionPrice();
   const iva = ivaLabel();
   const open = db().prepare("SELECT id, status FROM charges WHERE business_id = ? AND kind = 'gestion' AND status IN ('pendiente','rechazado','informado') ORDER BY id DESC LIMIT 1").get(biz.id) as { id: number; status: string } | undefined;
+  const conf = gconf(biz);
   const until = st.until ? new Date(st.until).toLocaleDateString('es-AR') : '';
   return (
     <>
-      {sp.ok && OK[sp.ok] && <div className="okmsg" role="status">{OK[sp.ok]}</div>}
+      {sp.ok && OK[sp.ok] && <div className={sp.ok.endsWith('-mal') ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
       <section className="ges-hero">
         <div>
           <span className="kick"><img src="/brand/isotipo-gestion.svg" alt="" width={26} height={26} /> inmoya Gestión</span>
@@ -72,6 +77,40 @@ export default async function Activar({ searchParams }: { searchParams: Promise<
               <label className="fld"><span>Mail para avisos y facturas</span><input className="inp" name="email" type="email" defaultValue={biz.email ?? ''} maxLength={120} /></label>
               <label className="fld"><span>CUIT (para la factura, opcional)</span><input className="inp" name="cuit" defaultValue={biz.cuit ?? ''} maxLength={13} /></label>
             </div>
+            <div><button className="btn btn-line">Guardar</button></div>
+          </form>
+        </section>
+      )}
+      {st.status && (
+        <section className="card" id="marca">
+          <h2>Tu marca en la app del inquilino</h2>
+          <p className="small muted" style={{ margin: 0 }}>Cada inquilino recibe un link privado para cargar sus datos y los del garante, ver sus cuotas, bajar los recibos y pagar. Se instala en el celu como <b>inmoya Gestión · {biz.name}</b>, con tu logo.</p>
+          <div className="row" style={{ alignItems: 'center' }}>
+            {biz.logo ? <img src={biz.logo} alt="Tu logo" style={{ height: 56, maxWidth: 160, objectFit: 'contain', background: '#fff', borderRadius: 10, padding: 6, border: '1px solid var(--line, #eee)' }} /> : <span className="small muted">Todavía no subiste tu logo.</span>}
+            <form action={saveGestionLogo} className="ginline"><FilePick name="logo" label="Elegir imagen" accept="image/*" required /><button className="btn btn-line sm">{biz.logo ? 'Cambiar logo' : 'Subir logo'}</button></form>
+            {biz.logo && <form action={saveGestionLogo}><input type="hidden" name="quitar" value="1" /><button className="btn btn-line sm">Quitar</button></form>}
+          </div>
+        </section>
+      )}
+      {st.status && (
+        <section className="card" id="cobro">
+          <h2>Cómo te pagan los inquilinos</h2>
+          <form action={saveGestionCobro} style={{ display: 'grid', gap: 12 }}>
+            <div className="f2">
+              <label className="fld"><span>Alias</span><input className="inp" name="alias" defaultValue={conf.alias ?? ''} maxLength={60} /></label>
+              <label className="fld"><span>CBU o CVU</span><input className="inp" name="cbu" defaultValue={conf.cbu ?? ''} inputMode="numeric" maxLength={30} /></label>
+              <label className="fld"><span>Titular de la cuenta</span><input className="inp" name="titular" defaultValue={conf.titular ?? ''} maxLength={100} /></label>
+              <label className="fld"><span>Banco o billetera</span><input className="inp" name="banco" defaultValue={conf.banco ?? ''} maxLength={60} /></label>
+            </div>
+            <details className="gmore" open={!!conf.mp_token}>
+              <summary>Cobrar con Mercado Pago {conf.mp_on && conf.mp_token ? '(activo)' : ''}</summary>
+              <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+                <p className="small muted" style={{ margin: 0 }}>El inquilino paga con tarjeta, dinero en cuenta o efectivo y la plata entra directo en <b>tu</b> cuenta de Mercado Pago. La cuota queda cobrada sola y le sale el recibo. Pegá el <b>Access Token de producción</b> de tu cuenta (Mercado Pago → Tu negocio → Configuración → Credenciales).</p>
+                <label className="fld"><span>Access Token</span><input className="inp" name="mp_token" type="password" autoComplete="off" placeholder={conf.mp_token ? `Cargado (termina en ${conf.mp_token.slice(-4)})` : 'APP_USR-...'} maxLength={200} /></label>
+                <label className="row" style={{ alignItems: 'center', gap: 8 }}><input type="checkbox" name="mp_on" defaultChecked={!!conf.mp_on} /> Mostrar el botón &quot;Pagar con Mercado Pago&quot; a mis inquilinos</label>
+                {conf.mp_token && <label className="row small" style={{ alignItems: 'center', gap: 8 }}><input type="checkbox" name="mp_quitar" /> Borrar la credencial</label>}
+              </div>
+            </details>
             <div><button className="btn btn-line">Guardar</button></div>
           </form>
         </section>

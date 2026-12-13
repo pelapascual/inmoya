@@ -8,6 +8,9 @@ import { StatePill, WaButton } from '@/components/gestion/Wa';
 import { FilePick } from '@/components/gestion/FilePick';
 import { suggestFor } from '@/lib/server/indices';
 import { templatesOf } from '@/lib/server/gestion-docs';
+import { inviteText, portalOf, portalUrl } from '@/lib/server/portal';
+import { sendPortalLink } from '@/lib/server/actions/gestion';
+import { CopyLink } from '@/components/gestion/CopyLink';
 import { isMonthly } from '@/lib/indices';
 import { TEMPLATES, everyLabel, fmtDate, fmtPeriod, indexLabel, money, nextAdjust, templateLabel, today, type MsgCtx } from '@/lib/gestion';
 
@@ -23,6 +26,8 @@ const OK: Record<string, [string, string]> = {
   estado: ['okmsg', 'Listo, cambiamos el estado del contrato.'],
   'sin-whatsapp': ['err', 'El inquilino no tiene WhatsApp cargado.'],
   'faltan-datos': ['err', 'Faltan datos: revisá las fechas y el monto del alquiler.'],
+  'link-mail': ['okmsg', 'Le mandamos el link por mail al inquilino.'],
+  'link-copiar': ['okmsg', 'El inquilino no tiene WhatsApp ni mail cargado: copiá el link de abajo y mandáselo vos.'],
 };
 const WHERE: Record<string, [string, string]> = {
   ipc: ['INDEC', 'https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31'],
@@ -61,6 +66,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
   };
   const tplId = TEMPLATES.some((t) => t.id === sp.msg) ? sp.msg! : cur && cur.due < d ? 'vencido' : 'recordatorio';
   const msgText = TEMPLATES.find((t) => t.id === tplId)!.text(ctx);
+  const portal = portalOf(biz.id, c.id);
   const hid = (rid: number) => (<><input type="hidden" name="id" value={rid} /><input type="hidden" name="back" value={back} /></>);
 
   if (sp.editar) {
@@ -75,10 +81,30 @@ export default async function Contrato({ params, searchParams }: { params: Promi
   return (
     <>
       <div className="ap-head">
-        <div><h1>{unit.name}</h1><p>{tenant ? <>Alquila <Link href={`/gestion/personas/${tenant.id}`}>{tenant.name}</Link></> : 'Sin inquilino cargado'} · {fmtDate(c.start)} al {fmtDate(c.end)}{c.status !== 'vigente' ? ` · ${c.status === 'finalizado' ? 'terminado' : 'rescindido'}` : ''}</p></div>
+        <div><h1>{unit.name}</h1><p>{tenant ? <>Alquila <Link href={`/gestion/personas/${tenant.id}`}>{tenant.name}</Link></> : 'Sin inquilino cargado'} · {fmtDate(c.start)} al {fmtDate(c.end)}{c.status !== 'vigente' ? ` · ${c.status === 'finalizado' ? 'terminado' : c.status === 'borrador' ? 'por completar' : 'rescindido'}` : ''}</p></div>
         <div className="row"><Link href={`${back}?editar=1`} className="btn btn-line">Editar</Link></div>
       </div>
       {sp.ok && OK[sp.ok] && <div className={OK[sp.ok][0]} role="status">{OK[sp.ok][1]}</div>}
+      {c.status === 'borrador' && (
+        <div className="okmsg row sb" role="status" style={{ background: 'var(--gold-bg, #fff3d6)', color: 'var(--ink)' }}>
+          <span><b>Contrato por completar.</b> Lo armamos desde el aviso alquilado con el precio publicado. Revisá fechas, monto y ajuste, y confirmalo: ahí empiezan a contar las cuotas.</span>
+          <span className="row">
+            <Link href={`${back}?editar=1`} className="btn btn-line sm">Revisar</Link>
+            <form action={setContractStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="status" value="vigente" /><button className="btn btn-primary sm">Confirmar contrato</button></form>
+          </span>
+        </div>
+      )}
+      <section className="card" id="inquilino">
+        <div className="row sb">
+          <h2 style={{ margin: 0 }}>App del inquilino</h2>
+          {portal?.filled_at ? <span className="pill">Completó sus datos el {new Date(portal.filled_at).toLocaleDateString('es-AR')}</span> : portal ? <span className="pill n">Esperando sus datos</span> : null}
+        </div>
+        <p className="small muted" style={{ margin: 0 }}>Un link privado con tu marca: el inquilino carga sus datos y los del garante, ve sus cuotas, baja los recibos y paga.{portal?.seen_at ? ` Entró por última vez el ${new Date(portal.seen_at).toLocaleDateString('es-AR')}.` : ''}</p>
+        <div className="glink">
+          {portal && <CopyLink url={portalUrl(portal.token)} />}
+          <form action={sendPortalLink}><input type="hidden" name="id" value={c.id} /><button className="btn gwa sm" title={portal ? inviteText({ tenant: tenant?.name, biz: biz.name, unit: unit.name, token: portal.token, filled: !!portal.filled_at }) : undefined}>{portal ? 'Volver a mandar el link' : tenant?.whatsapp ? 'Mandarle el link por WhatsApp' : 'Crear el link'}</button></form>
+        </div>
+      </section>
 
       <div className="two">
         <section className="card">
@@ -162,7 +188,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
                         <form action={setRentAmount} className="ginline" style={{ justifyContent: 'flex-end' }}>{hid(r.id)}<input className="inp" name="amount" defaultValue={r.amount} inputMode="numeric" style={{ width: 120, textAlign: 'right' }} aria-label="Monto" /></form>
                       )}{r.status === 'parcial' && <div className="small muted">pagó {money(r.paid, c.currency)}</div>}</td>
                       <td>{fmtDate(r.due)}</td>
-                      <td><StatePill s={r.status === 'parcial' ? 'parcial' : s} />{r.paid_at && r.status === 'pagado' && <div className="small muted">{new Date(r.paid_at).toLocaleDateString('es-AR')}{r.method ? ` · ${r.method}` : ''}</div>}</td>
+                      <td><StatePill s={r.status === 'parcial' ? 'parcial' : s} />{r.status !== 'pagado' && (r as GRent & { notified_at?: number | null }).notified_at && <div className="small" style={{ color: 'var(--green-d, #0b7a5e)' }}>Avisó que pagó</div>}{r.paid_at && r.status === 'pagado' && <div className="small muted">{new Date(r.paid_at).toLocaleDateString('es-AR')}{r.method ? ` · ${r.method}` : ''}</div>}</td>
                       <td>
                         <div className="ginline">
                           {r.status !== 'pagado' ? (
@@ -209,7 +235,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
           <h2>Estado del contrato</h2>
           <p className="small muted" style={{ margin: 0 }}>Al terminarlo dejamos de generar cuotas. Lo que ya se cobró queda en el historial.</p>
           <div className="row">
-            {c.status === 'vigente' ? (
+            {c.status === 'borrador' ? null : c.status === 'vigente' ? (
               <>
                 <form action={setContractStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="status" value="finalizado" /><button className="btn btn-line">Terminó</button></form>
                 <form action={setContractStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="status" value="rescindido" /><button className="btn btn-line">Se rescindió</button></form>

@@ -81,3 +81,48 @@ details.gmore[open] > summary { margin-bottom: 12px; }
 .gtpl { white-space: pre-wrap; font-family: Georgia, serif; font-size: 13px; max-height: 360px; overflow: auto; background: var(--bg, #f7f6fb); border-radius: 12px; padding: 14px; margin: 0; }
 .gvars { display: flex; flex-wrap: wrap; gap: 6px; }
 .gvars code { background: var(--gold-bg, #fff3d6); border-radius: 6px; padding: 2px 6px; font-size: 12px; }
+
+/* App del inquilino (link privado, con la marca de la inmobiliaria) */
+.gport { min-height: 100vh; background: #f6f5fb; }
+.gport-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #ebe9f3; }
+.gport-head > div { flex: 1; display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.gport-head > div b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gport-head > div span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.gport-head > div span img { border-radius: 4px; }
+.gport-logo { height: 42px; max-width: 120px; object-fit: contain; }
+.gport-ini { width: 42px; height: 42px; border-radius: 12px; background: #17153b; color: #ffc65c; display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.gport-main { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+.gport-hero { background: #17153b; color: #fff; border-radius: 20px; padding: 20px; display: grid; gap: 2px; }
+.gport-hero h1 { margin: 0; font-size: 24px; line-height: 1.15; color: #fff; }
+.gport-hero .muted { color: #c9c6e8; }
+.gport-hero p { color: #e6e4f5; }
+.gport-form { display: grid; gap: 12px; }
+.gport-rents { list-style: none; margin: 0; padding: 0; display: grid; }
+.gport-rents li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid #efedf5; }
+.gport-rents li:last-child { border-bottom: 0; }
+.gport-rents li > div:first-child { display: flex; flex-direction: column; }
+.gport-amt { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-weight: 700; }
+.gport-act { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.gport-act form { margin: 0; }
+.gport-act:empty { display: none; }
+.gport-inst { background: #fff8e8; }
+.gport-foot { text-align: center; font-size: 12px; color: var(--muted); padding: 10px 16px 28px; }
+.glink { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.glink input { flex: 1 1 260px; font-size: 13px; }
+
+/* Calendario de temporarios */
+.gcal-wrap { overflow-x: auto; }
+.gcal { display: grid; gap: 2px 0; min-width: 900px; position: relative; }
+.gcal-h { font-size: 12px; text-align: center; color: var(--muted); padding: 4px 0; display: flex; flex-direction: column; line-height: 1.1; }
+.gcal-h small { font-size: 10px; opacity: .7; }
+.gcal-h.fin { background: #f6f5fb; }
+.gcal-h.hoy { color: #fff; background: var(--ink); border-radius: 8px; }
+.gcal-u { font-size: 13px; font-weight: 600; padding: 8px 8px 8px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid #efedf5; }
+.gcal-c { min-height: 38px; border-top: 1px solid #efedf5; border-left: 1px solid #f4f3f8; }
+.gcal-c:hover { background: #fff3d6; }
+.gcal-c.hoy { background: #fffaf0; }
+.gcal-b { align-self: center; margin: 0 2px; z-index: 1; background: #6c63ff; color: #fff; border-radius: 8px; font-size: 12px; font-weight: 600; padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.gcal-b.ch-airbnb { background: #ff5a5f; }
+.gcal-b.ch-booking { background: #2a5bd7; }
+.gcal-b.ch-inmoya { background: #17153b; }
+.gcal-b.paid { box-shadow: inset 0 -4px 0 #2fd39b; }

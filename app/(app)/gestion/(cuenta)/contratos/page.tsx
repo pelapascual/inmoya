@@ -8,7 +8,7 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const { biz } = await requireGestion();
   const f = sp.f === 'terminados' ? 'terminados' : 'vigentes';
-  const rows = contractsOf(biz.id, f === 'vigentes' ? "c.status = 'vigente'" : "c.status != 'vigente'");
+  const rows = contractsOf(biz.id, f === 'vigentes' ? "c.status IN ('vigente','borrador')" : "c.status NOT IN ('vigente','borrador')");
   const d = today();
   return (
     <>
@@ -34,7 +34,7 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
                   const left = daysBetween(d, c.end);
                   return (
                     <tr key={c.id}>
-                      <td><Link href={`/gestion/contratos/${c.id}`}><b>{c.unit_name}</b></Link>{!c.file && <div className="small muted">Sin contrato subido</div>}</td>
+                      <td><Link href={`/gestion/contratos/${c.id}`}><b>{c.unit_name}</b></Link>{c.status === 'borrador' && <> <span className="pill w">Por completar</span></>}{!c.file && <div className="small muted">Sin contrato subido</div>}</td>
                       <td>{c.tenant_name ?? <span className="muted">—</span>}</td>
                       <td className="num">{money(c.rent, c.currency)}</td>
                       <td className="small">{indexShort(c.index_kind)}{c.index_kind === 'fijo' ? ` ${c.index_pct}%` : ''}{c.index_kind !== 'sin' ? <div className="muted">{everyLabel(c.index_every).toLowerCase()}</div> : null}</td>

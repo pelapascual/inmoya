@@ -16,6 +16,14 @@ export const MODALIDADES = [
   { id: 'temporario', label: 'Alquiler temporario' },
   { id: 'comercial', label: 'Alquiler comercial' },
 ] as const;
+export const CHANNELS = [
+  { id: 'directo', label: 'Directo' },
+  { id: 'inmoya', label: 'inmoya' },
+  { id: 'airbnb', label: 'Airbnb' },
+  { id: 'booking', label: 'Booking' },
+  { id: 'otro', label: 'Otro' },
+] as const;
+export const channelLabel = (c: string) => CHANNELS.find((x) => x.id === c)?.label ?? c;
 export const modalidadLabel = (m: string) => MODALIDADES.find((x) => x.id === m)?.label ?? m;
 
 /**
