@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ListingForm, type ListingInit } from '@/components/app/ListingForm';
+import type { ListingInit } from '@/components/app/ListingForm';
+import { FromInstagram } from '@/components/app/FromInstagram';
 import { requireBusiness } from '@/lib/server/auth';
 import { parseJSON } from '@/lib/server/listings';
 
@@ -14,7 +15,7 @@ export default async function Nueva({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <div className="ap-head"><div><Link href="/panel" className="small">← Propiedades</Link><h1>Cargar propiedad</h1></div></div>
-      <ListingForm init={init} bizInstagram={biz.instagram} bizName={biz.name} />
+      <FromInstagram init={init} bizInstagram={biz.instagram} bizName={biz.name} />
     </>
   );
 }

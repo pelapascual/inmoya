@@ -3057,3 +3057,10 @@ input[type='range'] {
 .oc-blue { --oc-bg: color-mix(in srgb, #34508a 13%, var(--card)); --oc-fg: color-mix(in srgb, #34508a 75%, var(--text)); }
 :root[data-theme='dark'] .oc-blue { --oc-fg: #a9bdf0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-blue { --oc-fg: #a9bdf0; } }
+
+/* Posteos de Instagram en la página de la inmobiliaria y en su link de la bio */
+.ig-posts { margin-top: 28px; }
+.ig-posts-h { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 20px; margin: 0 0 12px; }
+.ig-posts-h a { color: inherit; }
+.ig-posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.ig-posts-grid iframe { width: 100%; height: 560px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }

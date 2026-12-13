@@ -9,6 +9,7 @@ import { kindLabel } from '@/lib/plans';
 import { fmtC, native, propSlug, propTitle, zoneName } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import { POST_COLORS, inkOn, isHex, placeLine } from '@/lib/posteo';
+import { IgPosts } from '@/components/IgPosts';
 import './bio.css';
 
 // "Link en la bio": la página que cada inmobiliaria pone en su perfil de Instagram.
@@ -37,7 +38,7 @@ export default async function Bio({ params }: { params: Promise<{ slug: string }
   if (!b) notFound();
   const props = businessProps(b.id);
   const wa = (b.whatsapp || '').replace(/\D/g, '');
-  const s = parseJSON<{ igColor?: string }>(b.settings, {});
+  const s = parseJSON<{ igColor?: string; igPosts?: string[] }>(b.settings, {});
   const color = isHex(s.igColor) ? s.igColor : POST_COLORS[0];
   const ink = inkOn(color);
   const initials = b.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -117,6 +118,7 @@ export default async function Bio({ params }: { params: Promise<{ slug: string }
             );
           })}
         </ul>
+        <IgPosts posts={s.igPosts ?? []} handle={b.instagram} />
       </section>
 
       <footer className="bio-foot">
