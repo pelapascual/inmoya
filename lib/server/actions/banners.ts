@@ -25,7 +25,7 @@ async function read(fd: FormData, prev?: Banner) {
   const hf = fd.get('h_from'), ht = fd.get('h_to');
   const target: Target = {
     zonas: list(fd, 'zonas', ZONES.map((z) => z.id)),
-    ops: list(fd, 'ops', ['venta', 'alquiler']),
+    ops: list(fd, 'ops', ['venta', 'alquiler', 'temporario']),
     tipos: list(fd, 'tipos', TIPO_IDS),
     props,
     device: (['celu', 'compu'].includes(String(fd.get('device'))) ? fd.get('device') : 'todos') as Target['device'],

@@ -117,6 +117,11 @@ const MIGRATIONS: string[] = [
      status TEXT NOT NULL DEFAULT 'enviada', targets INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
      received INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, author TEXT, created_at INTEGER NOT NULL);
    CREATE TABLE push_sent (ref TEXT PRIMARY KEY, ts INTEGER NOT NULL);`,
+  // Destacados: orden en la portada y el historial de quién destacó qué, cuándo y hasta cuándo.
+  `ALTER TABLE listings ADD COLUMN featured_pos INTEGER;
+   CREATE TABLE featured_log (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL, business_id INTEGER, action TEXT NOT NULL,
+     source TEXT NOT NULL, until INTEGER, author TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX featured_log_l ON featured_log(listing_id, ts);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

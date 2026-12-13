@@ -82,7 +82,7 @@ export function postData(l: ListingRow, biz: Business): PostData {
     title: l.title?.trim() || title,
     barrio: l.barrio || '',
     zona: z?.name || '',
-    price: l.price > 0 ? money(l.price, l.currency) + (l.op === 'alquiler' ? '/mes' : '') : 'Consultar precio',
+    price: l.price > 0 ? money(l.price, l.currency) + (l.op === 'alquiler' ? '/mes' : l.op === 'temporario' ? '/noche' : '') : 'Consultar precio',
     facts,
     extras: FEATS.filter(([k]) => f[k]).map(([, label]) => label),
     bizName: biz.name,

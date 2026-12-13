@@ -44,6 +44,7 @@ export async function upsertDraft(bizId: number, d: Draft, source: string, opts:
     `INSERT INTO listings (op, tipo, zona, title, barrio, calle, price, currency, exp, m2, m2t, amb, dorms, baths, cochera, antig, description, feats, photos, media, ext_photos,
      business_id, status, source, external_id, created_at, updated_at, published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(...vals, bizId, status, source, d.external_id ?? null, t, t, status === 'activa' ? t : null).lastInsertRowid);
+  if (d.attrs && Object.keys(d.attrs).length) db().prepare('UPDATE listings SET attrs = ? WHERE id = ?').run(JSON.stringify(d.attrs), id);
   return { id, created: true, priceChanged: false };
 }
 

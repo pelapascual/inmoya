@@ -41,7 +41,7 @@ export default async function Moderacion() {
               <Thumb photo={ph[0]} zona={l.zona} />
               <div style={{ flex: '1 1 300px', minWidth: 0 }}>
                 <b>{l.title || `${l.tipo} ${l.dorms} dorm.`}</b> <span className="small muted">· {l.b_name} · {zoneName(l.zona as ZoneId)}{l.barrio ? ', ' + l.barrio : ''}</span>
-                <div className="small">{fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS')}{l.op === 'alquiler' ? '/mes' : ''} · {l.m2} m² · {ph.length} fotos · calidad {quality(l)}</div>
+                <div className="small">{fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS')}{l.op === 'alquiler' ? '/mes' : l.op === 'temporario' ? '/noche' : ''} · {l.m2} m² · {ph.length} fotos · calidad {quality(l)}</div>
                 <div className="row" style={{ gap: 4, marginTop: 4 }}>{fl.length ? fl.map((f) => <span key={f} className="pill w">{f}</span>) : <span className="pill">Sin alertas</span>}</div>
                 {ph.length > 1 && (
                   <div className="row" style={{ gap: 4, marginTop: 6 }}>

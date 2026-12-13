@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import { DATA_DIR, db, getSetting, now, tx } from './db';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { activateBanner } from './banners';
+import { logFeatured } from './featured';
 
 // Cobros de inmoya. Hoy: transferencia a un alias (Lemon) con comprobante y aprobación manual.
 // Mercado Pago queda armado (lib/server/mp.ts) y se prende desde el super admin cuando haya credenciales.
@@ -62,11 +63,18 @@ function applyEffect(c: Charge) {
     const live = ['activa', 'reservada'].includes(l.status);
     const status = live ? l.status : l.verified ? 'activa' : 'revision';
     db().prepare('UPDATE listings SET paid_until = ?, status = ?, published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ?').run(until, status, t, t, c.listing_id);
-    if (c.kind === 'aviso_dest') db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, c.listing_id);
+    if (c.kind === 'aviso_dest') {
+      db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, c.listing_id);
+      logFeatured(c.listing_id, 'alta', 'pago', until);
+    }
   }
   if (c.kind === 'destacado' && c.listing_id) {
     const l = db().prepare('SELECT featured_until FROM listings WHERE id = ?').get(c.listing_id) as { featured_until: number | null } | undefined;
-    if (l) db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(Math.max(t, l.featured_until ?? 0) + MONTH, c.listing_id);
+    if (l) {
+      const until = Math.max(t, l.featured_until ?? 0) + MONTH;
+      db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, c.listing_id);
+      logFeatured(c.listing_id, (l.featured_until ?? 0) > t ? 'extension' : 'alta', 'pago', until);
+    }
   }
   if (c.kind === 'publicidad') {
     const meta = c.meta ? (JSON.parse(c.meta) as { banner?: number }) : {};

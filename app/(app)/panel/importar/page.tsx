@@ -8,7 +8,7 @@ import { CsvForm, FeedForm, LinkForm, TextForm } from '@/components/app/ImportFo
 const WAYS = [
   ['planilla', 'Planilla (Excel o CSV)', 'Todas juntas, en un minuto.'],
   ['feed', 'Tu sistema de gestión', 'Tokko, Xintel, Kiteprop o feed XML. Se sincroniza solo.'],
-  ['link', 'Link de otro portal', 'Tu aviso de Zonaprop, Inmoclick, Argenprop o tu web.'],
+  ['link', 'Link de otro portal', 'Tu aviso de Airbnb, Booking, Zonaprop, Inmoclick, Argenprop o tu web.'],
   ['texto', 'Pegar texto', 'Marketplace, WhatsApp o donde lo tengas escrito.'],
 ] as const;
 

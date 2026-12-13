@@ -18,7 +18,7 @@ const OK: Record<string, string> = {
   publicada: '¡Publicada! Ya aparece en el buscador.',
   revision: 'Enviada a revisión. El equipo de inmoya la aprueba en el día; si verificás tu negocio, las próximas salen al instante.',
   guardada: 'Guardada como borrador.',
-  destacada: 'Destacada por 7 días en la franja de destacados de su zona.',
+  destacada: 'Destacada por 7 días: sale en la franja de Destacados de la portada y con la marca Destacada.',
   'sin-destacados': 'Ya usaste los destacados de tu plan este mes.',
   limite: 'Llegaste al máximo de publicadas de tu plan. Pausá otra, pasate a Pro o publicala como aviso suelto en Pagos.',
 };
@@ -131,7 +131,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                           </div>
                         </div>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS') + (l.op === 'alquiler' ? '/mes' : '') : '—'}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS') + (l.op === 'alquiler' ? '/mes' : l.op === 'temporario' ? '/noche' : '') : '—'}</td>
                       <td>
                         <span className={pillCls(l.status)}>{STATUS_LABEL[l.status] ?? l.status}</span>
                         {l.reject_reason && <div className="tiny" style={{ color: 'var(--sun-d)', maxWidth: 180 }}>{l.reject_reason}</div>}
