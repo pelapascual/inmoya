@@ -21,7 +21,7 @@ const DAY = 864e5;
 
 export default async function Publicado({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const ver = ['negocios', 'banners'].includes(sp.ver ?? '') ? sp.ver! : 'propiedades';
+  const ver = ['propiedades', 'negocios', 'banners'].includes(sp.ver ?? '') ? sp.ver! : 'ultimo';
   const q = (sp.q ?? '').trim();
   const t = now();
   const since = t - 30 * DAY;
@@ -40,6 +40,7 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
   const bnAct = (db().prepare("SELECT COUNT(*) n FROM banners WHERE status = 'activo' AND (ends_at IS NULL OR ends_at > ?)").get(t) as { n: number }).n;
 
   const tabs: [string, string, number][] = [
+    ['ultimo', 'Lo último cargado', 0],
     ['propiedades', 'Propiedades', tot.total ?? 0],
     ['negocios', 'Negocios y servicios', [...kinds.values()].reduce((a, b) => a + b, 0)],
     ['banners', 'Banners', bnAct],
@@ -60,8 +61,9 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
         <Kpi n={bnAct} l="Banners al aire" href={qs({ ver: 'banners', p: '' })} />
       </div>
       <nav className="pub-tabs" aria-label="Qué ver">
-        {tabs.map(([id, l, n]) => <Link key={id} href={`/admin/publicado?ver=${id}`} aria-current={ver === id ? 'page' : undefined}>{l} <span>{n}</span></Link>)}
+        {tabs.map(([id, l, n]) => <Link key={id} href={`/admin/publicado?ver=${id}`} aria-current={ver === id ? 'page' : undefined}>{l}{id !== 'ultimo' && <span>{n}</span>}</Link>)}
       </nav>
+      {ver === 'ultimo' && <Ultimo />}
       {ver === 'propiedades' && <Props sp={sp} q={q} since={since} back={back} qs={qs} />}
       {ver === 'negocios' && <Negocios sp={sp} q={q} since={since} />}
       {ver === 'banners' && <Banners q={q} />}
@@ -251,5 +253,66 @@ function Banners({ q }: { q: string }) {
         </tbody>
       </table></div>
     </section>
+  );
+}
+
+const ago = (ts: number) => {
+  const m = Math.round((now() - ts) / 60000);
+  if (m < 60) return `hace ${Math.max(1, m)} min`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'ayer' : `hace ${d} días`;
+};
+
+/** Lo último que se cargó en cada categoría, lo más nuevo primero. */
+function Ultimo() {
+  const N = 6;
+  const props = (where: string) => db().prepare(
+    `SELECT l.*, b.name b_name, b.kind b_kind, b.id b_id FROM listings l JOIN businesses b ON b.id = l.business_id WHERE ${where} ORDER BY l.created_at DESC LIMIT ${N}`,
+  ).all() as unknown as L[];
+  const biz = (kind: string) => db().prepare(`SELECT id, name, slug, kind, whatsapp, created_at, verified FROM businesses WHERE kind = ? ORDER BY created_at DESC LIMIT ${N}`).all(kind) as unknown as B[];
+  const cats: { t: string; href: string; items: { key: string; title: string; sub: string; ts: number; photo?: string; zona?: string; link?: string }[] }[] = [
+    ...([['venta', 'Ventas'], ['alquiler', 'Alquileres'], ['temporario', 'Temporarios']] as const).map(([op, t]) => ({
+      t, href: `/admin/publicado?ver=propiedades&op=${op}`,
+      items: props(`l.op = '${op}'`).map((l) => ({
+        key: 'l' + l.id, title: l.title || (isTipo(l.tipo) ? tipoDef(l.tipo).name : l.tipo), ts: l.created_at, photo: parseJSON<string[]>(l.photos, [])[0], zona: l.zona,
+        sub: `${l.b_name} · ${l.price ? fmtC(l.price, op === 'venta' ? 'USD' : 'ARS') + OP_TXT[op].per : 'sin precio'} · ${STATUS_LABEL[l.status] ?? l.status}`,
+        link: ['activa', 'reservada'].includes(l.status) ? `/propiedad/${PUBLIC_OFFSET + l.id}` : undefined,
+      })),
+    })),
+    ...KINDS.map((k) => ({
+      t: k.id === 'inmobiliaria' ? 'Inmobiliarias' : k.id === 'particular' ? 'Dueños directos' : k.id === 'comercio' ? 'Comercios' : 'Servicios',
+      href: `/admin/publicado?ver=negocios&kind=${k.id}`,
+      items: biz(k.id).map((b) => ({ key: 'b' + b.id, title: b.name, ts: b.created_at, sub: `${b.verified ? 'Verificado' : 'Sin verificar'}${b.whatsapp ? ' · ' + b.whatsapp : ''}`, link: ['inmobiliaria', 'particular'].includes(b.kind) ? `/inmobiliaria/${b.slug}` : undefined })),
+    })),
+    {
+      t: 'Banners', href: '/admin/publicado?ver=banners',
+      items: (db().prepare(`SELECT id, name, advertiser, status, created_at FROM banners ORDER BY id DESC LIMIT ${N}`).all() as { id: number; name: string; advertiser: string; status: string; created_at: number | null }[])
+        .map((b) => ({ key: 'n' + b.id, title: b.name, ts: b.created_at ?? 0, sub: `${b.advertiser} · ${b.status}` })),
+    },
+  ];
+  return (
+    <div className="pub-ult">
+      {cats.map((c) => (
+        <section className="card" key={c.t}>
+          <div className="row sb" style={{ alignItems: 'baseline' }}><h2 style={{ margin: 0 }}>{c.t}</h2><Link className="small" href={c.href}>Ver todo →</Link></div>
+          {!c.items.length ? <p className="small muted" style={{ margin: 0 }}>Todavía no hay nada cargado.</p> : (
+            <ul className="pub-list">
+              {c.items.map((it) => (
+                <li key={it.key}>
+                  {it.zona != null && <Thumb photo={it.photo} zona={it.zona} />}
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <b>{it.link ? <a href={it.link} target="_blank" rel="noopener noreferrer">{it.title}</a> : it.title}</b>
+                    <div className="tiny muted">{it.sub}</div>
+                  </div>
+                  {it.ts > 0 && <span className="tiny muted" style={{ whiteSpace: 'nowrap' }}>{ago(it.ts)}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }

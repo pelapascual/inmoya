@@ -332,3 +332,10 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .pub-st.st-pausada, .pub-st.st-vencida { background: #fff1e0; color: #9a5b00; }
 .pub-st.st-revision { background: #e8efff; color: #2b4fb3; }
 .pub-st.st-rechazada { background: #fde8e6; color: #b3261e; }
+.pub-ult { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.pub-ult .card { margin: 0; }
+.pub-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.pub-list li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-2, #eee); }
+.pub-list li:last-child { border-bottom: 0; }
+.pub-list .thumb { width: 52px; height: 40px; flex-shrink: 0; }
+.pub-list b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
