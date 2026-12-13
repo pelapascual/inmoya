@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { priceLines } from './PropertyCard';
 import { Stories } from './Stories';
 import { Resenas } from './Resenas';
+import { capacity, capLabel } from '@/lib/capacity';
 import { IconInstagram, IconWhatsapp } from './Icons';
 import { Seg } from './Seg';
 import { ShareButton } from './ShareButton';
@@ -22,6 +23,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const isV = p.op === 'venta';
   const isT = p.op === 'temporario';
   const zn = zoneName(p.zona);
+  const cap = capacity(p);
   const { main, alt } = priceLines(p, cur);
   const bAvg = avgM2Barrio(p.op, p.barrio);
   const zAvg = avgM2(p.op, p.zona);
@@ -95,6 +97,11 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             <div className="tiny" style={{ marginTop: 4 }}>
               Código INY-{1000 + p.id} · {p.days === 0 ? 'publicada hoy' : p.days === 1 ? 'publicada ayer' : `publicada hace ${p.days} días`} {p.business ? '' : `· ${120 + ((p.id * 37) % 400)} visitas esta semana`}
             </div>
+            {cap && (
+              <div className="cap-pill" title={cap.manual || cap.hues ? 'Dato cargado por quien publica' : 'Calculado por dormitorios, metros y baños'}>
+                <span aria-hidden="true">{'👤'.repeat(Math.min(cap.max, 6))}{cap.max > 6 ? '+' : ''}</span> {capLabel(cap)}
+              </div>
+            )}
           </div>
           <div className="stats">
             {stats.map(([k, v]) => (

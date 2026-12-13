@@ -3315,3 +3315,8 @@ input[type='range'] {
 .stars-pick button.on { color: #e0a100; }
 .card-rating { color: var(--text); }
 .card-rating > span:first-child { color: #e0a100; }
+/* Ideal para X personas */
+.card-cap { color: var(--text); display: inline-flex; align-items: center; gap: 4px; }
+.cap-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 12px; border-radius: 999px; background: #e3f6ee; color: #0b5e48; font-weight: 700; font-size: 14px; }
+.cap-pill > span { letter-spacing: -3px; font-size: 13px; filter: saturate(.6); }
+[data-theme='dark'] .cap-pill { background: rgba(94, 224, 181, .15); color: #5ee0b5; }

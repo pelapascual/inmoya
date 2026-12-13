@@ -1,4 +1,5 @@
 'use client';
+import { capacity, capLabel } from '@/lib/capacity';
 import Link from 'next/link';
 import { onFavAdded, onFavRemoved } from '@/lib/watch-client';
 import { useEffect, useRef } from 'react';
@@ -121,6 +122,7 @@ export function PropertyCard({
         </div>
         <span className="tiny">{p.exp ? `+ $ ${p.exp.toLocaleString('es-AR')} expensas` : 'Sin expensas'}</span>
         <strong style={{ fontSize: 15 }}>{p.title || propTitle(p)}</strong>
+        {(() => { const c = capacity(p); return c ? <span className="small card-cap" title="Calculado por dormitorios, metros y baños"><IconPeople /> {capLabel(c)}</span> : null; })()}
         {p.rating && <span className="small card-rating"><span aria-hidden="true">★</span> {p.rating.avg.toFixed(1)} <span className="muted">({p.rating.n} {p.rating.n === 1 ? 'opinión' : 'opiniones'})</span></span>}
         <span className="small">
           {p.calle} · {p.barrio}, {zoneName(p.zona)}
@@ -147,3 +149,7 @@ export function PropertyCard({
     </Link>
   );
 }
+
+const IconPeople = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ verticalAlign: '-2px' }}><path fill="currentColor" d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 19c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2v-1Zm15.5 1v-1c0-1.9-.8-3.6-2.1-4.9.5-.1 1-.1 1.6-.1 3.3 0 6 2.2 6 5v1h-5.5Z" /></svg>
+);

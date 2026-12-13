@@ -65,6 +65,12 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     else if (d.type === 'select') { if (d.options?.includes(String(raw))) attrs[d.k] = String(raw); }
     else attrs[d.k] = String(raw).trim().slice(0, 120);
   }
+  {
+    // "Ideal para X a Y personas" corregido por el negocio (vacío = automático).
+    const c = (k: string) => Math.min(40, Math.max(0, Math.round(Number(String(fd.get(k) || '').replace(/[^\d]/g, ''))) || 0));
+    const cmin = c('cap_min'), cmax = c('cap_max');
+    if (cmax) { attrs.cap_max = cmax; if (cmin) attrs.cap_min = Math.min(cmin, cmax); }
+  }
   if (op === 'temporario') {
     const prevA = prev ? parseJSON<Attrs>(prev.attrs, {}) : {};
     const n = (k: string, max: number) => { const x = Math.round(Number(String(fd.get(k) || '').replace(/[^\d]/g, ''))); return x > 0 ? Math.min(x, max) : 0; };

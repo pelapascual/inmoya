@@ -216,6 +216,16 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
               <label className="fld"><span>Calefacción</span>
                 <select className="inp" name="calef" defaultValue={init.calef || 'Gas natural'}>{['Gas natural', 'Losa radiante', 'Eléctrica', 'Leña', 'Sin calefacción'].map((x) => <option key={x}>{x}</option>)}</select>
               </label>
+              {td.rooms && (
+                <div className="fld cap-fld">
+                  <span>Ideal para (personas)</span>
+                  <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                    <input className="inp" name="cap_min" inputMode="numeric" defaultValue={Number(init.attrs?.cap_min) || ''} placeholder="desde" aria-label="Desde cuántas personas" />
+                    <input className="inp" name="cap_max" inputMode="numeric" defaultValue={Number(init.attrs?.cap_max) || ''} placeholder="hasta" aria-label="Hasta cuántas personas" />
+                  </div>
+                  <small className="tiny muted">Vacío = lo calculamos por dormitorios, m² y baños.</small>
+                </div>
+              )}
               <label className="fld"><span>Orientación</span>
                 <select className="inp" name="orient" defaultValue={init.orient || 'Norte'}>{['Norte', 'Sur', 'Este', 'Oeste', 'Noreste', 'Noroeste', 'Sureste', 'Suroeste'].map((x) => <option key={x}>{x}</option>)}</select>
               </label>

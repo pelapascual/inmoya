@@ -1,3 +1,4 @@
+import { fitsPeople } from './capacity';
 import { ZONES, allProps, conv, freshDays, native, avgM2 } from './data';
 import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
@@ -151,9 +152,10 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
   if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
   if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
+  // "Somos X": que entren (cálculo por dormitorios, m² y baños, o huéspedes en temporarios).
+  if (f.hues && !fitsPeople(p, f.hues)) return false;
   if (f.op === 'temporario') {
     const t = tempInfo(p);
-    if (f.hues && t.huespedes && t.huespedes < f.hues) return false;
     if (f.llegada && !isFree(t.busy, f.llegada, Math.max(1, f.noches || t.minNoches))) return false;
     if (f.llegada && f.noches && f.noches < t.minNoches) return false;
   }
@@ -207,8 +209,6 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   if (/temporari|por (dia|noche)|escapada|vacacion|finde largo|fin de semana largo|airbnb|cabana/.test(t)) {
     next = { ...freshFilters('temporario'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo === 'Quinta' ? 'all' : next.tipo };
     got.push('temporario');
-    const h = t.match(/(\d+)\s*(personas|huespedes|pax)/);
-    if (h) { next.hues = Math.min(30, Number(h[1])); got.push(h[1] + ' personas'); }
     const n = t.match(/(\d+)\s*noches?/);
     if (n) { next.noches = Math.min(60, Number(n[1])); got.push(n[1] + ' noches'); }
   } else if (/alquil|renta/.test(t)) {
@@ -217,6 +217,13 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   } else if (/compr|venta|vend/.test(t)) {
     next = { ...freshFilters('venta'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('compra');
+  }
+  {
+    // "somos 4", "para 5 personas", "familia de 3", "2 adultos y 2 chicos"
+    const ad = t.match(/(\d+)\s*adultos?(?:\s*y\s*(\d+)\s*(?:chicos|ninos|nenes|hijos|menores))?/);
+    const h = ad ? null : t.match(/(?:somos|para|familia de|grupo de)\s*(\d+)(?:\s*(?:personas|huespedes|pax|adultos))?|(\d+)\s*(?:personas|huespedes|pax)/);
+    const n = ad ? Number(ad[1]) + Number(ad[2] || 0) : h ? Number(h[1] || h[2]) : 0;
+    if (n > 0 && n <= 30 && !(h && /para \d+\s*(dorm|amb|auto|coch)/.test(t))) { next.hues = n; got.push(n + (n === 1 ? ' persona' : ' personas')); }
   }
   const otros: [Tipo, RegExp, string][] = [
     ['Fondo', /fondo de comercio|\bllave\b/, 'fondo de comercio'],

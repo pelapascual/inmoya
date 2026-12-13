@@ -163,7 +163,7 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
   f.extras.forEach((k) => active.push({ label: EXTRAS.find((e) => e[0] === k)![1], remove: { extras: f.extras.filter((x) => x !== k) } }));
   if (f.q) active.push({ label: `“${f.q}”`, remove: { q: '' } });
   if (isT && f.llegada) active.push({ label: `Llegada ${f.llegada.split('-').reverse().slice(0, 2).join('/')}${f.noches ? ` · ${f.noches} noches` : ''}`, remove: { llegada: '', noches: 0 } });
-  if (isT && f.hues) active.push({ label: f.hues + ' personas', remove: { hues: 0 } });
+  if (f.hues) active.push({ label: isT ? f.hues + ' personas' : `Somos ${f.hues}`, remove: { hues: 0 } });
   f.near.forEach((c) => active.push({ label: 'Cerca: ' + (PLACE_CATS.find((x) => x.id === c)?.name ?? c), remove: { near: f.near.filter((x) => x !== c) } }));
   const nActive = active.filter((a) => !('zonas' in a.remove)).length;
 
@@ -308,6 +308,16 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
                   {visibleZones.flatMap((z) => z.barrios.filter((b) => barrioOn(z.id, b)).map((b) => <option key={b} value={b}>{b} · {z.name}</option>))}
                 </select>
               </div>
+              {!isT && (!td || td.rooms) && <div className="field">
+                <span className="lbl">Somos</span>
+                <div className="chips">
+                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                    <button key={n} className="chip sq" style={{ minWidth: 48, justifyContent: 'center' }} aria-pressed={f.hues === n} onClick={() => set({ hues: n })} aria-label={n ? `Somos ${n}${n === 6 ? ' o más' : ''}` : 'Cualquier cantidad de personas'}>
+                      {n === 0 ? 'Todos' : n === 6 ? '6+' : n}
+                    </button>
+                  ))}
+                </div>
+              </div>}
               {(!td || td.rooms) && <div className="field">
                 <span className="lbl">Dormitorios</span>
                 <div className="chips">
