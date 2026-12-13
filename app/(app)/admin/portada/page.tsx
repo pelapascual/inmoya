@@ -93,7 +93,8 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         <section className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2>Banner Sumá lo tuyo</h2><Show n="sm_show" v={h.sumate.show} l="Mostrar" /></div>
           <div className="halves"><F n="sm_title" l="Título" v={h.sumate.title} max={90} /><F n="sm_text" l="Texto" v={h.sumate.text} max={200} /></div>
-          <p className="small muted" style={{ margin: 0 }}>Botones: Tu casa (Publicá tu casa), Tu inmobiliaria, Tu comercio y Tu servicio (registro con el tipo ya elegido).</p>
+          <div className="halves"><F n="sm_ititle" l="Título 2 (inmobiliarias)" v={h.sumate.inmoTitle} max={90} /><F n="sm_itext" l="Texto 2" v={h.sumate.inmoText} max={200} /></div>
+          <p className="small muted" style={{ margin: 0 }}>Los dos mensajes se van turnando solos cada 7 segundos. Botones: Tu casa (Publicá tu casa), Tu inmobiliaria, Tu comercio y Tu servicio; en el mensaje 2: Sumá tu inmobiliaria e Importar y ver planes.</p>
         </section>
         <section className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2>Banner Franquiciá InmoYa</h2><Show n="fq_show" v={h.franquicia.show} l="Mostrar" /></div>

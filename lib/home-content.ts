@@ -17,7 +17,7 @@ export type HomeContent = {
   zonas2: { show: boolean; title: string };
   social: { instagram: string; show: boolean; posts: string[] };
   franquicia: { show: boolean; title: string; text: string };
-  sumate: { show: boolean; title: string; text: string };
+  sumate: { show: boolean; title: string; text: string; inmoTitle: string; inmoText: string };
   inmos2: { show: boolean; title: string };
   /** Orden de las filas de la portada (ids de HOME_SECTIONS). */
   orden: { ids: string[] };
@@ -53,7 +53,7 @@ export const HOME_DEFAULT: HomeContent = {
   social: { instagram: 'inmoya.arg', show: true, posts: [] },
   franquicia: { show: true, title: 'Llevá InmoYa a tu zona', text: 'Buscamos socios en cada ciudad y provincia. Te contamos las condiciones.' },
   inmos2: { show: true, title: 'Por inmobiliaria' },
-  sumate: { show: true, title: 'Sumá tu propiedad, tu negocio o tu servicio. Ya.', text: 'Publicás en minutos y te ve toda la gente que está buscando casa.' },
+  sumate: { show: true, title: 'Sumá tu propiedad, tu negocio o tu servicio. Ya.', text: 'Publicás en minutos y te ve toda la gente que está buscando casa.', inmoTitle: '¿Tenés inmo? ¿Gestionás propiedades?', inmoText: 'Traé todas tus propiedades de tu sistema o de otros portales en un toque, y elegí el plan que te sirva.' },
   orden: { ids: ['destacados', 'nuevos', 'sumate', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'instagram', 'franquicia'] },
   servicios: {
     show: true,

@@ -3263,3 +3263,20 @@ input[type='range'] {
 .sumate-btns b { font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .sumate-btns a { transition: none; } .sumate-btns a:hover { transform: none; } }
 @media (max-width: 520px) { .sumate-band { padding: 22px 18px; } .sumate-btns { gap: 8px; } .sumate-btns a { padding: 11px 12px; gap: 8px; font-size: 14px; } .sumate-btns b { font-size: 18px; } }
+/* Los dos mensajes se turnan (mismo lugar, fundido suave); al pasar el mouse se frena. */
+.sumate-rot { display: grid; position: relative; }
+.sumate-rot > .sumate-band { grid-area: 1 / 1; animation: sumate-swap 14s infinite; }
+.sumate-rot > .s2 { animation-delay: -7s; background: radial-gradient(circle at 8% 90%, rgba(94, 224, 181, .3), transparent 45%), linear-gradient(120deg, #1f3a4a, #13212c 45%, #17153b); }
+.sumate-rot:hover > .sumate-band, .sumate-rot:focus-within > .sumate-band { animation-play-state: paused; }
+.sumate-btns.one { grid-template-columns: 1fr; max-width: 320px; }
+.sumate-dots { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; }
+.sumate-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .35); animation: sumate-dot 14s infinite; }
+.sumate-dots i:nth-child(2) { animation-delay: -7s; }
+.sumate-rot:hover .sumate-dots i { animation-play-state: paused; }
+@keyframes sumate-swap { 0%, 46% { opacity: 1; visibility: visible; transform: none; } 50%, 96% { opacity: 0; visibility: hidden; transform: translateY(8px); } 100% { opacity: 1; visibility: visible; transform: none; } }
+@keyframes sumate-dot { 0%, 46% { background: #5ee0b5; } 50%, 96% { background: rgba(255, 255, 255, .35); } 100% { background: #5ee0b5; } }
+@media (prefers-reduced-motion: reduce) {
+  .sumate-rot { gap: 12px; }
+  .sumate-rot > .sumate-band { grid-area: auto; animation: none; }
+  .sumate-dots { display: none; }
+}

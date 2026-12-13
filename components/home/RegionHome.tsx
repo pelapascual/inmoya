@@ -123,14 +123,24 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
     ),
     sumate: () => h.sumate.show && (
       <section className="section reveal" aria-label="Sumá lo tuyo">
-        <div className="sumate-band">
-          <div className="sumate-copy"><strong>{h.sumate.title}</strong>{h.sumate.text && <span>{h.sumate.text}</span>}</div>
-          <div className="sumate-btns">
-            <Link href="/publica-tu-casa" data-track="home_sumate" data-label="casa"><b aria-hidden="true">🏠</b>Tu casa</Link>
-            <Link href="/sumate?tipo=inmobiliaria" data-track="home_sumate" data-label="inmobiliaria"><b aria-hidden="true">🔑</b>Tu inmobiliaria</Link>
-            <Link href="/sumate?tipo=comercio" data-track="home_sumate" data-label="comercio"><b aria-hidden="true">🛋️</b>Tu comercio</Link>
-            <Link href="/sumate?tipo=servicios" data-track="home_sumate" data-label="servicio"><b aria-hidden="true">🧰</b>Tu servicio</Link>
+        <div className="sumate-rot">
+          <div className="sumate-band s1">
+            <div className="sumate-copy"><strong>{h.sumate.title}</strong>{h.sumate.text && <span>{h.sumate.text}</span>}</div>
+            <div className="sumate-btns">
+              <Link href="/publica-tu-casa" data-track="home_sumate" data-label="casa"><b aria-hidden="true">🏠</b>Tu casa</Link>
+              <Link href="/sumate?tipo=inmobiliaria" data-track="home_sumate" data-label="inmobiliaria"><b aria-hidden="true">🔑</b>Tu inmobiliaria</Link>
+              <Link href="/sumate?tipo=comercio" data-track="home_sumate" data-label="comercio"><b aria-hidden="true">🛋️</b>Tu comercio</Link>
+              <Link href="/sumate?tipo=servicios" data-track="home_sumate" data-label="servicio"><b aria-hidden="true">🧰</b>Tu servicio</Link>
+            </div>
           </div>
+          <div className="sumate-band s2">
+            <div className="sumate-copy"><strong>{h.sumate.inmoTitle}</strong>{h.sumate.inmoText && <span>{h.sumate.inmoText}</span>}</div>
+            <div className="sumate-btns one">
+              <Link href="/sumate?tipo=inmobiliaria" data-track="home_sumate" data-label="inmo2"><b aria-hidden="true">🔑</b>Sumá tu inmobiliaria</Link>
+              <Link href="/para-inmobiliarias" data-track="home_sumate" data-label="planes"><b aria-hidden="true">📥</b>Importar y ver planes</Link>
+            </div>
+          </div>
+          <span className="sumate-dots" aria-hidden="true"><i /><i /></span>
         </div>
       </section>
     ),
