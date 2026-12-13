@@ -39,7 +39,7 @@ export function ShareButton({
   text?: string;
   campaign: string;
   prop?: number;
-  variant?: 'btn' | 'icon' | 'link';
+  variant?: 'btn' | 'icon' | 'link' | 'fab';
   label?: string;
   className?: string;
 }) {
@@ -98,13 +98,14 @@ export function ShareButton({
     <div className={'share' + (className ? ' ' + className : '')} ref={box} onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
       <button
         type="button"
-        className={variant === 'icon' ? 'share-ic' : variant === 'link' ? 'share-link' : 'btn btn-line share-btn'}
-        aria-label={variant === 'icon' ? 'Compartir' : undefined}
+        className={variant === 'fab' ? 'share-fab' : variant === 'icon' ? 'share-ic' : variant === 'link' ? 'share-link' : 'btn btn-line share-btn'}
+        aria-label={variant === 'icon' || variant === 'fab' ? label : undefined}
+        title={variant === 'fab' ? label : undefined}
         aria-expanded={open}
         onClick={go}
       >
-        <IconShare size={variant === 'icon' ? 17 : 18} />
-        {variant !== 'icon' && <span>{label}</span>}
+        <IconShare size={variant === 'icon' ? 17 : variant === 'fab' ? 21 : 18} />
+        {variant !== 'icon' && variant !== 'fab' && <span>{label}</span>}
       </button>
       {open && createPortal(
         <div ref={popRef} onClick={(e) => e.stopPropagation()} className="share-pop" role="menu" style={pos ? { position: 'fixed', top: pos.top, left: pos.left, right: 'auto' } : undefined}>

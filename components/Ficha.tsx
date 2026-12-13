@@ -160,7 +160,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             </div>
             <a href="#" className="btn btn-primary" style={{ marginTop: 8 }} data-track="agendar_visita" data-prop={p.id}>Agendar visita</a>
             <div style={{ display: 'flex', gap: 8 }}>
-              <ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
+              <span hidden data-share data-path={`/propiedad/${propSlug(p)}`} data-title={`${p.title || propTitle(p)} · inmoya`} data-text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} data-campaign={p.op} data-prop={p.id} /><ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
               <a href="#" className="btn btn-line" style={{ flex: 1 }} data-track="alerta_precio" data-prop={p.id}>Avisame si baja</a>
             </div>
           </div>}
@@ -308,7 +308,7 @@ function TempBooking({ p, cur, setCur, wa }: { p: Prop; cur: Currency; setCur: (
       </a>}
       <span className="tiny">{t.sync ? 'Calendario sincronizado con Airbnb/Booking todos los días.' : 'Calendario cargado por el anfitrión.'} La reserva y el pago se arreglan directo con el anfitrión.</span>
       {t.link && <a className="tiny" href={t.link} target="_blank" rel="noopener noreferrer nofollow">También publicado en {(() => { try { return new URL(t.link).hostname.replace(/^www\./, ''); } catch { return 'otro sitio'; } })()}</a>}
-      <ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá este temporario en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${f(p.price)}/noche`} campaign="temporario" prop={p.id} />
+      <span hidden data-share data-path={`/propiedad/${propSlug(p)}`} data-title={`${p.title || propTitle(p)} · inmoya`} data-text={`Mirá este temporario en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${f(p.price)}/noche`} data-campaign="temporario" data-prop={p.id} /><ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá este temporario en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${f(p.price)}/noche`} campaign="temporario" prop={p.id} />
     </div>
   );
 }

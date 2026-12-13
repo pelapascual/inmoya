@@ -3188,3 +3188,13 @@ input[type='range'] {
 .g-form label { display: grid; gap: 6px; }
 .g-sec { margin: 28px 0 4px; font-size: 1.25rem; }
 .g-sec .small { font-weight: 400; }
+
+/* ——— Compartir flotante (arriba del botón de Ya) ——— */
+.share-float { position: fixed; right: 26px; bottom: 94px; z-index: 49; animation: fabin 0.6s 1s var(--spring) backwards; }
+.share-fab { width: 50px; height: 50px; border-radius: 999px; border: 2px solid #5ee0b5; background: #fff; color: #13212c; display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 24px rgba(19, 33, 44, 0.28); transition: transform 0.2s; }
+.share-fab:hover { transform: translateY(-2px) scale(1.05); }
+.share-fab:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+:root[data-theme='dark'] .share-fab { background: #13212c; color: #5ee0b5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .share-fab { background: #13212c; color: #5ee0b5; } }
+@media (max-width: 720px) { .share-float { right: 26px; bottom: 102px; } .share-fab { width: 48px; height: 48px; } }
+@media print { .share-float { display: none; } }

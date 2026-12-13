@@ -6,6 +6,7 @@ import { YaLauncher } from '@/components/ya/YaLauncher';
 import { InstallApp } from '@/components/pwa/InstallApp';
 import { AnnounceBar } from '@/components/ads/Banner';
 import { WatchHost } from '@/components/search/WatchSheet';
+import { FloatingShare } from '@/components/FloatingShare';
 import { SeasonDress } from '@/components/SeasonDress';
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <Header />
       {children}
       <Footer />
+      <FloatingShare />
       <YaLauncher />
       <InstallApp kind="cliente" />
       <WatchHost />
