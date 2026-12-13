@@ -327,6 +327,8 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .pub-acts .btn { min-height: 32px; font-size: 12px; padding: 4px 10px; }
 .pub-acts .danger { color: #b3261e; border-color: #f0c7c3; }
 .pub-tag { display: inline-block; font-size: 11px; font-weight: 700; background: #e3f6ee; color: #0b7a5e; border-radius: 6px; padding: 1px 6px; margin-top: 3px; }
+.pub-tag.on { background: #13212c; color: #5ee0b5; }
+.pub-tag.warn { background: #fde8e8; color: #a12a2a; }
 .pub-st { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef0f3; white-space: nowrap; }
 .pub-st.st-activa, .pub-st.st-reservada { background: #e3f6ee; color: #0b7a5e; }
 .pub-st.st-pausada, .pub-st.st-vencida { background: #fff1e0; color: #9a5b00; }

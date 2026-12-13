@@ -7,9 +7,17 @@ import { PUBLIC_OFFSET } from '../listings';
 import { ORDER, logFeatured } from '../featured';
 
 const DAY = 864e5;
-const done = (ok: string) => {
+// Vuelve a donde estaba: /admin/destacados o la pestaña Destacadas de Todo lo publicado.
+const done = (fd: FormData, ok: string) => {
   revalidatePath('/admin/destacados');
+  revalidatePath('/admin/publicado');
   revalidatePath('/', 'layout');
+  const back = String(fd.get('back') || '');
+  if (/^\/admin\/(publicado|destacados)(\?[\w=&%.+-]*)?$/.test(back)) {
+    const u = new URL(back, 'http://x');
+    u.searchParams.set('ok', ok);
+    redirect(u.pathname + u.search);
+  }
   redirect(`/admin/destacados?ok=${ok}`);
 };
 
@@ -25,14 +33,14 @@ export async function addFeatured(fd: FormData) {
   const id = listingId(fd.get('id'));
   const days = Math.min(365, Math.max(1, Number(fd.get('days')) || 30));
   const l = db().prepare('SELECT featured_until, status FROM listings WHERE id = ?').get(id) as { featured_until: number | null; status: string } | undefined;
-  if (!l) done('no-existe');
-  if (!['activa', 'reservada'].includes(l!.status)) done('no-publicada');
+  if (!l) done(fd, 'no-existe');
+  if (!['activa', 'reservada'].includes(l!.status)) done(fd, 'no-publicada');
   const t = now();
   const was = (l!.featured_until ?? 0) > t;
   const until = Math.max(t, l!.featured_until ?? 0) + days * DAY;
   db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, id);
   logFeatured(id, was ? 'extension' : 'alta', 'admin', until, u.email);
-  done(was ? 'extendido' : 'destacado');
+  done(fd, was ? 'extendido' : 'destacado');
 }
 
 /** Cambia la fecha de vencimiento a una exacta. */
@@ -40,12 +48,12 @@ export async function setFeaturedUntil(fd: FormData) {
   const u = await requireAdmin();
   const id = listingId(fd.get('id'));
   const d = String(fd.get('until') || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) done('fecha');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) done(fd, 'fecha');
   const until = new Date(`${d}T23:59:00-03:00`).getTime();
-  if (until <= now()) done('fecha');
+  if (until <= now()) done(fd, 'fecha');
   db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, id);
   logFeatured(id, 'extension', 'admin', until, u.email);
-  done('fecha-ok');
+  done(fd, 'fecha-ok');
 }
 
 export async function removeFeatured(fd: FormData) {
@@ -53,7 +61,7 @@ export async function removeFeatured(fd: FormData) {
   const id = listingId(fd.get('id'));
   db().prepare('UPDATE listings SET featured_until = ?, featured_pos = NULL WHERE id = ?').run(now() - 1, id);
   logFeatured(id, 'quita', 'admin', null, u.email);
-  done('quitado');
+  done(fd, 'quitado');
 }
 
 /** Sube o baja un destacado en el orden de la portada. */
@@ -70,5 +78,5 @@ export async function moveFeatured(fd: FormData) {
     const st = db().prepare('UPDATE listings SET featured_pos = ? WHERE id = ?');
     ids.forEach((x, k) => st.run(k + 1, x));
   });
-  done('orden');
+  done(fd, 'orden');
 }

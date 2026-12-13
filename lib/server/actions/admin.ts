@@ -95,3 +95,45 @@ export async function savePlans(_: FormState, fd: FormData): Promise<FormState> 
   setSetting('unverified_cap', Math.max(0, Number(fd.get('unverified_cap')) || 5));
   return { ok: 'Planes guardados. Los cambios de precio rigen para altas y renovaciones nuevas.' };
 }
+
+const backTo = (fd: FormData, ok: string) => {
+  const back = String(fd.get('back') || '/admin/publicado?ver=refresh');
+  const u = new URL(/^\/admin\/publicado(\?[\w=&%.+-]*)?$/.test(back) ? back : '/admin/publicado?ver=refresh', 'http://x');
+  u.searchParams.set('ok', ok);
+  revalidatePath('/admin/publicado');
+  redirect(u.pathname + u.search);
+};
+
+/** Refresh hecho por el equipo de inmoya: sube la propiedad sin gastar los del negocio. */
+export async function adminBump(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const l = db().prepare('SELECT business_id, status FROM listings WHERE id = ?').get(id) as { business_id: number; status: string } | undefined;
+  if (!l || !['activa', 'reservada'].includes(l.status)) return backTo(fd, 'no-activa');
+  const t = now();
+  db().prepare('UPDATE listings SET bumped_at = ? WHERE id = ?').run(t, id);
+  db().prepare("INSERT INTO bumps (business_id, listing_id, source, ts) VALUES (?,?,'admin',?)").run(l.business_id, id, t);
+  revalidatePath('/', 'layout');
+  backTo(fd, 'subida');
+}
+
+/** Regala refresh a un negocio (se suman a los comprados, no vencen). */
+export async function giftBumps(fd: FormData) {
+  await requireAdmin();
+  const n = Math.max(1, Math.min(100, Number(fd.get('n')) || 5));
+  db().prepare('UPDATE businesses SET bump_credits = bump_credits + ? WHERE id = ?').run(n, Number(fd.get('biz')));
+  backTo(fd, 'regalados');
+}
+
+/** Suma 30 días a un aviso pago (renovación sin cargo desde el super admin). */
+export async function extendPaid(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const t = now();
+  const l = db().prepare('SELECT paid_until, status FROM listings WHERE id = ?').get(id) as { paid_until: number | null; status: string } | undefined;
+  if (!l) return backTo(fd, 'no-activa');
+  const until = Math.max(t, l.paid_until ?? 0) + 30 * 864e5;
+  db().prepare(`UPDATE listings SET paid_until = ?, status = CASE WHEN status = 'vencida' THEN 'activa' ELSE status END, updated_at = ? WHERE id = ?`).run(until, t, id);
+  revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+  backTo(fd, 'renovado');
+}

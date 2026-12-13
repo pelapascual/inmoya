@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { db, now } from '@/lib/server/db';
 import { PUBLIC_OFFSET, parseJSON, type ListingRow } from '@/lib/server/listings';
-import { adminListing, viewAs } from '@/lib/server/actions/admin';
+import { adminBump, adminListing, viewAs } from '@/lib/server/actions/admin';
 import { addFeatured, removeFeatured } from '@/lib/server/actions/destacados';
+import { DestacadosView } from '@/components/admin/DestacadosView';
+import { AnaliticaView } from '@/components/admin/AnaliticaView';
+import { RefreshView } from '@/components/admin/RefreshView';
 import { Thumb } from '@/components/app/Thumb';
 import { fmtC, zoneName } from '@/lib/data';
 import { KINDS, STATUS_LABEL, kindLabel } from '@/lib/plans';
@@ -11,7 +14,7 @@ import { TIPOS, tipoDef, isTipo } from '@/lib/tipos';
 import type { ZoneId } from '@/lib/types';
 
 // Todo lo publicado en un solo lugar: propiedades de todos (inmobiliarias y dueños), negocios y servicios, y banners.
-type SP = { ver?: string; q?: string; op?: string; estado?: string; tipo?: string; kind?: string; dest?: string; p?: string };
+type SP = { ver?: string; q?: string; op?: string; estado?: string; tipo?: string; kind?: string; dest?: string; p?: string; ok?: string; d?: string; biz?: string; item?: string };
 type L = ListingRow & { b_name: string; b_kind: string; b_id: number; views: number; leads: number };
 type B = { id: number; name: string; slug: string; kind: string; plan: string; verified: number; status: string; zones: string; whatsapp: string | null; created_at: number; props: number; leads: number; views: number };
 type Bn = { id: number; name: string; advertiser: string; status: string; slots: string; ends_at: number | null; views: number; clicks: number };
@@ -21,7 +24,7 @@ const DAY = 864e5;
 
 export default async function Publicado({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const ver = ['propiedades', 'negocios', 'banners'].includes(sp.ver ?? '') ? sp.ver! : 'ultimo';
+  const ver = ['propiedades', 'negocios', 'banners', 'destacadas', 'refresh', 'estadisticas'].includes(sp.ver ?? '') ? sp.ver! : 'ultimo';
   const q = (sp.q ?? '').trim();
   const t = now();
   const since = t - 30 * DAY;
@@ -39,11 +42,15 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
   const kinds = new Map((db().prepare("SELECT kind, COUNT(*) n FROM businesses WHERE status = 'activo' GROUP BY kind").all() as { kind: string; n: number }[]).map((r) => [r.kind, r.n]));
   const bnAct = (db().prepare("SELECT COUNT(*) n FROM banners WHERE status = 'activo' AND (ends_at IS NULL OR ends_at > ?)").get(t) as { n: number }).n;
 
+  const bumpsMes = (db().prepare('SELECT COUNT(*) n FROM bumps WHERE ts >= ?').get(new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()) as { n: number }).n;
   const tabs: [string, string, number][] = [
     ['ultimo', 'Lo último cargado', 0],
     ['propiedades', 'Propiedades', tot.total ?? 0],
     ['negocios', 'Negocios y servicios', [...kinds.values()].reduce((a, b) => a + b, 0)],
     ['banners', 'Banners', bnAct],
+    ['destacadas', '★ Destacadas', tot.destacadas ?? 0],
+    ['refresh', '↑ Refresh y vencimientos', bumpsMes],
+    ['estadisticas', 'Estadísticas', 0],
   ];
 
   return (
@@ -61,12 +68,23 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
         <Kpi n={bnAct} l="Banners al aire" href={qs({ ver: 'banners', p: '' })} />
       </div>
       <nav className="pub-tabs" aria-label="Qué ver">
-        {tabs.map(([id, l, n]) => <Link key={id} href={`/admin/publicado?ver=${id}`} aria-current={ver === id ? 'page' : undefined}>{l}{id !== 'ultimo' && <span>{n}</span>}</Link>)}
+        {tabs.map(([id, l, n]) => <Link key={id} href={`/admin/publicado?ver=${id}`} aria-current={ver === id ? 'page' : undefined}>{l}{!['ultimo', 'estadisticas'].includes(id) && <span>{n}</span>}</Link>)}
       </nav>
       {ver === 'ultimo' && <Ultimo />}
       {ver === 'propiedades' && <Props sp={sp} q={q} since={since} back={back} qs={qs} />}
       {ver === 'negocios' && <Negocios sp={sp} q={q} since={since} />}
       {ver === 'banners' && <Banners q={q} />}
+      {ver === 'destacadas' && <DestacadosView embedded base="/admin/publicado?ver=destacadas" q={sp.q} okKey={sp.ok} />}
+      {ver === 'refresh' && <RefreshView biz={sp.biz} item={sp.item} ok={sp.ok} />}
+      {ver === 'estadisticas' && (
+        <>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap', margin: '0 0 12px' }}>
+            <Link className="btn sm btn-line" href="/admin/google">Google: búsquedas y Analytics</Link>
+            <Link className="btn sm btn-line" href="/admin/analitica">Abrir analítica completa</Link>
+          </div>
+          <AnaliticaView embedded d={sp.d} base="/admin/publicado?ver=estadisticas&" />
+        </>
+      )}
     </>
   );
 }
@@ -145,6 +163,8 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
                       {l.status === 'activa' && <Act id={l.id} to="pausada" back={back} label="Pausar" />}
                       {['pausada', 'rechazada'].includes(l.status) && <Act id={l.id} to="activa" back={back} label="Activar" />}
                       {live && !dest && <form action={addFeatured}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="days" value="30" /><button className="btn sm btn-line" title="Destacar 30 días">★ Destacar</button></form>}
+                      {live && <form action={adminBump}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} /><button className="btn sm btn-line" title="Subir al principio sin gastar refresh del negocio">↑ Subir</button></form>}
+                      <Link className="btn sm btn-line" href={`/admin/publicado?ver=refresh&item=${l.id}`} title="Historial de refresh">Refresh</Link>
                       {dest && <form action={removeFeatured}><input type="hidden" name="id" value={l.id} /><button className="btn sm btn-line">Quitar ★</button></form>}
                       {l.status !== 'rechazada' && <Act id={l.id} to="rechazada" back={back} label="Bajar" danger />}
                     </div>
