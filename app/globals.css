@@ -358,6 +358,7 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  overflow-y: auto;
   animation: drop 0.35s var(--ease);
 }
 .mnav a {
@@ -3320,3 +3321,26 @@ input[type='range'] {
 .cap-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 12px; border-radius: 999px; background: #e3f6ee; color: #0b5e48; font-weight: 700; font-size: 14px; }
 .cap-pill > span { letter-spacing: -3px; font-size: 13px; filter: saturate(.6); }
 [data-theme='dark'] .cap-pill { background: rgba(94, 224, 181, .15); color: #5ee0b5; }
+
+/* ——— Página /app: las dos apps juntas ——— */
+.apps-page{padding-top:28px;padding-bottom:48px;max-width:980px}
+.apps-page h1{font-family:var(--display),sans-serif;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px}
+.apps-lead{font-size:17px;color:var(--muted);margin:0 0 26px;max-width:620px}
+.apps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.apps-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:24px;border-radius:24px;background:var(--card,#fff);border:1px solid var(--line);box-shadow:var(--shadow-md)}
+.apps-card img{border-radius:18px;margin-bottom:6px}
+.apps-card h2{font-family:var(--display),sans-serif;font-size:28px;margin:0}
+.apps-card p{margin:0;color:var(--text)}
+.apps-card ul{margin:4px 0 12px;padding-left:18px;color:var(--muted);font-size:15px;line-height:1.6;flex:1}
+.apps-card .btn{width:100%;justify-content:center}
+.apps-kick{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--green-d)}
+.apps-neg .apps-kick{color:var(--muted)}
+.apps-ok{font-weight:700;color:var(--green-d);padding:10px 0}
+.apps-sub{font-size:14px;color:var(--muted);margin-top:4px}
+.apps-foot{margin-top:22px;font-size:14px;color:var(--muted)}
+/* Ícono "App" en el encabezado: solo en tablets (en compu no entra en la barra y en el celu está arriba del menú) */
+.hdr-app{display:none;text-decoration:none}
+@media (min-width:641px) and (max-width:960px){.hdr-app{display:inline-grid}}
+.mnav .mnav-app{display:flex;align-items:center;gap:12px;margin:4px 0 10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.08);border:0;font-family:var(--body);font-size:16px;text-decoration:none}
+.mnav .mnav-app img{border-radius:10px;flex:none}
+.mnav .mnav-app small{display:block;opacity:.7;font-size:13px}
