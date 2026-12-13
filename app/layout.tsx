@@ -38,6 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <A11yPrefs />
         <Analytics />
+        {/* Google Analytics 4: solo se prende si hay ID de medición cargado en Super admin → Google. */}
+        <script src="/api/gtag" async />
       </body>
     </html>
   );
