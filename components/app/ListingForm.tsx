@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { saveListing } from '@/lib/server/actions/panel';
 import { ZONES } from '@/lib/data';
+import { liveRegions } from '@/lib/geo';
 import { parseMedia } from '@/lib/media';
 import type { MediaLink, Tipo } from '@/lib/types';
 import { GROUPS, TIPOS, attrsFor, tipoDef, type Attrs } from '@/lib/tipos';
@@ -127,7 +128,7 @@ export function ListingForm({ init, bizInstagram, bizName }: { init: ListingInit
               <label className="fld"><span>Zona</span>
                 <select className="inp" name="zona" value={zona} onChange={(e) => setZona(e.target.value)} required>
                   <option value="" disabled>Elegí…</option>
-                  {ZONES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  {liveRegions().map((r) => <optgroup key={r.region.slug} label={r.region.name}>{ZONES.filter((x) => x.region === r.region.slug).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}
                 </select>
               </label>
               <label className="fld"><span>Barrio</span>

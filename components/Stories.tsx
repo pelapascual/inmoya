@@ -73,7 +73,7 @@ export function Stories({ p, onClose, priceLabel }: { p: Prop; onClose?: () => v
             <p className="tiny" style={{ color: 'var(--soft)' }}>{p.calle}. La dirección exacta la pasa la inmobiliaria.</p>
           </div>
           <svg viewBox="80 0 460 440" aria-hidden="true" className="slide-map">
-            {ZONES.map((zz) => (
+            {ZONES.filter((zz) => zz.region === z.region).map((zz) => (
               <circle key={zz.id} cx={zz.x} cy={zz.y} r={60} fill={ZONE_ART[zz.id].bg} fillOpacity={zz.id === p.zona ? 1 : 0.22} />
             ))}
             <circle cx={p.x} cy={p.y} r={22} fill="#FF5B36" fillOpacity={0.3}>

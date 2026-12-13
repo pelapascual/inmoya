@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
+import { IconInstagram } from '@/components/Icons';
 import { Stage } from './Stage';
 import { NewsTabs } from './NewsTabs';
 import { BannerSlot } from '@/components/ads/Banner';
@@ -12,19 +13,23 @@ import { getHomeContent } from '@/lib/server/home-content';
 import { homeFeatured } from '@/lib/server/featured';
 import { publicProps } from '@/lib/server/listings';
 import { db, now } from '@/lib/server/db';
-import { PROPS, freshDays } from '@/lib/data';
+import { PROPS, freshDays, zonesOf } from '@/lib/data';
 import { shelfPick } from '@/lib/home-shelf';
 import { homeOrder } from '@/lib/home-content';
 import { kindLabel } from '@/lib/plans';
 import type { Prop } from '@/lib/types';
 
-export async function RegionHome({ regionName, countryName }: { regionName: string; countryName: string }) {
+export async function RegionHome({ regionName, countryName, region = 'gran-mendoza' }: { regionName: string; countryName: string; region?: string }) {
   await connection();
   const h = getHomeContent();
   // Las propiedades destacadas de verdad van primero, en el orden del super admin; las cargadas a mano completan.
-  const dest = homeFeatured(h.destacados.items);
-  const live = publicProps();
-  const all: Prop[] = [...live, ...PROPS];
+  const regZones = new Set(zonesOf(region).map((z) => z.id as string));
+  const dest = homeFeatured(h.destacados.items).filter((f) => regZones.has(f.zone));
+  // Cada región muestra solo lo suyo.
+  const inReg = (p: Prop) => (p.region || 'gran-mendoza') === region;
+  const live = publicProps().filter(inReg);
+  const demo = PROPS.filter(inReg);
+  const all: Prop[] = [...live, ...demo];
   const byNew = (a: Prop, b: Prop) => freshDays(a) - freshDays(b);
 
   const sections: Record<string, () => React.ReactNode> = {
@@ -68,7 +73,7 @@ export async function RegionHome({ regionName, countryName }: { regionName: stri
     // Lo nuevo: las de los negocios primero (un refresh las vuelve a poner arriba), después las de ejemplo.
     nuevos: () => h.novedades.show && (
       <NewsTabs id="novedades" eyebrow={h.novedades.eyebrow} title={h.novedades.title} allLabel="Recién publicadas" extras
-        list={shelfPick([...[...live].sort(byNew), ...[...PROPS].sort(byNew)], true)} />
+        list={shelfPick([...[...live].sort(byNew), ...[...demo].sort(byNew)], true)} />
     ),
     vistos: () => {
       if (!h.vistos.show) return null;
@@ -85,13 +90,49 @@ export async function RegionHome({ regionName, countryName }: { regionName: stri
       for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
       return <NewsTabs id="descubri" eyebrow="Para curiosear" title={h.descubri.title} note="Una mezcla al azar que cambia cada vez que entrás." list={shelfPick(list)} sort="" />;
     },
+    zonas: () => h.zonas2.show && (
+      <NewsTabs id="por-zona" by="zona" eyebrow="Barrio por barrio" title={h.zonas2.title} allLabel="Todas las zonas" sort=""
+        list={shelfPick([...[...live].sort(byNew), ...[...demo].sort(byNew)], false, 10, 'zona')} />
+    ),
+    inmos: () => h.inmos2.show && (
+      <NewsTabs id="por-inmo" by="inmo" eyebrow="Quién publica" title={h.inmos2.title} allLabel="Todas" sort=""
+        list={shelfPick([...[...live].sort(byNew), ...[...demo].sort(byNew)], false, 10, 'inmo')} />
+    ),
+    instagram: () => h.social.show && h.social.instagram && (
+      <section className="section reveal ig-band" aria-label="Instagram de InmoYa">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Seguinos</p>
+            <h2 className="h2">@{h.social.instagram}</h2>
+            <p className="small" style={{ margin: '4px 0 0' }}>Casas nuevas, barrios, consejos y novedades, todos los días en Instagram.</p>
+          </div>
+          <a className="btn btn-primary" href={`https://www.instagram.com/${h.social.instagram}/`} target="_blank" rel="noopener noreferrer" data-track="home_instagram"><IconInstagram size={18} /> Seguir en Instagram</a>
+        </div>
+        {h.social.posts.length > 0 && (
+          <div className="ig-posts">
+            {h.social.posts.map((u) => {
+              const m = u.match(/instagram\.com\/(p|reel)\/([\w-]+)/);
+              return m && <iframe key={u} src={`https://www.instagram.com/${m[1]}/${m[2]}/embed`} title="Posteo de Instagram de InmoYa" loading="lazy" allowTransparency scrolling="no" />;
+            })}
+          </div>
+        )}
+      </section>
+    ),
+    franquicia: () => h.franquicia.show && (
+      <section className="section reveal" aria-label="Franquicias">
+        <Link href="/franquicias" className="franq-band" data-track="home_franquicia">
+          <div><strong>{h.franquicia.title}</strong><br /><span>{h.franquicia.text}</span></div>
+          <b>Quiero saber más →</b>
+        </Link>
+      </section>
+    ),
     negocios: () => h.negocios.show && <Negocios title={h.negocios.title} />,
   };
   const order = homeOrder(h.orden.ids);
 
   return (
     <>
-      <Stage regionName={regionName} countryName={countryName} hero={h.hero} />
+      <Stage regionName={regionName} countryName={countryName} hero={h.hero} region={region} />
 
       <main className="wrap">
         {order.map((id, i) => (

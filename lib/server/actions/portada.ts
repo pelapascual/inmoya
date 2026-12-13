@@ -47,6 +47,14 @@ export async function saveHome(fd: FormData) {
     vistos: { show: on(fd, 'v_show'), title: or(t(fd, 'v_title', 80), d.vistos.title) },
     puntuados: { show: on(fd, 'p_show'), title: or(t(fd, 'p_title', 80), d.puntuados.title) },
     descubri: { show: on(fd, 'r_show'), title: or(t(fd, 'r_title', 80), d.descubri.title) },
+    social: {
+      instagram: (t(fd, 'ig_user', 60).replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?#].*$/, '')) || d.social.instagram,
+      show: on(fd, 'ig_show'),
+      posts: t(fd, 'ig_posts', 1000).split(/\s+/).filter((u) => /^https:\/\/(www\.)?instagram\.com\/(p|reel)\/[\w-]+/.test(u)).slice(0, 6),
+    },
+    franquicia: { show: on(fd, 'fq_show'), title: or(t(fd, 'fq_title', 80), d.franquicia.title), text: t(fd, 'fq_text', 200) },
+    zonas2: { show: on(fd, 'zz_show'), title: or(t(fd, 'zz_title', 80), d.zonas2.title) },
+    inmos2: { show: on(fd, 'ii_show'), title: or(t(fd, 'ii_title', 80), d.inmos2.title) },
     negocios: { show: on(fd, 'b_show'), title: or(t(fd, 'b_title', 80), d.negocios.title) },
     // Orden: cada fila trae su número de posición; se ordena por ese número.
     orden: { ids: homeOrder(HOME_SECTIONS.map((x, i) => ({ id: x.id, n: Number(fd.get('o_' + x.id)) || 100 + i })).sort((a, b) => a.n - b.n).map((x) => x.id)) },

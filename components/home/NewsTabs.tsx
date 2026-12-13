@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { PropertyCard } from '../PropertyCard';
 import { ColsPicker } from '../ColsPicker';
 import { useCols } from '@/lib/cols';
-import { SHELF_GROUPS } from '@/lib/home-shelf';
+import { shelfGroups, type ShelfBy } from '@/lib/home-shelf';
 import type { Prop } from '@/lib/types';
 
 type Tab = { id: string; label: string; list: Prop[]; href: string };
@@ -13,15 +13,15 @@ type Tab = { id: string; label: string; list: Prop[]; href: string };
  * Una fila de la portada (Nuevos, Más vistos, Descubrí): la lista llega ya ordenada desde el servidor
  * y acá se arman las pestañas por tipo. Muestra dos filas de tarjetas.
  */
-export function NewsTabs({ id = 'novedades', eyebrow, title, list, sort = 'new', extras, allLabel = 'Todas', note }: {
-  id?: string; eyebrow?: string; title: string; list: Prop[]; sort?: string; extras?: boolean; allLabel?: string; note?: string;
+export function NewsTabs({ id = 'novedades', eyebrow, title, list, sort = 'new', extras, allLabel = 'Todas', note, by = 'tipo' }: {
+  by?: ShelfBy; id?: string; eyebrow?: string; title: string; list: Prop[]; sort?: string; extras?: boolean; allLabel?: string; note?: string;
 }) {
   const tabs = useMemo<Tab[]>(() => {
     const s = sort ? `&sort=${sort}` : '';
     const out: Tab[] = [{ id: 'todo', label: allLabel, list, href: `/buscar?tipo=all${s}` }];
-    for (const g of SHELF_GROUPS) {
+    for (const g of shelfGroups(list, by, sort)) {
       const l = list.filter(g.test);
-      if (l.length) out.push({ id: g.id, label: g.label, list: l, href: `/buscar?${g.q}${s}` });
+      if (l.length) out.push({ id: g.id, label: g.label, list: l, href: g.href });
     }
     if (extras) {
       const bajas = list.filter((p) => p.drop > 0).sort((a, b) => b.drop / b.price - a.drop / a.price);
@@ -30,7 +30,7 @@ export function NewsTabs({ id = 'novedades', eyebrow, title, list, sort = 'new',
       if (cred.length) out.push({ id: 'credito', label: 'Apto crédito', list: cred, href: '/buscar?tipo=all' });
     }
     return out;
-  }, [list, sort, extras, allLabel]);
+  }, [list, sort, extras, allLabel, by]);
   const [tab, setTab] = useState('todo');
   const cur = tabs.find((t) => t.id === tab) ?? tabs[0];
   // Dos filas: tantas por fila como eligió la persona (4 si no eligió).
@@ -56,7 +56,7 @@ export function NewsTabs({ id = 'novedades', eyebrow, title, list, sort = 'new',
         ))}
       </div>
       <div style={{ textAlign: 'center', marginTop: 18 }}>
-        <Link className="btn btn-line" href={cur.href}>Ver {cur.id === 'todo' ? 'todas' : cur.label.toLowerCase()} →</Link>
+        <Link className="btn btn-line" href={cur.href}>{cur.id === 'todo' ? 'Ver todas' : by === 'inmo' ? `Ver todo de ${cur.label}` : by === 'zona' ? `Ver todo en ${cur.label}` : `Ver ${cur.label.toLowerCase()}`} →</Link>
       </div>
     </section>
   );

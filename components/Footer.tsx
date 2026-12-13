@@ -2,8 +2,11 @@ import Link from 'next/link';
 import { InstallButton } from '@/components/pwa/InstallApp';
 import { PushButton } from '@/components/pwa/PushButton';
 import { PopularLinks } from '@/components/seo/PopularLinks';
+import { IconInstagram } from '@/components/Icons';
+import { getHomeContent } from '@/lib/server/home-content';
 
 export function Footer() {
+  const ig = getHomeContent().social.instagram;
   return (
     <footer className="ftr">
       <PopularLinks />
@@ -13,6 +16,7 @@ export function Footer() {
             inmo<b>ya</b>
           </Link>
           <span className="ftr-slogan">Tu lugar, ya.</span>
+          {ig && <a className="ftr-ig" href={`https://www.instagram.com/${ig}/`} target="_blank" rel="noopener noreferrer" data-track="ftr_instagram"><IconInstagram size={18} /> @{ig}</a>}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
           <a href="#">Quiénes somos</a>
@@ -20,6 +24,7 @@ export function Footer() {
           <a href="#">Términos</a>
           <a href="#">Privacidad</a>
           <a href="#">Denunciar un aviso</a>
+          <Link href="/franquicias">Franquicias</Link>
           <InstallButton className="ftr-app">Instalá la app</InstallButton>
           <PushButton className="ftr-app" label="Notificaciones" compact />
         </div>

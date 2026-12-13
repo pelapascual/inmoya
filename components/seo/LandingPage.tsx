@@ -1,5 +1,6 @@
 // Página de búsqueda indexable: "Casas en venta en Godoy Cruz", "Departamentos en alquiler en Ciudad de Mendoza"...
 // Se arma en el servidor con HTML completo (lo que Google lee), con avisos reales, datos del barrio y links a búsquedas cercanas.
+import { regionBySlug } from '@/lib/geo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -55,7 +56,7 @@ export async function landingMetadata(op: Op, { params }: LandingParams): Promis
   const cur = op === 'venta' ? 'USD' : 'ARS';
   const description = n
     ? `${n} ${n === 1 ? 'aviso' : 'avisos'} de ${title.charAt(0).toLowerCase() + title.slice(1)}, desde ${fmtC(desde, cur)}${op === 'alquiler' ? ' por mes' : op === 'temporario' ? ' por noche' : ''}. Todas las inmobiliarias en un solo lugar, cada propiedad una sola vez y el precio del m² comparado con el barrio.`
-    : `${title}: mirá las propiedades de todas las inmobiliarias de Mendoza en un solo lugar, con el precio del m² comparado con el barrio. Creá una alerta gratis y te avisamos cuando aparezca una nueva.`;
+    : `${title}: mirá las propiedades de todas las inmobiliarias en un solo lugar, con el precio del m² comparado con el barrio. Creá una alerta gratis y te avisamos cuando aparezca una nueva.`;
   const path = landingPath(l);
   return {
     title: n ? `${title} (${n})` : title,
@@ -129,7 +130,7 @@ export async function LandingPage({ op, params }: { op: Op; params: LandingParam
       </nav>
 
       <header className="panel" style={{ padding: 24, borderRadius: 24 }}>
-        <p className="eyebrow" style={{ margin: 0 }}>{zone ? `${zoneSeoName(zone.id)} · Mendoza` : 'Gran Mendoza · Mendoza'}</p>
+        <p className="eyebrow" style={{ margin: 0 }}>{zone ? `${zoneSeoName(zone.id)} · ${regionBySlug(zone.region)?.province.name ?? 'Mendoza'}` : 'Gran Mendoza · Mendoza'}</p>
         <h1 className="display" style={{ margin: '6px 0 10px', fontSize: 'clamp(26px, 4vw, 42px)', lineHeight: 1.1 }}>{title}</h1>
         <p style={{ margin: 0, maxWidth: 760 }}>
           {n > 0 ? (

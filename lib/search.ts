@@ -1,4 +1,4 @@
-import { allProps, conv, freshDays, native, avgM2 } from './data';
+import { ZONES, allProps, conv, freshDays, native, avgM2 } from './data';
 import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
@@ -21,6 +21,8 @@ export const EXTRAS: [Extra, string][] = [
 
 export interface Filters {
   op: Op;
+  /** Región (slug): las propiedades y zonas que se muestran. Gran Mendoza si no se dice. */
+  region?: string;
   cur: Currency;
   tipo: Tipo | 'all';
   zonas: ZoneId[];
@@ -73,7 +75,10 @@ export function filtersFromParams(sp: SP): Filters {
   const tipo = sp.get('tipo');
   if (isTipo(tipo)) f.tipo = tipo;
   const z = sp.get('zonas');
-  if (z) f.zonas = z.split(',').filter(Boolean) as ZoneId[];
+  if (z) f.zonas = z.split(',').filter((id) => ZONES.some((x) => x.id === id)) as ZoneId[];
+  const reg = sp.get('region');
+  f.region = reg && ZONES.some((x) => x.region === reg) ? reg : f.zonas.length ? ZONES.find((x) => x.id === f.zonas[0])!.region : 'gran-mendoza';
+  f.zonas = f.zonas.filter((id) => ZONES.find((x) => x.id === id)!.region === f.region);
   f.barrio = sp.get('barrio') ?? '';
   f.dorm = Number(sp.get('dorm') ?? 0) || 0;
   const pmin = sp.get('pmin');
@@ -107,6 +112,7 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   const defCur = f.op === 'venta' ? 'USD' : 'ARS';
   if (f.cur && f.cur !== defCur) p.set('cur', f.cur);
   if (f.tipo && f.tipo !== 'all') p.set('tipo', f.tipo);
+  if (f.region && f.region !== 'gran-mendoza') p.set('region', f.region);
   if (f.zonas?.length) p.set('zonas', f.zonas.join(','));
   if (f.barrio) p.set('barrio', f.barrio);
   if (f.dorm) p.set('dorm', String(f.dorm));
@@ -132,6 +138,7 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPrice?: boolean } = {}) {
   if (p.op !== f.op) return false;
+  if ((p.region || 'gran-mendoza') !== (f.region || 'gran-mendoza')) return false;
   // "Todos" muestra todos los tipos: casas, terrenos, fincas, locales, galpones, hoteles, cocheras...
   if (f.tipo !== 'all' && p.tipo !== f.tipo) return false;
   if (f.ax.length && !f.ax.every((k) => { const v = p.attrs?.[k]; return v === true || (typeof v === 'string' && v !== '' && v !== 'Sin derecho') || (typeof v === 'number' && v > 0); })) return false;
@@ -187,6 +194,10 @@ const ZONE_WORDS: Record<ZoneId, string[]> = {
   maipu: ['maipu', 'russell', 'coquimbito', 'luzuriaga'],
   chacras: ['chacras'],
   lujan: ['lujan', 'vistalba', 'drummond', 'carrodilla', 'perdriel'],
+  nvacba: ['nueva cordoba', 'guemes', 'cordoba'],
+  cerro: ['cerro de las rosas', 'urca', 'villa belgrano'],
+  brc: ['bariloche', 'melipal'],
+  llao: ['llao', 'colonia suiza'],
 };
 
 export function parseNatural(text: string, prev: Filters): { next: Filters; got: string[] } {
@@ -194,17 +205,17 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   const got: string[] = [];
   let next: Filters = { ...prev };
   if (/temporari|por (dia|noche)|escapada|vacacion|finde largo|fin de semana largo|airbnb|cabana/.test(t)) {
-    next = { ...freshFilters('temporario'), extras: next.extras, near: next.near, tipo: next.tipo === 'Quinta' ? 'all' : next.tipo };
+    next = { ...freshFilters('temporario'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo === 'Quinta' ? 'all' : next.tipo };
     got.push('temporario');
     const h = t.match(/(\d+)\s*(personas|huespedes|pax)/);
     if (h) { next.hues = Math.min(30, Number(h[1])); got.push(h[1] + ' personas'); }
     const n = t.match(/(\d+)\s*noches?/);
     if (n) { next.noches = Math.min(60, Number(n[1])); got.push(n[1] + ' noches'); }
   } else if (/alquil|renta/.test(t)) {
-    next = { ...freshFilters('alquiler'), extras: next.extras, near: next.near, tipo: next.tipo };
+    next = { ...freshFilters('alquiler'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('alquiler');
   } else if (/compr|venta|vend/.test(t)) {
-    next = { ...freshFilters('venta'), extras: next.extras, near: next.near, tipo: next.tipo };
+    next = { ...freshFilters('venta'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('compra');
   }
   const otros: [Tipo, RegExp, string][] = [
@@ -253,8 +264,13 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     next.dorm = Math.min(4, Number(d[1]));
     got.push(d[1] + '+ dorm.');
   }
-  const zs = (Object.keys(ZONE_WORDS) as ZoneId[]).filter((id) => ZONE_WORDS[id].some((w) => t.includes(w)));
+  let zs = (Object.keys(ZONE_WORDS) as ZoneId[]).filter((id) => ZONE_WORDS[id].some((w) => t.includes(w)));
+  // Si nombró una zona de otra región (Córdoba, Bariloche), manda esa región.
+  const reg = (id: ZoneId) => ZONES.find((x) => x.id === id)!.region;
+  const otra = zs.find((id) => reg(id) !== 'gran-mendoza');
+  if (otra) zs = zs.filter((id) => reg(id) === reg(otra));
   if (zs.length) {
+    next.region = reg(zs[0]);
     next.zonas = zs;
     next.barrio = '';
     got.push(zs.length + (zs.length > 1 ? ' zonas' : ' zona'));

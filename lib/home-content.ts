@@ -14,6 +14,10 @@ export type HomeContent = {
   puntuados: { show: boolean; title: string };
   descubri: { show: boolean; title: string };
   negocios: { show: boolean; title: string };
+  zonas2: { show: boolean; title: string };
+  social: { instagram: string; show: boolean; posts: string[] };
+  franquicia: { show: boolean; title: string; text: string };
+  inmos2: { show: boolean; title: string };
   /** Orden de las filas de la portada (ids de HOME_SECTIONS). */
   orden: { ids: string[] };
   servicios: { show: boolean; eyebrow: string; title: string; sub: string; items: Service[] };
@@ -44,7 +48,11 @@ export const HOME_DEFAULT: HomeContent = {
   puntuados: { show: true, title: 'Mejor puntuadas' },
   descubri: { show: true, title: 'Descubrí' },
   negocios: { show: true, title: 'Servicios y comercios' },
-  orden: { ids: ['destacados', 'nuevos', 'vistos', 'puntuados', 'descubri', 'negocios'] },
+  zonas2: { show: true, title: 'Por zona' },
+  social: { instagram: 'inmoya.arg', show: true, posts: [] },
+  franquicia: { show: true, title: 'Llevá InmoYa a tu zona', text: 'Buscamos socios en cada ciudad y provincia. Te contamos las condiciones.' },
+  inmos2: { show: true, title: 'Por inmobiliaria' },
+  orden: { ids: ['destacados', 'nuevos', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'instagram', 'franquicia'] },
   servicios: {
     show: true,
     eyebrow: 'Después de encontrar casa',
@@ -74,8 +82,12 @@ export const HOME_SECTIONS: { id: string; label: string }[] = [
   { id: 'nuevos', label: 'Lo nuevo (incluye las que usaron refresh)' },
   { id: 'vistos', label: 'Lo más visto (últimos 30 días)' },
   { id: 'puntuados', label: 'Mejor puntuadas (sale cuando haya reseñas)' },
+  { id: 'zonas', label: 'Por zona (pestañas por zona)' },
+  { id: 'inmos', label: 'Por inmobiliaria (pestañas por inmobiliaria o dueño)' },
   { id: 'descubri', label: 'Descubrí (al azar, cambia en cada visita)' },
   { id: 'negocios', label: 'Servicios y comercios (lo último sumado)' },
+  { id: 'instagram', label: 'Instagram de InmoYa' },
+  { id: 'franquicia', label: 'Banner Franquiciá InmoYa' },
 ];
 
 /** Orden válido: lo guardado primero y, al final, cualquier fila nueva que no estuviera. */

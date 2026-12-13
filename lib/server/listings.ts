@@ -1,4 +1,5 @@
 import 'server-only';
+import { regionBySlug } from '@/lib/geo';
 import { db, now } from './db';
 import { ZONES, avgM2 } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
@@ -79,7 +80,7 @@ export function toProp(r: Row): Prop {
     orient: r.orient || 'Norte', piso: r.piso, priv: !!f.priv, inmos: [r.b_name],
     days: Math.max(0, Math.floor((now() - (r.published_at || r.created_at)) / 864e5)),
     drop: r.prev_price && r.prev_price > r.price ? r.prev_price - r.price : 0,
-    country: 'ar', province: 'mendoza', region: r.region, src: 1,
+    country: regionBySlug(z.region)?.country.code ?? 'ar', province: regionBySlug(z.region)?.province.slug ?? 'mendoza', region: z.region, src: 1,
     x: Math.round(z.x + Math.cos(a) * d), y: Math.round(z.y + Math.sin(a) * d),
     sch: Math.round((0.45 + hash(id) * 0.5) * 100) / 100, park: Math.round((0.45 + hash(id + 99) * 0.5) * 100) / 100,
     pi: Math.max(0, Math.min(1, 0.5 + (1 - ratio) * 1.2)),

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { regionBySlug } from '@/lib/geo';
 import { Suspense, useEffect, useState } from 'react';
 import { IconClose, IconMenu } from './Icons';
 import { HeaderBell } from './pwa/HeaderBell';
@@ -38,6 +39,10 @@ function NavLinks({ onClick }: { onClick?: () => void }) {
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
+  // En /ar/cordoba/gran-cordoba (y otras regiones) el botón dice esa región.
+  const hpath = usePathname();
+  const seg = hpath.split('/');
+  const regName = seg.length >= 4 ? regionBySlug(seg[3])?.region.name : undefined;
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -53,7 +58,7 @@ export function Header() {
             inmo<b>ya</b>
           </Link>
           <Link href="/regiones" className="hdr-region" data-track="hdr_region">
-            <span className="dotlive" aria-hidden="true" /> Gran Mendoza
+            <span className="dotlive" aria-hidden="true" /> {regName ?? 'Gran Mendoza'}
           </Link>
           <nav className="nav" aria-label="Principal">
             <Suspense>

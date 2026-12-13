@@ -3,7 +3,7 @@ import { requireBusiness } from '@/lib/server/auth';
 import { db, getSetting, now } from '@/lib/server/db';
 import { PUBLIC_OFFSET, parseJSON, quality, type ListingRow } from '@/lib/server/listings';
 import { kpis, perListing } from '@/lib/server/stats';
-import { bumpAction, featureListing, setStatus } from '@/lib/server/actions/panel';
+import { bulkStatus, bumpAction, featureListing, setStatus } from '@/lib/server/actions/panel';
 import { bumpBalance, bumpWaits } from '@/lib/server/bumps';
 import { Kpi, delta } from '@/components/app/Charts';
 import { Thumb } from '@/components/app/Thumb';
@@ -19,6 +19,8 @@ const OK: Record<string, string> = {
   publicada: '¡Publicada! Ya aparece en el buscador.',
   revision: 'Enviada a revisión. El equipo de inmoya la aprueba en el día; si verificás tu negocio, las próximas salen al instante.',
   guardada: 'Guardada como borrador.',
+  pausadas: 'Listo, pausamos las que elegiste. No se ven en el sitio hasta que las vuelvas a publicar.',
+  activadas: 'Listo, volvieron a estar publicadas.',
   destacada: 'Destacada por 7 días: sale en la franja de Destacados de la portada y con la marca Destacada.',
   'sin-destacados': 'Ya usaste los destacados de tu plan este mes.',
   subida: 'Listo, la subiste: ya aparece primera en "Más nuevas".',
@@ -115,8 +117,14 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
           </div>
         ) : (
           <div className="tbl-wrap">
+            <form id="lote" action={bulkStatus} className="row lote-bar" style={{ gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+              <span className="small">Con las que tildes:</span>
+              <button className="btn sm btn-line" name="to" value="pausada">Pausar</button>
+              <button className="btn sm btn-line" name="to" value="activa">Volver a publicar</button>
+              <span className="tiny muted">Pausada no se ve en el sitio y no cuenta para tu plan.</span>
+            </form>
             <table className="tbl">
-              <thead><tr><th>Propiedad</th><th>Precio</th><th>Estado</th><th>Calidad</th><th>Visitas 30 d</th><th>Consultas</th><th>Acciones</th></tr></thead>
+              <thead><tr><th style={{ width: 28 }}><span className="sr-only">Elegir</span></th><th>Propiedad</th><th>Precio</th><th>Estado</th><th>Calidad</th><th>Visitas 30 d</th><th>Consultas</th><th>Acciones</th></tr></thead>
               <tbody>
                 {list.map((l) => {
                   const photos = parseJSON<string[]>(l.photos, []);
@@ -126,6 +134,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                   const slug = propSlug({ id: PUBLIC_OFFSET + l.id, tipo: l.tipo, dorms: l.dorms, m2: l.m2, m2t: l.m2t, attrs: {}, barrio: l.barrio || zoneName(l.zona as ZoneId) } as Prop);
                   return (
                     <tr key={l.id}>
+                      <td><input type="checkbox" form="lote" name="ids" value={l.id} aria-label="Elegir esta propiedad" /></td>
                       <td>
                         <div className="row" style={{ flexWrap: 'nowrap', gap: 10 }}>
                           <Thumb photo={photos[0]} zona={l.zona} />

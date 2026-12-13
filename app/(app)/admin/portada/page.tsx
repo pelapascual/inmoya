@@ -77,8 +77,23 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
           <div className="halves"><F n="v_title" l="Título de Lo más visto" v={h.vistos.title} max={80} /><Show n="v_show" v={h.vistos.show} l="Mostrar" /></div>
           <div className="halves"><F n="p_title" l="Título de Mejor puntuadas" v={h.puntuados.title} max={80} /><Show n="p_show" v={h.puntuados.show} l="Mostrar" /></div>
           <div className="halves"><F n="r_title" l="Título de Descubrí (al azar)" v={h.descubri.title} max={80} /><Show n="r_show" v={h.descubri.show} l="Mostrar" /></div>
+          <div className="halves"><F n="zz_title" l="Título de Por zona" v={h.zonas2.title} max={80} /><Show n="zz_show" v={h.zonas2.show} l="Mostrar" /></div>
+          <div className="halves"><F n="ii_title" l="Título de Por inmobiliaria" v={h.inmos2.title} max={80} /><Show n="ii_show" v={h.inmos2.show} l="Mostrar" /></div>
           <div className="halves"><F n="b_title" l="Título de Servicios y comercios" v={h.negocios.title} max={80} /><Show n="b_show" v={h.negocios.show} l="Mostrar" /></div>
           <p className="small muted" style={{ margin: 0 }}>Lo más visto aparece cuando hay al menos 4 fichas vistas en los últimos 30 días. Mejor puntuadas aparece cuando haya reseñas.</p>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Instagram de InmoYa</h2><Show n="ig_show" v={h.social.show} l="Mostrar franja en la portada" /></div>
+          <F n="ig_user" l="Usuario (sale en el pie, en los mails y en la portada)" v={'@' + h.social.instagram} max={60} ph="@inmoya.arg" />
+          <F n="ig_posts" l="Posteos para mostrar (opcional: pegá hasta 6 links de posteos o reels, uno por línea)" v={h.social.posts.join('\n')} area max={1000} ph="https://www.instagram.com/p/…" />
+          <p className="small muted" style={{ margin: 0 }}>Los posteos se muestran con el visor de Instagram (no ocupan espacio en el sitio). Si no pegás ninguno, sale una franja con el botón para seguirlos.</p>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Banner Franquiciá InmoYa</h2><Show n="fq_show" v={h.franquicia.show} l="Mostrar" /></div>
+          <div className="halves"><F n="fq_title" l="Título" v={h.franquicia.title} max={80} /><F n="fq_text" l="Texto" v={h.franquicia.text} max={200} /></div>
+          <p className="small muted" style={{ margin: 0 }}>Lleva a la página /franquicias. Los interesados quedan en el CRM con la etiqueta &quot;franquicia&quot; y te llega un mail.</p>
         </section>
 
         <section className="card">

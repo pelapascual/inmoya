@@ -162,6 +162,28 @@ export async function setStatus(fd: FormData) {
   revalidatePath('/panel');
 }
 
+/** Pausar o volver a publicar varias juntas (cada negocio, solo las suyas). */
+export async function bulkStatus(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const to = String(fd.get('to'));
+  if (!['pausada', 'activa'].includes(to)) redirect('/panel');
+  const ids = fd.getAll('ids').map(Number).filter(Boolean).slice(0, 500);
+  let n = 0, tope = false;
+  for (const id of ids) {
+    const l = db().prepare('SELECT status, paid_until FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { status: string; paid_until: number | null } | undefined;
+    if (!l) continue;
+    if (to === 'pausada' && l.status !== 'activa' && l.status !== 'reservada') continue;
+    if (to === 'activa' && l.status !== 'pausada') continue;
+    if (to === 'activa' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) { tope = true; continue; }
+    db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
+    checkWatches(id);
+    revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+    n++;
+  }
+  revalidatePath('/panel');
+  redirect(tope ? '/panel?ok=limite' : `/panel?ok=${to === 'pausada' ? 'pausadas' : 'activadas'}&n=${n}`);
+}
+
 export async function featureListing(fd: FormData) {
   const { biz } = await requireBusiness();
   const id = Number(fd.get('id'));

@@ -137,3 +137,29 @@ export async function extendPaid(fd: FormData) {
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
   backTo(fd, 'renovado');
 }
+
+/** Pausar o reactivar en lote desde Todo lo publicado: propiedades, negocios o banners. */
+export async function adminBulk(fd: FormData) {
+  await requireAdmin();
+  const que = String(fd.get('que'));
+  const to = String(fd.get('to'));
+  const ids = fd.getAll('ids').map(Number).filter(Boolean).slice(0, 1000);
+  const t = now();
+  let n = 0;
+  for (const id of ids) {
+    if (que === 'props' && ['activa', 'pausada', 'rechazada'].includes(to)) {
+      n += Number(db().prepare(`UPDATE listings SET status = ?, reject_reason = ?, published_at = CASE WHEN ? = 'activa' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ? WHERE id = ?`)
+        .run(to, to === 'rechazada' ? 'La bajó el equipo de inmoya.' : null, to, t, t, id).changes);
+      revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+    } else if (que === 'negocios' && ['activo', 'suspendido'].includes(to)) {
+      n += Number(db().prepare('UPDATE businesses SET status = ? WHERE id = ?').run(to, id).changes);
+    } else if (que === 'banners' && ['activo', 'pausado'].includes(to)) {
+      n += Number(db().prepare('UPDATE banners SET status = ? WHERE id = ?').run(to, id).changes);
+    }
+  }
+  revalidatePath('/', 'layout');
+  const back = String(fd.get('back') || '/admin/publicado');
+  const u = new URL(/^\/admin\/publicado(\?[\w=&%.+-]*)?$/.test(back) ? back : '/admin/publicado', 'http://x');
+  u.searchParams.set('ok', 'lote'); u.searchParams.set('n', String(n));
+  redirect(u.pathname + u.search);
+}

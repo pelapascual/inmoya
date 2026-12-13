@@ -1,6 +1,6 @@
 export type Op = 'venta' | 'alquiler' | 'temporario';
 export type Tipo = 'Casa' | 'Depto' | 'PH' | 'Quinta' | 'Terreno' | 'Finca' | 'Estancia' | 'Local' | 'Oficina' | 'Fondo' | 'Galpon' | 'Industria' | 'Hangar' | 'Consultorio' | 'Bodega' | 'Hotel' | 'Edificio' | 'Cochera';
-export type ZoneId = 'ciudad' | 'gc' | 'guay' | 'lasheras' | 'maipu' | 'chacras' | 'lujan';
+export type ZoneId = 'ciudad' | 'gc' | 'guay' | 'lasheras' | 'maipu' | 'chacras' | 'lujan' | 'nvacba' | 'cerro' | 'brc' | 'llao';
 export type Currency = 'USD' | 'ARS';
 
 /** Video, reel, post o recorrido 360 alojado afuera (YouTube, Instagram, Vimeo, TikTok, Matterport...). */

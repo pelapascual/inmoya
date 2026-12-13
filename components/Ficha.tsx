@@ -6,6 +6,7 @@ import { IconInstagram, IconWhatsapp } from './Icons';
 import { Seg } from './Seg';
 import { ShareButton } from './ShareButton';
 import { ZONE_ART } from '@/lib/zone-art';
+import { regionName } from '@/lib/geo';
 import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
@@ -86,7 +87,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
           <div>
             {!p.business && <div className="demo-band demo-band-ficha">DEMO · Esta es una propiedad de ejemplo para mostrar cómo funciona inmoya. No está a la venta.</div>}
-            <div className="small">{p.barrio}, {zn} · Gran Mendoza</div>
+            <div className="small">{p.barrio}, {zn} · {regionName(p.region)}</div>
             <h1 className="display" style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 3vw, 34px)' }}>
               {p.title || propTitle(p)} {OP_TXT[p.op].en}
             </h1>

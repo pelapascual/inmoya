@@ -2,6 +2,8 @@ import { tipoDef } from './tipos';
 import type { Currency, Op, Prop, Zone, ZoneId } from './types';
 import { RAW_PROPS } from './props-data';
 import { EXTRA_PROPS } from './props-extra';
+import { OTRAS_PROPS } from './props-otras';
+import { regionBySlug } from './geo';
 
 /** Dólar de referencia para mostrar precios en las dos monedas. Después lo tomamos de una cotización diaria. */
 export const DOLAR = 1450;
@@ -14,10 +16,17 @@ export const ZONES: Zone[] = [
   { region: 'gran-mendoza', id: 'maipu', name: 'Maipú', x: 450, y: 318, barrios: ['Russell', 'Ciudad de Maipú', 'Coquimbito', 'Luzuriaga'], blurb: 'Viñedos, bodegas y lotes grandes.' },
   { region: 'gran-mendoza', id: 'chacras', name: 'Chacras', x: 170, y: 345, barrios: ['Chacras de Coria'], blurb: 'Arboleda, casas quinta y calma.' },
   { region: 'gran-mendoza', id: 'lujan', name: 'Luján', x: 320, y: 385, barrios: ['Vistalba', 'Mayor Drummond', 'Carrodilla', 'Perdriel'], blurb: 'Cordillera de frente y aire libre.' },
+  // Otras regiones (por ahora con propiedades de ejemplo para mostrar el multi-región).
+  { region: 'gran-cordoba', id: 'nvacba', name: 'Nueva Córdoba', x: 360, y: 240, barrios: ['Nueva Córdoba', 'Güemes', 'Centro'], blurb: 'Estudiantes, parques y vida de ciudad.' },
+  { region: 'gran-cordoba', id: 'cerro', name: 'Cerro de las Rosas', x: 250, y: 150, barrios: ['Cerro de las Rosas', 'Urca', 'Villa Belgrano'], blurb: 'Casas con jardín y calles arboladas.' },
+  { region: 'bariloche', id: 'brc', name: 'Bariloche Centro', x: 380, y: 230, barrios: ['Centro', 'Melipal', 'Barrio Belgrano'], blurb: 'Lago, chocolate y todo a mano.' },
+  { region: 'bariloche', id: 'llao', name: 'Llao Llao', x: 210, y: 170, barrios: ['Llao Llao', 'Colonia Suiza', 'Kilómetro 18'], blurb: 'Bosque, lagos y montaña.' },
 ];
 
 export const zoneById = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 export const zoneName = (id: ZoneId) => zoneById(id).name;
+/** Zonas de una región (Gran Mendoza si no se dice cuál). */
+export const zonesOf = (region = 'gran-mendoza') => ZONES.filter((z) => z.region === region);
 
 /** Links externos de ejemplo. En producción los carga cada inmobiliaria desde su panel. */
 const SAMPLE_MEDIA: Record<number, Pick<Prop, 'media' | 'instagram'>> = {
@@ -32,15 +41,15 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-const base = [...RAW_PROPS, ...EXTRA_PROPS].map((p) => {
+const base = [...RAW_PROPS, ...EXTRA_PROPS, ...OTRAS_PROPS].map((p) => {
   const z = zoneById(p.zona);
   const a = (p.id * 2.399) % 6.283;
   const d = 14 + ((p.id * 7) % 30);
   return {
     ...p,
-    country: 'ar',
-    province: 'mendoza',
-    region: zoneById(p.zona).region,
+    country: regionBySlug(z.region)?.country.code ?? 'ar',
+    province: regionBySlug(z.region)?.province.slug ?? 'mendoza',
+    region: z.region,
     src: p.inmos.length,
     x: Math.round(z.x + Math.cos(a) * d),
     y: Math.round(z.y + Math.sin(a) * d),

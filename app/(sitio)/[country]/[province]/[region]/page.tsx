@@ -25,7 +25,7 @@ export default async function RegionPage({ params }: P) {
   const { country, province, region } = await params;
   const r = findRegion(country, province, region);
   if (!r) notFound();
-  if (r.region.live) return <RegionHome regionName={r.region.name} countryName={r.country.name} />;
+  if (r.region.live) return <RegionHome regionName={r.region.name} countryName={r.country.name} region={r.region.slug} />;
   return (
     <main>
       <section className="stage" style={{ minHeight: '62svh' }}>

@@ -9,7 +9,8 @@ import { Ficha } from '../Ficha';
 import { Seg } from '../Seg';
 import { ZoneShapes } from '../ZoneArt';
 import { IconBuilding, IconFilter, IconHouse } from '../Icons';
-import { DOLAR, ZONES, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
+import { liveRegions, regionName } from '@/lib/geo';
+import { DOLAR, ZONES, zonesOf, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
 import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { AlertSheet } from './AlertSheet';
@@ -77,7 +78,7 @@ export function SearchApp() {
   const isT = f.op === 'temporario';
   const opEn = OP_TXT[f.op].en;
   const cur = f.cur;
-  const base = allProps().filter((p) => p.op === f.op);
+  const base = allProps().filter((p) => p.op === f.op && (p.region || 'gran-mendoza') === (f.region || 'gran-mendoza'));
 
   // ——— Ficha (modal) ———
   const openFicha = (id: number) => {
@@ -120,6 +121,7 @@ export function SearchApp() {
   }, [drawer]);
 
   // ——— Zonas ———
+  const RZ = zonesOf(f.region);
   const toggleZone = (id: ZoneId) => {
     const on = f.zonas.includes(id);
     const zonas = on ? f.zonas.filter((x) => x !== id) : [...f.zonas, id];
@@ -127,7 +129,7 @@ export function SearchApp() {
     set({ zonas, barrio: keepB ? f.barrio : '' });
   };
   const zoneCount = (id: ZoneId) => base.filter((p) => p.zona === id && passes(p, f, { skipZona: true })).length;
-  const visibleZones = f.zonas.length ? ZONES.filter((z) => f.zonas.includes(z.id)) : ZONES;
+  const visibleZones = f.zonas.length ? RZ.filter((z) => f.zonas.includes(z.id)) : RZ;
 
   // ——— Histograma de precios ———
   const hAll = base.map((p) => displayPrice(p, cur));
@@ -161,7 +163,7 @@ export function SearchApp() {
   f.near.forEach((c) => active.push({ label: 'Cerca: ' + (PLACE_CATS.find((x) => x.id === c)?.name ?? c), remove: { near: f.near.filter((x) => x !== c) } }));
   const nActive = active.filter((a) => !('zonas' in a.remove)).length;
 
-  const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : 'Gran Mendoza');
+  const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : regionName(f.region ?? 'gran-mendoza'));
   const td = f.tipo === 'all' ? null : tipoDef(f.tipo);
   const tipoTxt = td ? td.plural : 'propiedades';
   const tax = f.tipo === 'all' ? [] : attrsFor(f.tipo);
@@ -174,7 +176,7 @@ export function SearchApp() {
     f.pmax != null ? `hasta ${f.cur === 'USD' ? 'USD' : '$'} ${f.pmax.toLocaleString('es-AR')}` : '',
     ...f.extras.map((k) => EXTRAS.find((e) => e[0] === k)?.[1].toLowerCase() ?? ''),
   ].filter(Boolean).join(', ');
-  const stats = ZONES.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const stats = RZ.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const maxV = stats[0]?.v ?? 1;
   const listIds = new Set(list.map((p) => p.id));
 
@@ -197,14 +199,19 @@ export function SearchApp() {
             <button className="btn btn-primary" type="submit">Preguntar</button>
           </form>
           <div className="sbar-row">
-            <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['temporario', 'Temporarios']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
+            <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['temporario', 'Temporarios']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery({ ...freshFilters(op), region: f.region }), { scroll: false })} />
             <label className="sr-only" htmlFor="tipo-top">Tipo de propiedad</label>
             <select id="tipo-top" className="select sbar-tipo" value={f.tipo} onChange={(e) => pickTipo(e.target.value as Tipo | 'all')}>
               <option value="all">Todos los tipos</option>
               {GROUPS.map((g) => <optgroup key={g.id} label={g.name}>{TIPOS.filter((t) => t.group === g.id).map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</optgroup>)}
             </select>
             <div className="sbar-zones">
-              {ZONES.map((z) => (
+              {liveRegions().length > 1 && (
+                <select className="select sbar-region" aria-label="Región" value={f.region ?? 'gran-mendoza'} onChange={(e) => set({ region: e.target.value, zonas: [], barrio: '' })}>
+                  {liveRegions().map((r) => <option key={r.region.slug} value={r.region.slug}>{r.region.name}</option>)}
+                </select>
+              )}
+              {RZ.map((z) => (
                 <button key={z.id} className="chip" aria-pressed={f.zonas.includes(z.id)} onClick={() => toggleZone(z.id)}>
                   <span className="zdot" style={{ background: ZONE_ART[z.id].bg }} />
                   {z.name}
@@ -231,7 +238,7 @@ export function SearchApp() {
             <div className="mapbox">
               <svg viewBox="80 0 460 440" aria-hidden="true" style={{ width: '100%', height: 'auto' }}>
                 <path d="M 95 40 C 140 120 150 250 120 430" stroke="#E2D8C9" strokeWidth="18" fill="none" strokeLinecap="round" />
-                {ZONES.map((z) => {
+                {RZ.map((z) => {
                   const picked = f.zonas.includes(z.id);
                   const on = !f.zonas.length || picked;
                   return (
@@ -246,7 +253,7 @@ export function SearchApp() {
                   return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={ok ? 6 : 3.5} fill={ok ? '#FF5B36' : '#CFC5B6'} stroke="#fff" strokeWidth={2} />;
                 })}
               </svg>
-              {ZONES.map((z) => (
+              {RZ.map((z) => (
                 <button
                   key={z.id}
                   className="zbtn"
@@ -390,7 +397,7 @@ export function SearchApp() {
           </div>
             </div>
             <div className="drawer-foot">
-              <button className="btn btn-line" onClick={() => set(freshFilters(f.op))}>Limpiar</button>
+              <button className="btn btn-line" onClick={() => set({ ...freshFilters(f.op), region: f.region })}>Limpiar</button>
               <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setDrawer(false)}>
                 Ver {list.length} {list.length === 1 ? 'propiedad' : 'propiedades'}
               </button>
@@ -442,7 +449,7 @@ export function SearchApp() {
               <p>Dejanos tu WhatsApp y te avisamos apenas entre una que coincida. También podés ampliar la búsqueda.</p>
               <div className="row">
                 <button className="btn btn-primary" onClick={() => setAlert('sin_resultados')} data-track="alerta_sin_resultados">Avisame cuando aparezca</button>
-                <button className="btn btn-line" onClick={() => set(freshFilters(f.op))}>Limpiar filtros</button>
+                <button className="btn btn-line" onClick={() => set({ ...freshFilters(f.op), region: f.region })}>Limpiar filtros</button>
               </div>
             </div>
           ) : (

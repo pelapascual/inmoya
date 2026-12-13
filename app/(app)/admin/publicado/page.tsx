@@ -1,20 +1,20 @@
 import Link from 'next/link';
 import { db, now } from '@/lib/server/db';
 import { PUBLIC_OFFSET, parseJSON, type ListingRow } from '@/lib/server/listings';
-import { adminBump, adminListing, viewAs } from '@/lib/server/actions/admin';
+import { adminBulk, adminBump, adminListing, viewAs } from '@/lib/server/actions/admin';
 import { addFeatured, removeFeatured } from '@/lib/server/actions/destacados';
 import { DestacadosView } from '@/components/admin/DestacadosView';
 import { AnaliticaView } from '@/components/admin/AnaliticaView';
 import { RefreshView } from '@/components/admin/RefreshView';
 import { Thumb } from '@/components/app/Thumb';
-import { fmtC, zoneName } from '@/lib/data';
+import { ZONES, fmtC, zoneName } from '@/lib/data';
 import { KINDS, STATUS_LABEL, kindLabel } from '@/lib/plans';
 import { OP_TXT, opFrom } from '@/lib/temporario';
 import { TIPOS, tipoDef, isTipo } from '@/lib/tipos';
 import type { ZoneId } from '@/lib/types';
 
 // Todo lo publicado en un solo lugar: propiedades de todos (inmobiliarias y dueños), negocios y servicios, y banners.
-type SP = { ver?: string; q?: string; op?: string; estado?: string; tipo?: string; kind?: string; dest?: string; p?: string; ok?: string; d?: string; biz?: string; item?: string };
+type SP = { ver?: string; q?: string; op?: string; estado?: string; tipo?: string; kind?: string; dest?: string; zona?: string; p?: string; ok?: string; n?: string; d?: string; biz?: string; item?: string };
 type L = ListingRow & { b_name: string; b_kind: string; b_id: number; views: number; leads: number };
 type B = { id: number; name: string; slug: string; kind: string; plan: string; verified: number; status: string; zones: string; whatsapp: string | null; created_at: number; props: number; leads: number; views: number };
 type Bn = { id: number; name: string; advertiser: string; status: string; slots: string; ends_at: number | null; views: number; clicks: number };
@@ -70,6 +70,8 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
       <nav className="pub-tabs" aria-label="Qué ver">
         {tabs.map(([id, l, n]) => <Link key={id} href={`/admin/publicado?ver=${id}`} aria-current={ver === id ? 'page' : undefined}>{l}{!['ultimo', 'estadisticas'].includes(id) && <span>{n}</span>}</Link>)}
       </nav>
+      {sp.ok === 'lote' && <div className="okmsg" role="status">Listo, cambiamos {sp.n ?? 0}.</div>}
+      {sp.ok === 'subida' && ver === 'propiedades' && <div className="okmsg" role="status">Listo, la subimos al principio.</div>}
       {ver === 'ultimo' && <Ultimo />}
       {ver === 'propiedades' && <Props sp={sp} q={q} since={since} back={back} qs={qs} />}
       {ver === 'negocios' && <Negocios sp={sp} q={q} since={since} />}
@@ -109,6 +111,7 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
   if (sp.tipo && isTipo(sp.tipo)) { where.push('l.tipo = ?'); args.push(sp.tipo); }
   if (sp.kind && KINDS.some((k) => k.id === sp.kind)) { where.push('b.kind = ?'); args.push(sp.kind); }
   if (sp.dest === '1') { where.push('l.featured_until > ?'); args.push(t); }
+  if (sp.zona && ZONES.some((z) => z.id === sp.zona)) { where.push('l.zona = ?'); args.push(sp.zona); }
   const page = Math.max(1, Number(sp.p) || 1);
   const total = (db().prepare(`SELECT COUNT(*) n FROM listings l JOIN businesses b ON b.id = l.business_id WHERE ${where.join(' AND ')}`).get(...args) as { n: number }).n;
   const rows = db().prepare(
@@ -126,16 +129,21 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
         <input className="inp" name="q" defaultValue={q} placeholder="Buscar: título, calle, barrio, negocio o código INY" aria-label="Buscar" />
         <select className="inp" name="op" defaultValue={sp.op ?? ''} aria-label="Operación"><option value="">Venta, alquiler y temporario</option>{(['venta', 'alquiler', 'temporario'] as const).map((o) => <option key={o} value={o}>{OP_TXT[o].short}</option>)}</select>
         <select className="inp" name="estado" defaultValue={sp.estado ?? ''} aria-label="Estado"><option value="">Todos los estados</option>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select className="inp" name="zona" defaultValue={sp.zona ?? ''} aria-label="Zona"><option value="">Todas las zonas</option>{ZONES.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>
         <select className="inp" name="tipo" defaultValue={sp.tipo ?? ''} aria-label="Tipo"><option value="">Todos los tipos</option>{TIPOS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <select className="inp" name="kind" defaultValue={sp.kind ?? ''} aria-label="Quién publica"><option value="">Inmobiliarias y dueños</option><option value="inmobiliaria">Inmobiliarias</option><option value="particular">Dueños directos</option></select>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" name="dest" value="1" defaultChecked={sp.dest === '1'} /> Solo destacadas</label>
         <button className="btn btn-primary sm">Filtrar</button>
-        {(q || sp.op || sp.estado || sp.tipo || sp.kind || sp.dest) && <Link href="/admin/publicado" className="btn btn-line sm">Limpiar</Link>}
+        {(q || sp.op || sp.estado || sp.tipo || sp.kind || sp.dest || sp.zona) && <Link href="/admin/publicado" className="btn btn-line sm">Limpiar</Link>}
       </form>
       <p className="small muted" style={{ margin: '4px 0 10px' }}>{total.toLocaleString('es-AR')} propiedades{pages > 1 ? ` · página ${page} de ${pages}` : ''}. Visitas de los últimos 30 días.</p>
-      {!rows.length ? <p className="small muted">No hay propiedades con esos filtros.</p> : (
+      {!rows.length ? <p className="small muted">No hay propiedades con esos filtros.</p> : (<>
+        <form id="lote-props" action={adminBulk} className="row" style={{ gap: 8, margin: '6px 0 10px', flexWrap: 'wrap' }}>
+          <input type="hidden" name="que" value="props" /><input type="hidden" name="back" value={back} />
+          <span className="small">Con los tildados:</span><button className="btn sm btn-line" name="to" value="pausada">Pausar</button><button className="btn sm btn-line" name="to" value="activa">Activar</button><button className="btn sm btn-line" name="to" value="rechazada">Bajar</button>
+        </form>
         <div className="tbl-wrap"><table className="tbl pub-tbl">
-          <thead><tr><th></th><th>Propiedad</th><th>Publica</th><th>Precio</th><th>Estado</th><th>Visitas</th><th>Consultas</th><th>Acciones</th></tr></thead>
+          <thead><tr><th><span className="sr-only">Elegir</span></th><th></th><th>Propiedad</th><th>Publica</th><th>Precio</th><th>Estado</th><th>Visitas</th><th>Consultas</th><th>Acciones</th></tr></thead>
           <tbody>
             {rows.map((l) => {
               const ph = parseJSON<string[]>(l.photos, []);
@@ -145,6 +153,7 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
               const live = ['activa', 'reservada'].includes(l.status);
               return (
                 <tr key={l.id}>
+                  <td><input type="checkbox" form="lote-props" name="ids" value={l.id} aria-label="Elegir" /></td>
                   <td style={{ width: 64 }}><Thumb photo={ph[0]} zona={l.zona} /></td>
                   <td>
                     <b>{l.title || (isTipo(l.tipo) ? tipoDef(l.tipo).name : l.tipo)}</b>
@@ -174,7 +183,7 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
             })}
           </tbody>
         </table></div>
-      )}
+      </>)}
       {pages > 1 && (
         <div className="row" style={{ gap: 8, marginTop: 12 }}>
           {page > 1 && <Link className="btn btn-line sm" href={qs({ p: String(page - 1) })}>← Anteriores</Link>}
@@ -212,18 +221,23 @@ function Negocios({ sp, q, since }: { sp: SP; q: string; since: number }) {
         <button className="btn btn-primary sm">Filtrar</button>
       </form>
       <p className="small muted" style={{ margin: '4px 0 10px' }}>{rows.length} negocios. Consultas y visitas de los últimos 30 días. Plan y verificación se cambian en <Link href="/admin/negocios">Negocios</Link>.</p>
-      <div className="tbl-wrap"><table className="tbl">
-        <thead><tr><th>Negocio</th><th>Tipo</th><th>Zonas</th><th>Propiedades activas</th><th>Visitas</th><th>Consultas</th><th>Estado</th><th></th></tr></thead>
+      <form id="lote-negocios" action={adminBulk} className="row" style={{ gap: 8, margin: '6px 0 10px', flexWrap: 'wrap' }}>
+          <input type="hidden" name="que" value="negocios" /><input type="hidden" name="back" value={'/admin/publicado?ver=negocios'} />
+          <span className="small">Con los tildados:</span><button className="btn sm btn-line" name="to" value="suspendido">Pausar negocio</button><button className="btn sm btn-line" name="to" value="activo">Reactivar</button>
+        </form>
+        <div className="tbl-wrap"><table className="tbl">
+        <thead><tr><th><span className="sr-only">Elegir</span></th><th>Negocio</th><th>Tipo</th><th>Zonas</th><th>Propiedades activas</th><th>Visitas</th><th>Consultas</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           {rows.map((b) => (
             <tr key={b.id}>
+              <td><input type="checkbox" form="lote-negocios" name="ids" value={b.id} aria-label="Elegir" /></td>
               <td><b>{b.name}</b>{b.verified ? <span className="pub-tag" style={{ marginLeft: 6 }}>✓ Verificado</span> : null}<div className="tiny muted">Plan {b.plan}{b.whatsapp ? ` · ${b.whatsapp}` : ''}</div></td>
               <td>{kindLabel(b.kind)}</td>
               <td className="small">{parseJSON<string[]>(b.zones, []).map((z) => { try { return zoneName(z as ZoneId); } catch { return z; } }).join(', ') || '—'}</td>
               <td>{['inmobiliaria', 'particular'].includes(b.kind) ? <Link href={`/admin/publicado?ver=propiedades&q=${encodeURIComponent(b.name)}`}>{b.props}</Link> : '—'}</td>
               <td>{b.views}</td>
               <td>{b.leads}</td>
-              <td><span className={'pub-st ' + (b.status === 'activo' ? 'st-activa' : 'st-pausada')}>{b.status === 'activo' ? 'Activo' : 'Suspendido'}</span></td>
+              <td><span className={'pub-st ' + (b.status === 'activo' ? 'st-activa' : 'st-pausada')}>{b.status === 'activo' ? 'Activo' : 'Pausado'}</span></td>
               <td>
                 <div className="pub-acts">
                   {['inmobiliaria', 'particular'].includes(b.kind) && <a className="btn sm btn-line" href={`/inmobiliaria/${b.slug}`} target="_blank" rel="noopener noreferrer">Ver</a>}
@@ -253,13 +267,18 @@ function Banners({ q }: { q: string }) {
         <button className="btn btn-primary sm">Filtrar</button>
       </form>
       <p className="small muted" style={{ margin: '4px 0 10px' }}>{rows.length} banners. Para crear, editar o pausar, entrá a <Link href="/admin/banners">Banners y publicidad</Link>.</p>
-      <div className="tbl-wrap"><table className="tbl">
-        <thead><tr><th>Banner</th><th>Anunciante</th><th>Espacios</th><th>Hasta</th><th>Vistas</th><th>Clics</th><th>Estado</th></tr></thead>
+      <form id="lote-banners" action={adminBulk} className="row" style={{ gap: 8, margin: '6px 0 10px', flexWrap: 'wrap' }}>
+          <input type="hidden" name="que" value="banners" /><input type="hidden" name="back" value={'/admin/publicado?ver=banners'} />
+          <span className="small">Con los tildados:</span><button className="btn sm btn-line" name="to" value="pausado">Pausar</button><button className="btn sm btn-line" name="to" value="activo">Activar</button>
+        </form>
+        <div className="tbl-wrap"><table className="tbl">
+        <thead><tr><th><span className="sr-only">Elegir</span></th><th>Banner</th><th>Anunciante</th><th>Espacios</th><th>Hasta</th><th>Vistas</th><th>Clics</th><th>Estado</th></tr></thead>
         <tbody>
           {rows.map((b) => {
             const vencido = b.ends_at != null && b.ends_at < t;
             return (
               <tr key={b.id}>
+                <td><input type="checkbox" form="lote-banners" name="ids" value={b.id} aria-label="Elegir" /></td>
                 <td><b>{b.name}</b></td>
                 <td>{b.advertiser}</td>
                 <td className="small">{parseJSON<string[]>(b.slots, []).length}</td>

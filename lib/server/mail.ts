@@ -1,6 +1,7 @@
 import 'server-only';
 import nodemailer from 'nodemailer';
 import { db, now } from './db';
+import { getHomeContent } from './home-content';
 
 // Mails del sitio por el SMTP propio (la casilla hola@inmoya.com.ar del hosting).
 // La contraseña va SOLO en la variable de entorno SMTP_PASS de la app en cPanel, nunca en el código.
@@ -42,6 +43,8 @@ export type MailBody = {
 /** Plantilla con el logo, un botón y la invitación a instalar la app. HTML simple que se ve bien en Gmail, Outlook y el celu. */
 export function renderMail(b: MailBody) {
   const site = SITE();
+  const ig = getHomeContent().social.instagram;
+  const igLine = ig ? `<br>Seguinos en Instagram: <a href="https://www.instagram.com/${esc(ig)}/" style="color:#0b7a5e">@${esc(ig)}</a>` : '';
   const appUrl = b.audience === 'negocio' ? `${site}/panel?utm_source=mail&utm_medium=mail&utm_campaign=app` : `${site}/?utm_source=mail&utm_medium=mail&utm_campaign=app`;
   const p = (t: string) => esc(t).replace(/\n/g, '<br>');
   const btn = b.button
@@ -56,9 +59,9 @@ export function renderMail(b: MailBody) {
 ${btn}
 ${b.extra ? `<tr><td style="padding:0 32px 20px;font-size:14px;color:#5b5a78;line-height:1.5">${p(b.extra)}</td></tr>` : ''}
 <tr><td style="padding:18px 32px;background:#eafbf4;font-size:14px;line-height:1.5"><b>📲 Tené inmoya en tu celu.</b> Abrí <a href="${appUrl}" style="color:#0b7a5e">${b.audience === 'negocio' ? 'tu panel' : 'inmoya.com.ar'}</a> desde el teléfono y tocá <b>"Instalar"</b> (en iPhone: Compartir → "Agregar a inicio"). Te avisamos al instante, sin ocupar espacio.</td></tr>
-<tr><td style="padding:16px 32px;font-size:12px;color:#8a89a3"><b style="color:#17153b">InmoYa · Tu lugar, ya.</b><br>Todas las propiedades de Gran Mendoza en un solo lugar. Si tenés dudas, respondé este mail.</td></tr>
+<tr><td style="padding:16px 32px;font-size:12px;color:#8a89a3"><b style="color:#17153b">InmoYa · Tu lugar, ya.</b><br>Todas las propiedades en un solo lugar. Si tenés dudas, respondé este mail.${igLine}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${b.title}\n\n${b.intro}\n${b.button ? `\n${b.button.label}: ${b.button.url}\n` : ''}${b.extra ? `\n${b.extra}\n` : ''}\nTené inmoya en tu celu: ${appUrl}\n\nInmoYa · Tu lugar, ya.\n`;
+  const text = `${b.title}\n\n${b.intro}\n${b.button ? `\n${b.button.label}: ${b.button.url}\n` : ''}${b.extra ? `\n${b.extra}\n` : ''}\nTené inmoya en tu celu: ${appUrl}\n\nInmoYa · Tu lugar, ya.${ig ? `\nInstagram: @${ig}` : ''}\n`;
   return { html, text };
 }
 
