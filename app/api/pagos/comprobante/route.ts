@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
   }
   mailReceipt(id);
   revalidatePath('/panel/pagos');
+  revalidatePath('/gestion/pagos');
   revalidatePath('/admin/cobros');
   return Response.json({ ok: true });
 }

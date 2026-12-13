@@ -2657,6 +2657,8 @@ input[type='range'] {
 .pwa-no{min-height:46px;padding:0 16px;border:1px solid #ffffff40;border-radius:99px;background:none;color:#ffffff;font:inherit;cursor:pointer}
 .pwa-negocio{background:#5ee0b5;color:#17153b}.pwa-negocio .pwa-txt span{color:#17153bcc}
 .pwa-negocio .pwa-yes{background:#17153b;color:#5ee0b5}.pwa-negocio .pwa-no{color:#17153b;border-color:#17153b40}
+.pwa-gestion{background:#ffc65c;color:#17153b}.pwa-gestion .pwa-txt span{color:#17153bcc}
+.pwa-gestion .pwa-yes{background:#17153b;color:#ffc65c}.pwa-gestion .pwa-no{color:#17153b;border-color:#17153b40}
 @media(min-width:720px){.pwa-bar{grid-template-columns:48px minmax(0,1fr) auto;left:auto;right:20px;bottom:20px}.pwa-act{grid-column:auto}}
 .pwa-scrim{position:fixed;inset:0;z-index:90;background:#1a0710b3;display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:pwaFade .2s}
 .pwa-guide{position:relative;width:100%;max-width:420px;background:#ffffff;color:#2a0c1c;border-radius:24px;padding:26px 22px 20px;text-align:center;margin-bottom:calc(40px + env(safe-area-inset-bottom));animation:pwaIn .3s ease}
@@ -3335,6 +3337,7 @@ input[type='range'] {
 .apps-card .btn{width:100%;justify-content:center}
 .apps-kick{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--green-d)}
 .apps-neg .apps-kick{color:var(--muted)}
+.apps-ges .apps-kick{color:#b07a00}
 .apps-ok{font-weight:700;color:var(--green-d);padding:10px 0}
 .apps-sub{font-size:14px;color:var(--muted);margin-top:4px}
 .apps-foot{margin-top:22px;font-size:14px;color:var(--muted)}

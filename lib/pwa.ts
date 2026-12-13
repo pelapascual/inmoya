@@ -1,4 +1,4 @@
-// Las dos apps instalables: una para la gente que busca y otra para los negocios.
+// Las tres apps instalables: una para la gente que busca, otra para los negocios y otra para administrar alquileres.
 type Manifest = Record<string, unknown>;
 
 const base = {
@@ -52,5 +52,28 @@ export const businessManifest: Manifest = {
     { name: 'Cargar propiedad', url: '/panel/propiedades/nueva?app=1', icons: [{ src: '/icons/neg-96.png', sizes: '96x96' }] },
     { name: 'Consultas', url: '/panel/consultas?app=1', icons: [{ src: '/icons/neg-96.png', sizes: '96x96' }] },
     { name: 'Estadísticas', url: '/panel/estadisticas?app=1', icons: [{ src: '/icons/neg-96.png', sizes: '96x96' }] },
+  ],
+};
+
+export const gestionManifest: Manifest = {
+  ...base,
+  background_color: '#ffc65c',
+  id: '/gestion',
+  name: 'inmoya Gestión',
+  short_name: 'inmoya Gestión',
+  description: 'Administrá tus alquileres: inquilinos, contratos, cobros, impuestos y mensajes.',
+  start_url: '/gestion?app=1',
+  scope: '/',
+  categories: ['business', 'finance'],
+  icons: [
+    { src: '/icons/ges-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icons/ges-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/icons/ges-mask-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+    { src: '/icons/ges-mask-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+  shortcuts: [
+    { name: 'Cobros del mes', url: '/gestion/cobros?app=1', icons: [{ src: '/icons/ges-96.png', sizes: '96x96' }] },
+    { name: 'Impuestos y servicios', url: '/gestion/impuestos?app=1', icons: [{ src: '/icons/ges-96.png', sizes: '96x96' }] },
+    { name: 'Contratos', url: '/gestion/contratos?app=1', icons: [{ src: '/icons/ges-96.png', sizes: '96x96' }] },
   ],
 };

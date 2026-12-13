@@ -1,7 +1,7 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import { db, now, getSetting } from './db';
-import { approveCharge, createCharge, payInfo, type Charge } from './billing';
+import { approveCharge, createCharge, payInfo, payPath, type Charge } from './billing';
 import { mpToken, mpSecret, mpConf } from './payconf';
 import { onPaid } from './afterpay';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
@@ -48,7 +48,7 @@ export async function mpCheckoutUrl(c: Charge) {
       items: [{ id: String(c.id), title: c.concept, quantity: 1, unit_price: c.amount, currency_id: 'ARS' }],
       external_reference: String(c.id),
       notification_url: `${site()}/api/pagos/mp`,
-      back_urls: { success: `${site()}/panel/pagos?ok=mp`, pending: `${site()}/panel/pagos?ok=mp-pend`, failure: `${site()}/panel/pagos?ok=mp-error` },
+      back_urls: { success: `${site()}${payPath(c.kind)}?ok=mp`, pending: `${site()}${payPath(c.kind)}?ok=mp-pend`, failure: `${site()}${payPath(c.kind)}?ok=mp-error` },
       auto_return: 'approved',
       statement_descriptor: 'INMOYA',
     }),

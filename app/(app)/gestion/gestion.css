@@ -1,0 +1,52 @@
+/* ——— inmoya Gestión (administración de alquileres) ——— */
+.ges-tag { background: var(--gold); color: var(--ink); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 3px 11px; margin-left: -8px; }
+.ap-top a.ges-back { font-size: 13px; }
+@media (max-width: 700px) { .ap-top a.ges-back { display: none; } }
+.ges .ap-side a[aria-current='page'] { box-shadow: inset 3px 0 0 var(--gold); }
+.ges .ap-side .cnt { background: var(--gold); }
+.ges-av { background: var(--gold); padding: 0; }
+.ges-hero { background: var(--ink); color: #fff; border-radius: 22px; padding: 28px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.ges-hero h1 { font-family: var(--display); font-size: clamp(28px, 4vw, 44px); line-height: 1.05; margin: 8px 0 10px; letter-spacing: -0.8px; }
+.ges-hero p { color: var(--soft); margin: 0 0 16px; font-size: 16px; }
+.ges-hero .kick { display: inline-flex; gap: 8px; align-items: center; color: var(--gold); font-weight: 700; font-size: 14px; }
+.ges-hero ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ges-hero li { background: var(--ink-2); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.ges-hero li b { display: block; color: #fff; font-size: 15px; }
+.ges-hero li span { color: var(--soft); }
+.ges-hero .btn-gold { background: var(--gold); color: var(--ink); border: 0; }
+@media (max-width: 900px) { .ges-hero { grid-template-columns: minmax(0, 1fr); padding: 22px; } }
+.gtodo { display: flex; flex-direction: column; }
+.gtodo > div { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid var(--line-2); font-size: 14px; }
+.gtodo > div:last-child { border-bottom: 0; }
+.gtodo .what { display: flex; gap: 10px; align-items: center; min-width: 0; flex: 1 1 280px; }
+.gtodo .ic { font-style: normal; font-weight: 700; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; font-size: 16px; background: var(--line-2); }
+.gtodo .ic.b { background: var(--sun-bg); }
+.gtodo .ic.w { background: var(--warn-bg); }
+.gtodo .ic.g { background: var(--green-bg); }
+.gtodo .what > div span { color: var(--muted); display: block; font-size: 13px; }
+.gtodo form { display: inline; }
+.ginline { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ginline .inp { min-height: 36px; padding: 5px 10px; font-size: 14px; width: auto; }
+.gtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.gtabs a { text-decoration: none; color: var(--text); border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px; font-size: 14px; }
+.gtabs a[aria-current='page'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.gdl { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
+.gdl dt { color: var(--muted); }
+.gdl dd { margin: 0; font-weight: 500; }
+.gmsg { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; white-space: pre-wrap; background: var(--bg); }
+.gwa { background: #25d366; color: #fff; border: 0; }
+.gwa:hover { background: #1ebe5a; color: #fff; }
+details.gmore > summary { cursor: pointer; font-weight: 600; font-size: 14px; list-style: none; }
+details.gmore > summary::-webkit-details-marker { display: none; }
+details.gmore > summary::before { content: '+ '; color: var(--green); }
+details.gmore[open] > summary::before { content: '– '; }
+details.gmore[open] > summary { margin-bottom: 12px; }
+.tbl td.num, .tbl th.num { text-align: right; white-space: nowrap; }
+.auth .ges-side .logo { display: inline-flex; align-items: center; }
+.auth .ges-side .ges-tag { margin-left: 10px; font-family: var(--body, inherit); }
+.ges-list { position: relative; margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; color: #fff; }
+.ges-list li::before { content: '✓  '; color: var(--gold); font-weight: 700; }
+.auth .ges-side .ges-big { position: absolute; right: -70px; top: 90px; width: 300px; height: 300px; opacity: 0.14; }
+@media (max-width: 700px) {
+  .ap:has(.ges) .ap-top-in > a[target='_blank'], .ap:has(.ges) .ap-top-in > span.small { display: none; }
+}

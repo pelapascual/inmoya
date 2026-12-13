@@ -41,14 +41,15 @@ export async function buyRefresh(fd: FormData) {
 
 export async function payWithMP(fd: FormData) {
   const { biz } = await requireBusiness();
-  if (!mpEnabled()) redirect('/panel/pagos');
+  const home = fd.get('from') === 'gestion' ? '/gestion/pagos' : '/panel/pagos';
+  if (!mpEnabled()) redirect(home);
   const c = db().prepare("SELECT * FROM charges WHERE id = ? AND business_id = ? AND status IN ('pendiente','rechazado')").get(Number(fd.get('id')), biz.id) as Charge | undefined;
-  if (!c) redirect('/panel/pagos');
+  if (!c) redirect(home);
   let url = '';
   try {
     url = await mpCheckoutUrl(c);
   } catch {
-    redirect('/panel/pagos?ok=mp-error');
+    redirect(home + '?ok=mp-error');
   }
   redirect(url);
 }
@@ -95,6 +96,7 @@ export async function savePayment(fd: FormData) {
   setSetting('prices', {
     aviso: n('p_aviso', p.aviso), aviso_dest: n('p_aviso_dest', p.aviso_dest), renov: n('p_renov', p.renov), destacado: n('p_destacado', p.destacado),
     refresh_s: n('p_refresh_s', p.refresh_s), refresh_l: n('p_refresh_l', p.refresh_l),
+    gestion: n('p_gestion', p.gestion), gestion_trial: Math.min(90, n('p_gestion_trial', p.gestion_trial)),
   });
   const rp = refreshPacks();
   setSetting('refresh_packs', { s: n('rp_s', rp.s), l: n('rp_l', rp.l), cooldown_h: Math.min(24 * 30, n('rp_cooldown', rp.cooldown_h)) });

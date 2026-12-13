@@ -144,6 +144,39 @@ const MIGRATIONS: string[] = [
    CREATE INDEX invoices_status ON invoices(status);
    CREATE INDEX invoices_biz ON invoices(business_id);
    ALTER TABLE listings ADD COLUMN paused_by TEXT;`,
+  // Inmoya Gestión: administración de alquileres (propiedades administradas, personas, contratos, cuotas, impuestos y mensajes).
+  // Las fechas van como texto AAAA-MM-DD (hora de Argentina) y los períodos como AAAA-MM.
+  `ALTER TABLE businesses ADD COLUMN gestion_status TEXT;
+   ALTER TABLE businesses ADD COLUMN gestion_until INTEGER;
+   CREATE TABLE g_people (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     role TEXT NOT NULL DEFAULT 'inquilino', name TEXT NOT NULL, doc TEXT, cuit TEXT, whatsapp TEXT, email TEXT, address TEXT,
+     notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_people_b ON g_people(business_id, role);
+   CREATE TABLE g_units (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     owner_id INTEGER REFERENCES g_people(id) ON DELETE SET NULL, listing_id INTEGER, name TEXT NOT NULL, tipo TEXT NOT NULL DEFAULT 'Depto',
+     modalidad TEXT NOT NULL DEFAULT 'mensual', address TEXT, zona TEXT, notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_units_b ON g_units(business_id);
+   CREATE TABLE g_contracts (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, tenant_id INTEGER REFERENCES g_people(id) ON DELETE SET NULL,
+     guarantors TEXT NOT NULL DEFAULT '[]', start TEXT NOT NULL, end TEXT NOT NULL, rent REAL NOT NULL, currency TEXT NOT NULL DEFAULT 'ARS',
+     deposit REAL NOT NULL DEFAULT 0, pay_day INTEGER NOT NULL DEFAULT 10, index_kind TEXT NOT NULL DEFAULT 'ipc', index_every INTEGER NOT NULL DEFAULT 3,
+     index_pct REAL NOT NULL DEFAULT 0, last_adjust TEXT, commission REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'vigente',
+     file TEXT, notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_contracts_b ON g_contracts(business_id, status);
+   CREATE TABLE g_rents (id INTEGER PRIMARY KEY, contract_id INTEGER NOT NULL REFERENCES g_contracts(id) ON DELETE CASCADE,
+     business_id INTEGER NOT NULL, period TEXT NOT NULL, amount REAL NOT NULL, due TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pendiente',
+     paid REAL NOT NULL DEFAULT 0, paid_at INTEGER, method TEXT, note TEXT, UNIQUE (contract_id, period));
+   CREATE INDEX g_rents_b ON g_rents(business_id, period);
+   CREATE TABLE g_adjustments (id INTEGER PRIMARY KEY, contract_id INTEGER NOT NULL REFERENCES g_contracts(id) ON DELETE CASCADE,
+     date TEXT NOT NULL, from_amount REAL NOT NULL, to_amount REAL NOT NULL, pct REAL NOT NULL, index_kind TEXT NOT NULL, note TEXT, ts INTEGER NOT NULL);
+   CREATE TABLE g_bills (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, kind TEXT NOT NULL, period TEXT, amount REAL NOT NULL DEFAULT 0,
+     due TEXT, payer TEXT NOT NULL DEFAULT 'inquilino', status TEXT NOT NULL DEFAULT 'pendiente', paid_at INTEGER, receipt TEXT, note TEXT,
+     created_at INTEGER NOT NULL);
+   CREATE INDEX g_bills_b ON g_bills(business_id, status);
+   CREATE TABLE g_msgs (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     person_id INTEGER, contract_id INTEGER, kind TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL);
+   CREATE INDEX g_msgs_b ON g_msgs(business_id, ts);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

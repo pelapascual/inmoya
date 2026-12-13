@@ -168,6 +168,12 @@ export default async function Cobros({ searchParams }: { searchParams: Promise<{
               <label className="fld"><span>Pack grande: precio</span><input className="inp" name="p_refresh_l" inputMode="numeric" defaultValue={pr.refresh_l} /></label>
               <label className="fld"><span>Horas de espera para volver a subir la misma propiedad</span><input className="inp" name="rp_cooldown" inputMode="numeric" defaultValue={rp.cooldown_h} /></label>
             </div>
+            <h3>inmoya Gestión</h3>
+            <p className="small muted" style={{ margin: 0 }}>Módulo aparte para administrar alquileres. Se cobra como abono mensual, además del plan.</p>
+            <div className="f2">
+              <label className="fld"><span>Abono mensual</span><input className="inp" name="p_gestion" inputMode="numeric" defaultValue={pr.gestion} /></label>
+              <label className="fld"><span>Días de prueba gratis</span><input className="inp" name="p_gestion_trial" inputMode="numeric" defaultValue={pr.gestion_trial} /></label>
+            </div>
             <h3>Planes sin cuota por ahora</h3>
             <p className="small muted" style={{ margin: 0 }}>Los planes que marques no generan cuota mensual (por ejemplo, si algún día querés regalar un plan).</p>
             <div className="chips">
