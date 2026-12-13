@@ -19,6 +19,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/publica-tu-casa'), changeFrequency: 'monthly', priority: 0.6 },
     { url: abs('/servicios'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
+    { url: abs('/mudarse-a-mendoza'), lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+    { url: abs('/quienes-somos'), changeFrequency: 'yearly', priority: 0.3 },
+    { url: abs('/ayuda'), changeFrequency: 'monthly', priority: 0.3 },
   ];
   try {
     for (const l of landingSitemap()) out.push({ url: abs(l.path), lastModified: now, changeFrequency: 'daily', priority: l.path.split('/').length <= 3 ? 0.9 : 0.7 });

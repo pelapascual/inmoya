@@ -14,6 +14,7 @@ export function GET() {
     '',
     '## Buscar',
     `- [Buscador con filtros](${abs('/buscar')}): operación, tipo, zona, barrio, precio, dormitorios, mascotas, pileta y más.`,
+    `- [Mudarse a Mendoza](${abs('/mudarse-a-mendoza')}): guía de zonas, precios del m² y cómo comprar o alquilar desde otra provincia o del exterior.`,
     `- [Buscá tu casa](${abs('/busca-tu-casa')}): ordena barrios y propiedades según dónde trabajás, estudiás y a quién visitás.`,
     ...OPS.flatMap((o) => [
       `- [${landingTitle({ op: o.id })}](${abs(landingPath({ op: o.id }))})`,

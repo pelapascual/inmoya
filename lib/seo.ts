@@ -127,7 +127,8 @@ export const matches = (p: Prop, l: Landing) =>
 export function landingTitle(l: Landing) {
   const que = l.tipo ? cap(tipoDef(l.tipo).plural) : 'Propiedades';
   const dorm = l.dorms ? ` de ${l.dorms}${l.dorms >= 4 ? ' o más' : ''} dormitorio${l.dorms > 1 ? 's' : ''}` : '';
-  const donde = l.barrio ? `${l.barrio}, ${zoneSeoName(l.zona!)}` : l.zona ? zoneSeoName(l.zona) : 'Gran Mendoza';
+  // Sin zona decimos "Mendoza" a secas: es lo que escribe la gente, sobre todo la que busca desde otra provincia o del exterior.
+  const donde = l.barrio ? `${l.barrio}, ${zoneSeoName(l.zona!)}` : l.zona ? zoneSeoName(l.zona) : 'Mendoza';
   return `${que}${dorm} ${opDef(l.op).label} en ${donde}`;
 }
 
@@ -150,7 +151,8 @@ export const MAIN_TIPOS: Tipo[] = ['Casa', 'Depto', 'PH', 'Terreno'];
 
 type Json = Record<string, unknown>;
 
-export const orgLd = (): Json => ({
+/** Redes de inmoya (se cargan en Super admin > SEO) para que Google sepa que esas cuentas son nuestras. */
+export const orgLd = (sameAs: string[] = []): Json => ({
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -160,7 +162,9 @@ export const orgLd = (): Json => ({
       url: abs('/'),
       logo: abs('/icons/app-512.png'),
       description: 'Portal inmobiliario de Gran Mendoza: todas las inmobiliarias en un solo lugar, cada propiedad una sola vez.',
+      email: 'hola@inmoya.com.ar',
       areaServed: { '@type': 'AdministrativeArea', name: 'Mendoza, Argentina' },
+      ...(sameAs.length ? { sameAs } : {}),
     },
     {
       '@type': 'WebSite',
@@ -231,6 +235,12 @@ export const itemListLd = (props: Prop[]): Json => ({
   '@type': 'ItemList',
   numberOfItems: props.length,
   itemListElement: props.slice(0, 30).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/propiedad/${propSlug(p)}`), name: `${propTitle(p)} · ${fmtC(p.price, native(p))}` })),
+});
+
+export const faqLd = (items: { q: string; a: string }[]): Json => ({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: items.map((it) => ({ '@type': 'Question', name: it.q, acceptedAnswer: { '@type': 'Answer', text: it.a } })),
 });
 
 /** Para meter JSON-LD en la página sin romper el HTML. */

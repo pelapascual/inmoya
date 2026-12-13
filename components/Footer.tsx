@@ -15,11 +15,12 @@ export function Footer() {
           <span className="ftr-slogan">Tu lugar, ya.</span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-          <a href="#">Quiénes somos</a>
-          <a href="#">Ayuda</a>
+          <Link href="/quienes-somos">Quiénes somos</Link>
+          <Link href="/mudarse-a-mendoza">Mudarse a Mendoza</Link>
+          <Link href="/ayuda">Ayuda</Link>
           <a href="#">Términos</a>
           <a href="#">Privacidad</a>
-          <a href="#">Denunciar un aviso</a>
+          <a href={"mailto:hola@inmoya.com.ar?subject=" + encodeURIComponent("Denunciar un aviso")}>Denunciar un aviso</a>
           <InstallButton className="ftr-app">Instalá la app</InstallButton>
           <PushButton className="ftr-app" label="Notificaciones" compact />
         </div>
