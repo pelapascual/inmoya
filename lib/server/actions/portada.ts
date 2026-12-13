@@ -52,6 +52,7 @@ export async function saveHome(fd: FormData) {
       show: on(fd, 'ig_show'),
       posts: t(fd, 'ig_posts', 1000).split(/\s+/).filter((u) => /^https:\/\/(www\.)?instagram\.com\/(p|reel)\/[\w-]+/.test(u)).slice(0, 6),
     },
+    sumate: { show: on(fd, 'sm_show'), title: or(t(fd, 'sm_title', 90), d.sumate.title), text: t(fd, 'sm_text', 200) },
     franquicia: { show: on(fd, 'fq_show'), title: or(t(fd, 'fq_title', 80), d.franquicia.title), text: t(fd, 'fq_text', 200) },
     zonas2: { show: on(fd, 'zz_show'), title: or(t(fd, 'zz_title', 80), d.zonas2.title) },
     inmos2: { show: on(fd, 'ii_show'), title: or(t(fd, 'ii_title', 80), d.inmos2.title) },

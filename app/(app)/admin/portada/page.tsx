@@ -91,6 +91,11 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Banner Sumá lo tuyo</h2><Show n="sm_show" v={h.sumate.show} l="Mostrar" /></div>
+          <div className="halves"><F n="sm_title" l="Título" v={h.sumate.title} max={90} /><F n="sm_text" l="Texto" v={h.sumate.text} max={200} /></div>
+          <p className="small muted" style={{ margin: 0 }}>Botones: Tu casa (Publicá tu casa), Tu inmobiliaria, Tu comercio y Tu servicio (registro con el tipo ya elegido).</p>
+        </section>
+        <section className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2>Banner Franquiciá InmoYa</h2><Show n="fq_show" v={h.franquicia.show} l="Mostrar" /></div>
           <div className="halves"><F n="fq_title" l="Título" v={h.franquicia.title} max={80} /><F n="fq_text" l="Texto" v={h.franquicia.text} max={200} /></div>
           <p className="small muted" style={{ margin: 0 }}>Lleva a la página /franquicias. Los interesados quedan en el CRM con la etiqueta &quot;franquicia&quot; y te llega un mail.</p>

@@ -17,6 +17,7 @@ export type HomeContent = {
   zonas2: { show: boolean; title: string };
   social: { instagram: string; show: boolean; posts: string[] };
   franquicia: { show: boolean; title: string; text: string };
+  sumate: { show: boolean; title: string; text: string };
   inmos2: { show: boolean; title: string };
   /** Orden de las filas de la portada (ids de HOME_SECTIONS). */
   orden: { ids: string[] };
@@ -52,7 +53,8 @@ export const HOME_DEFAULT: HomeContent = {
   social: { instagram: 'inmoya.arg', show: true, posts: [] },
   franquicia: { show: true, title: 'Llevá InmoYa a tu zona', text: 'Buscamos socios en cada ciudad y provincia. Te contamos las condiciones.' },
   inmos2: { show: true, title: 'Por inmobiliaria' },
-  orden: { ids: ['destacados', 'nuevos', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'instagram', 'franquicia'] },
+  sumate: { show: true, title: 'Sumá tu propiedad, tu negocio o tu servicio. Ya.', text: 'Publicás en minutos y te ve toda la gente que está buscando casa.' },
+  orden: { ids: ['destacados', 'nuevos', 'sumate', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'instagram', 'franquicia'] },
   servicios: {
     show: true,
     eyebrow: 'Después de encontrar casa',
@@ -80,6 +82,7 @@ export const HOME_DEFAULT: HomeContent = {
 export const HOME_SECTIONS: { id: string; label: string }[] = [
   { id: 'destacados', label: 'Destacados' },
   { id: 'nuevos', label: 'Lo nuevo (incluye las que usaron refresh)' },
+  { id: 'sumate', label: 'Banner Sumá lo tuyo (casa, negocio, servicio)' },
   { id: 'vistos', label: 'Lo más visto (últimos 30 días)' },
   { id: 'puntuados', label: 'Mejor puntuadas (sale cuando haya reseñas)' },
   { id: 'zonas', label: 'Por zona (pestañas por zona)' },
@@ -94,7 +97,13 @@ export const HOME_SECTIONS: { id: string; label: string }[] = [
 export const homeOrder = (ids: string[] | undefined) => {
   const ok = HOME_SECTIONS.map((x) => x.id);
   const out = (ids ?? []).filter((x, i, a) => ok.includes(x) && a.indexOf(x) === i);
-  return [...out, ...ok.filter((x) => !out.includes(x))];
+  // Una fila nueva que no estaba en lo guardado entra después de la que la precede de fábrica.
+  for (const x of ok) {
+    if (out.includes(x)) continue;
+    const prev = ok.slice(0, ok.indexOf(x)).reverse().find((y) => out.includes(y));
+    out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, x);
+  }
+  return out;
 };
 
 /** Mezcla lo guardado con los valores de fábrica (sección por sección). */

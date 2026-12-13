@@ -3251,3 +3251,15 @@ input[type='range'] {
 .guia-nums b { font: 700 22px var(--display); }
 .guia-cta { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 760px) { .guia-hero, .guia-cols { grid-template-columns: 1fr; } .guia-art { max-height: 140px; } }
+/* Banner "Sumá lo tuyo" en la Home */
+.sumate-band { display: flex; align-items: center; justify-content: space-between; gap: 18px 28px; flex-wrap: wrap; padding: 26px 28px; border-radius: 24px; background: radial-gradient(circle at 92% 10%, rgba(94, 224, 181, .35), transparent 45%), linear-gradient(120deg, #17153b, #13212c 60%, #1f3a4a); color: #fff; }
+.sumate-copy { flex: 1 1 300px; display: flex; flex-direction: column; gap: 6px; }
+.sumate-copy strong { font: 700 clamp(22px, 2.8vw, 32px)/1.12 var(--display); }
+.sumate-copy span { color: #cfe; font-size: 15px; }
+.sumate-btns { display: grid; grid-template-columns: repeat(2, minmax(140px, 1fr)); gap: 10px; flex: 1 1 320px; max-width: 460px; }
+.sumate-btns a { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: #5ee0b5; color: #13212c; font-weight: 700; text-decoration: none; transition: transform .15s, background .15s; }
+.sumate-btns a:nth-child(n+2) { background: rgba(255, 255, 255, .1); color: #fff; border: 1px solid rgba(255, 255, 255, .22); }
+.sumate-btns a:hover { transform: translateY(-2px); background: #7ff0c8; color: #13212c; }
+.sumate-btns b { font-size: 20px; }
+@media (prefers-reduced-motion: reduce) { .sumate-btns a { transition: none; } .sumate-btns a:hover { transform: none; } }
+@media (max-width: 520px) { .sumate-band { padding: 22px 18px; } .sumate-btns { gap: 8px; } .sumate-btns a { padding: 11px 12px; gap: 8px; font-size: 14px; } .sumate-btns b { font-size: 18px; } }
