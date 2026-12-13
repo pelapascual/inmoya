@@ -47,7 +47,7 @@ const base = [...RAW_PROPS, ...EXTRA_PROPS].map((p) => {
   };
 });
 
-const home = (p: { tipo: Prop['tipo'] }) => tipoDef(p.tipo).group === 'vivienda';
+const home = (p: { tipo: Prop['tipo']; op?: Op }) => tipoDef(p.tipo).group === 'vivienda' && p.op !== 'temporario';
 export const avgM2 = (op: Op, zona: ZoneId) => {
   const xs = base.filter((p) => p.op === op && p.zona === zona && home(p) && p.m2 > 0);
   return xs.length ? xs.reduce((s, p) => s + p.price / p.m2, 0) / xs.length : 0;
@@ -76,6 +76,7 @@ export const allProps = (): Prop[] => (LIVE.length ? [...LIVE, ...PROPS] : PROPS
 
 export const propById = (id: number) => LIVE.find((p) => p.id === id) ?? PROPS.find((p) => p.id === id);
 
+/** Venta en dólares; alquiler y temporario en pesos. */
 export const native = (p: { op: Op }): Currency => (p.op === 'venta' ? 'USD' : 'ARS');
 
 export const conv = (v: number, from: Currency, to: Currency, rate = DOLAR) =>

@@ -131,7 +131,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                           </div>
                         </div>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS') + (l.op === 'alquiler' ? '/mes' : '') : '—'}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, l.op === 'venta' ? 'USD' : 'ARS') + (l.op === 'alquiler' ? '/mes' : l.op === 'temporario' ? '/noche' : '') : '—'}</td>
                       <td>
                         <span className={pillCls(l.status)}>{STATUS_LABEL[l.status] ?? l.status}</span>
                         {l.reject_reason && <div className="tiny" style={{ color: 'var(--sun-d)', maxWidth: 180 }}>{l.reject_reason}</div>}

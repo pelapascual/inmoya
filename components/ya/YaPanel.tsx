@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ZONES, DOLAR, conv, fmtC, native, propById, propSlug, zoneName } from '@/lib/data';
 import { useLive } from '@/lib/live';
+import { OP_TXT } from '@/lib/temporario';
 import { loadRealSpots } from '@/lib/places-client';
 import { Filters, filtersFromParams, filtersToQuery, freshFilters, parseNatural, search, type Extra } from '@/lib/search';
 import { ZONE_ART } from '@/lib/zone-art';
@@ -29,7 +30,7 @@ function question(step: number, f: Filters) {
 
 function options(step: number, f: Filters): Opt[] {
   switch (STEPS[step]) {
-    case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }], ['Vender', { owner: 'venta' }], ['Poner en alquiler', { owner: 'alquiler' }]];
+    case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }], ['Temporario', { op: 'temporario' }], ['Vender', { owner: 'venta' }], ['Poner en alquiler', { owner: 'alquiler' }]];
     case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Fin de semana', { tipo: 'Quinta' }], ['Terreno', { tipo: 'Terreno' }], ['Finca', { tipo: 'Finca' }], ['Campo', { tipo: 'Estancia' }], ['Bodega', { tipo: 'Bodega' }], ['Local', { tipo: 'Local' }], ['Oficina', { tipo: 'Oficina' }], ['Consultorio', { tipo: 'Consultorio' }], ['Fondo de comercio', { tipo: 'Fondo' }], ['Galpón', { tipo: 'Galpon' }], ['Fábrica', { tipo: 'Industria' }], ['Hangar', { tipo: 'Hangar' }], ['Hotel o cabañas', { tipo: 'Hotel' }], ['Edificio', { tipo: 'Edificio' }], ['Cochera', { tipo: 'Cochera' }], ['Me da igual', { tipo: 'all' }]];
     case 'dorm': return [['1', { dorm: 1 }], ['2', { dorm: 2 }], ['3', { dorm: 3 }], ['4 o más', { dorm: 4 }]];
     case 'zona': return [...ZONES.map((z): Opt => [z.name, { zonas: [z.id] }]), ['Me da igual', { zonas: [] }], ['No sé, ayudame', { btc: true }]];
@@ -230,7 +231,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
                     <ZoneArt id={p.zona} />
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column' }}>
-                    <strong style={{ fontSize: 14 }}>{fmtC(conv(p.price, native(p), cur, DOLAR), cur)}{p.op === 'alquiler' ? '/mes' : ''}</strong>
+                    <strong style={{ fontSize: 14 }}>{fmtC(conv(p.price, native(p), cur, DOLAR), cur)}{OP_TXT[p.op].per}</strong>
                     <span className="small">{tipoDef(p.tipo).short} · {tipoDef(p.tipo).rooms ? `${p.dorms} dorm.` : attrsLine(p.tipo, p.attrs)[0] ?? `${(p.m2 || p.m2t).toLocaleString('es-AR')} m²`} · {p.barrio}, {zoneName(p.zona)}</span>
                   </span>
                 </Link>

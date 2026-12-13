@@ -3,6 +3,7 @@ import { db, now } from './db';
 import { ZONES, avgM2 } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
 import { isTipo, type Attrs } from '@/lib/tipos';
+import { opFrom } from '@/lib/temporario';
 
 /** Las propiedades reales usan ids desde 10000 en el sitio público, así no chocan con las de ejemplo. */
 export const PUBLIC_OFFSET = 10000;
@@ -67,7 +68,7 @@ export function toProp(r: Row): Prop {
   const a = (id * 2.399) % 6.283;
   const d = 14 + ((id * 7) % 30);
   const f = parseJSON<Feats>(r.feats, {});
-  const op = r.op === 'alquiler' ? 'alquiler' : 'venta';
+  const op = opFrom(r.op);
   // El sitio muestra venta en USD y alquiler en ARS; si cargaron en la otra moneda, se convierte al guardar.
   const ratio = r.m2 > 0 ? r.price / r.m2 / (avgM2(op, z.id) || r.price / r.m2) : 1;
   return {

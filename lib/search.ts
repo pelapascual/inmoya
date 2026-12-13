@@ -3,6 +3,7 @@ import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
 import { ATTRS, isTipo, tipoDef } from './tipos';
+import { isFree, opFrom, tempInfo } from './temporario';
 
 export type Extra = 'cochera' | 'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'priv' | 'drop';
 export type Sort = 'rel' | 'asc' | 'desc' | 'm2' | 'new';
@@ -36,6 +37,10 @@ export interface Filters {
   ax: string[];
   /** Mínimos de datos propios: hectáreas, altura libre, frente. */
   amin: Record<string, number>;
+  /** Temporarios: día de llegada ('AAAA-MM-DD'), noches y huéspedes. */
+  llegada: string;
+  noches: number;
+  hues: number;
 }
 
 export const freshFilters = (op: Op = 'venta'): Filters => ({
@@ -53,12 +58,15 @@ export const freshFilters = (op: Op = 'venta'): Filters => ({
   near: [],
   ax: [],
   amin: {},
+  llegada: '',
+  noches: 0,
+  hues: 0,
 });
 
 type SP = { get(k: string): string | null };
 
 export function filtersFromParams(sp: SP): Filters {
-  const op: Op = sp.get('op') === 'alquiler' ? 'alquiler' : 'venta';
+  const op: Op = opFrom(sp.get('op'));
   const f = freshFilters(op);
   const cur = sp.get('cur');
   if (cur === 'USD' || cur === 'ARS') f.cur = cur;
@@ -86,6 +94,10 @@ export function filtersFromParams(sp: SP): Filters {
     const [k, v] = kv.split(':');
     if (ATTRS.some((a) => a.k === k && a.type === 'num') && Number(v) > 0) f.amin[k] = Number(v);
   }
+  const ll = sp.get('llegada');
+  if (ll && /^\d{4}-\d\d-\d\d$/.test(ll)) f.llegada = ll;
+  f.noches = Math.min(60, Number(sp.get('noches') ?? 0) || 0);
+  f.hues = Math.min(30, Number(sp.get('hues') ?? 0) || 0);
   return f;
 }
 
@@ -107,6 +119,9 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   if (f.ax?.length) p.set('ax', f.ax.join(','));
   const am = Object.entries(f.amin ?? {}).filter(([, v]) => v > 0);
   if (am.length) p.set('amin', am.map(([k, v]) => `${k}:${v}`).join(','));
+  if (f.llegada) p.set('llegada', f.llegada);
+  if (f.noches) p.set('noches', String(f.noches));
+  if (f.hues) p.set('hues', String(f.hues));
   const s = p.toString();
   return s ? '?' + s : '';
 }
@@ -129,6 +144,12 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
   if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
   if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
+  if (f.op === 'temporario') {
+    const t = tempInfo(p);
+    if (f.hues && t.huespedes && t.huespedes < f.hues) return false;
+    if (f.llegada && !isFree(t.busy, f.llegada, Math.max(1, f.noches || t.minNoches))) return false;
+    if (f.llegada && f.noches && f.noches < t.minNoches) return false;
+  }
   if (f.q) {
     const hay = norm(`${p.calle} ${p.barrio} ${p.tipo} ${tipoDef(p.tipo).name} ${String(p.attrs?.rubro ?? '')} ${String(p.attrs?.cultivo ?? '')}`);
     if (!norm(f.q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w))) return false;
@@ -172,7 +193,14 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   const t = norm(text);
   const got: string[] = [];
   let next: Filters = { ...prev };
-  if (/alquil|renta/.test(t)) {
+  if (/temporari|por (dia|noche)|escapada|vacacion|finde largo|fin de semana largo|airbnb|cabana/.test(t)) {
+    next = { ...freshFilters('temporario'), extras: next.extras, near: next.near, tipo: next.tipo === 'Quinta' ? 'all' : next.tipo };
+    got.push('temporario');
+    const h = t.match(/(\d+)\s*(personas|huespedes|pax)/);
+    if (h) { next.hues = Math.min(30, Number(h[1])); got.push(h[1] + ' personas'); }
+    const n = t.match(/(\d+)\s*noches?/);
+    if (n) { next.noches = Math.min(60, Number(n[1])); got.push(n[1] + ' noches'); }
+  } else if (/alquil|renta/.test(t)) {
     next = { ...freshFilters('alquiler'), extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('alquiler');
   } else if (/compr|venta|vend/.test(t)) {
@@ -196,7 +224,7 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     ['Local', /\blocal\b|locales|comercial/, 'local'],
     ['Oficina', /oficina/, 'oficina'],
   ];
-  const ot = otros.find(([, re]) => re.test(t));
+  const ot = otros.find(([k, re]) => re.test(t) && !(k === 'Quinta' && next.op === 'temporario' && !/quinta|casa de campo/.test(t)));
   if (ot) {
     next.tipo = ot[0];
     got.push(ot[2]);

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Ficha } from '@/components/Ficha';
 import { PropertyCard } from '@/components/PropertyCard';
+import { OP_TXT } from '@/lib/temporario';
 import { BannerSlot } from '@/components/ads/Banner';
 import { NearPlaces } from '@/components/NearPlaces';
 import { PROPS, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const p = get((await params).slug);
   if (!p) return {};
   const title = `${p.title || propTitle(p)} ${p.op === 'venta' ? 'en venta' : 'en alquiler'} en ${p.barrio}, ${zoneSeoName(p.zona)}`;
-  const desc = `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${propTitle(p)}${p.m2 > 1 ? `, ${p.m2} m²` : ''}${p.baths ? `, ${p.baths} baño${p.baths > 1 ? 's' : ''}` : ''}${p.cochera ? ', cochera' : ''}${p.pileta ? ', pileta' : ''}. ${p.calle ? p.calle + ', ' : ''}${p.barrio}, ${zoneSeoName(p.zona)}, Mendoza.${p.description ? ' ' + p.description.slice(0, 80) : ''}`;
+  const desc = `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : p.op === 'temporario' ? '/noche' : ''} · ${propTitle(p)}${p.m2 > 1 ? `, ${p.m2} m²` : ''}${p.baths ? `, ${p.baths} baño${p.baths > 1 ? 's' : ''}` : ''}${p.cochera ? ', cochera' : ''}${p.pileta ? ', pileta' : ''}. ${p.calle ? p.calle + ', ' : ''}${p.barrio}, ${zoneSeoName(p.zona)}, Mendoza.${p.description ? ' ' + p.description.slice(0, 80) : ''}`;
   // La foto principal (en JPG liviano, que WhatsApp sí muestra). El ?v= cambia si cambia la foto, así no queda vieja en caché.
   const foto = p.photos?.[0];
   const ogImg = `/og/propiedad/${p.id}${foto ? `?v=${hashStr(foto)}` : ''}`;
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     robots: isRealProp(p) ? undefined : { index: false, follow: true },
     description: desc.slice(0, 300),
     alternates: { canonical: `/propiedad/${propSlug(p)}` },
-    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : ''} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: ogImg, alt: title }] },
+    openGraph: { siteName: 'inmoya', locale: 'es_AR', type: 'website', title, description: `${fmtC(p.price, native(p))}${OP_TXT[p.op].per} · ${p.barrio}, ${zoneName(p.zona)}`, images: [{ url: ogImg, alt: title }] },
     twitter: { card: 'summary_large_image', images: [ogImg] },
   };
 }

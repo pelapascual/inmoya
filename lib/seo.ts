@@ -24,6 +24,7 @@ export const slug = (s: string) =>
 export const OPS: { id: Op; slug: string; label: string; verbo: string }[] = [
   { id: 'venta', slug: 'venta', label: 'en venta', verbo: 'Comprar' },
   { id: 'alquiler', slug: 'alquiler', label: 'en alquiler', verbo: 'Alquilar' },
+  { id: 'temporario', slug: 'temporario', label: 'en alquiler temporario', verbo: 'Temporarios' },
 ];
 export const opDef = (op: Op) => OPS.find((o) => o.id === op)!;
 
@@ -133,7 +134,7 @@ export function landingTitle(l: Landing) {
 /** Link equivalente en el buscador (con todos los filtros). */
 export function landingSearchHref(l: Landing) {
   const q = new URLSearchParams();
-  if (l.op === 'alquiler') q.set('op', 'alquiler');
+  if (l.op !== 'venta') q.set('op', l.op);
   if (l.tipo) q.set('tipo', l.tipo);
   if (l.zona) q.set('zonas', l.zona);
   if (l.barrio) q.set('barrio', l.barrio);
