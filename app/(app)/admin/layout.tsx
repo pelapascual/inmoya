@@ -13,8 +13,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             (SELECT COUNT(*) FROM businesses WHERE verified = 0 AND cuit IS NOT NULL) ver,
             (SELECT COUNT(*) FROM charges WHERE status = 'informado') pay,
             (SELECT COUNT(*) FROM alert_hits h JOIN alerts a ON a.id = h.alert_id WHERE h.sent_at IS NULL AND a.status = 'activa') al,
-            (SELECT COUNT(*) FROM watch_events e JOIN watches w ON w.id = e.watch_id WHERE e.sent_at IS NULL AND w.active = 1) we`,
-  ).get() as { mod: number; ver: number; pay: number; al: number; we: number };
+            (SELECT COUNT(*) FROM watch_events e JOIN watches w ON w.id = e.watch_id WHERE e.sent_at IS NULL AND w.active = 1) we,
+            (SELECT COUNT(*) FROM listings WHERE featured_until > ?1 AND featured_until < ?1 + 3 * 86400000) dv`,
+  ).get(Date.now()) as { mod: number; ver: number; pay: number; al: number; we: number; dv: number };
   const items = [
     { href: '/admin', label: 'Métricas' },
     { href: '/admin/analitica', label: 'Analítica del sitio' },
@@ -23,6 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/negocios', label: 'Negocios' },
     { href: '/admin/cobros', label: 'Cobros', count: c.pay },
     { href: '/admin/alertas', label: 'Alertas y favoritos', count: c.al + c.we },
+    { href: '/admin/destacados', label: 'Destacados', count: c.dv },
     { href: '/admin/portada', label: 'Portada y textos' },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/temporadas', label: 'Temporadas' },

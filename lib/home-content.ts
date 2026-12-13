@@ -2,7 +2,7 @@ import type { ZoneId } from './types';
 
 // Textos de la portada. Se editan desde Super admin > Portada y textos; lo que no se toca usa estos valores.
 
-export type Featured = { kind: string; zone: ZoneId; where: string; title: string; price: string; detail: string; by: string; link?: string };
+export type Featured = { kind: string; zone: ZoneId; where: string; title: string; price: string; detail: string; by: string; link?: string; photo?: string };
 export type Service = { title: string; text: string; cta: string; link?: string };
 
 export type HomeContent = {
