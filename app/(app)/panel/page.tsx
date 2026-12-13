@@ -12,6 +12,11 @@ import { fmtC, propSlug, zoneName } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
 import { parseMedia } from '@/lib/media';
 import { AppCard } from '@/components/pwa/InstallApp';
+import { gestionState } from '@/lib/server/gestion';
+import { PanelGestionOffer } from '@/components/gestion/Promo';
+import { activateTrial, hideGestionOffer, subscribeGestion } from '@/lib/server/actions/gestion';
+import { gestionPrice, prices } from '@/lib/server/billing';
+import { ivaLabel } from '@/lib/server/payconf';
 import { PushButton } from '@/components/pwa/PushButton';
 
 const TABS = [['todas', 'Todas'], ['venta', 'Venta'], ['alquiler', 'Alquiler'], ['otras', 'Pausadas y borradores']] as const;
@@ -32,9 +37,10 @@ const OK: Record<string, string> = {
 };
 const pillCls = (s: string) => (s === 'activa' ? 'pill' : s === 'revision' || s === 'reservada' ? 'pill w' : s === 'rechazada' ? 'pill b' : 'pill n');
 
-export default async function PanelHome({ searchParams }: { searchParams: Promise<{ f?: string; ok?: string; bienvenida?: string }> }) {
+export default async function PanelHome({ searchParams }: { searchParams: Promise<{ f?: string; ok?: string; bienvenida?: string; l?: string }> }) {
   const sp = await searchParams;
   const { biz } = await requireBusiness();
+  const ges = gestionState(biz);
   const all = db().prepare('SELECT * FROM listings WHERE business_id = ? ORDER BY updated_at DESC').all(biz.id) as unknown as ListingRow[];
   const f = sp.f ?? 'todas';
   const list = all.filter((l) => (f === 'todas' ? true : f === 'otras' ? !['activa', 'reservada'].includes(l.status) : l.op === f));
@@ -46,7 +52,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
   const newLeads = (db().prepare("SELECT COUNT(*) n FROM leads WHERE business_id = ? AND status = 'nueva'").get(biz.id) as { n: number }).n;
   const plan = getSetting<Plan[]>('plans', DEFAULT_PLANS).find((p) => p.id === biz.plan) ?? DEFAULT_PLANS[0];
   const month = new Date().toISOString().slice(0, 7);
-  const st = parseJSON<{ featMonth?: string; featUsed?: number }>(biz.settings, {});
+  const st = parseJSON<{ featMonth?: string; featUsed?: number; gesOffer?: string }>(biz.settings, {});
   const featUsed = st.featMonth === month ? st.featUsed ?? 0 : 0;
   const bal = bumpBalance(biz);
   const waits = bumpWaits(biz.id);
@@ -70,7 +76,16 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
         </div>
         <Link href="/panel/propiedades/nueva" className="btn btn-primary">+ Cargar propiedad</Link>
       </div>
+      {sp.ok === 'alquilada' && (
+        <div className="okmsg row sb" role="status">
+          <span>¡Alquilada! {ges.active ? '¿La pasás a inmoya Gestión? Armamos la propiedad, el inquilino de la consulta y el contrato, enlazados a este aviso.' : 'Con inmoya Gestión llevás los cobros, aumentos e impuestos de este alquiler.'}</span>
+          <a className="btn sm btn-primary" href={ges.active ? `/gestion/contratos/nuevo?listing=${Number(sp.l) || ''}` : '/gestion/activar'}>{ges.active ? 'Pasar a Gestión' : 'Conocé Gestión'}</a>
+        </div>
+      )}
       {sp.ok && OK[sp.ok] && <div className={['limite', 'impago', 'sin-destacados', 'sin-refresh', 'espera', 'no-activa'].includes(sp.ok) ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
+      {!ges.active && st.gesOffer !== 'oculta' && (
+        <PanelGestionOffer price={gestionPrice()} iva={ivaLabel()} trial={prices().gestion_trial || 30} canTrial={!ges.status} onTrial={activateTrial} onBuy={subscribeGestion} onHide={hideGestionOffer} />
+      )}
       <AppCard />
       <div className="row" style={{ alignItems: 'center', gap: 10 }}><PushButton kind="negocio" className="btn btn-line sm" label="Avisarme cada consulta en este dispositivo" /></div>
 

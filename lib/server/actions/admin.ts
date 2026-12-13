@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { db, getSetting, now, setSetting, slugify } from '../db';
 import { requireAdmin } from '../auth';
 import { PUBLIC_OFFSET } from '../listings';
+import { prices } from '../billing';
 import { DEFAULT_PLANS, PLAN_IDS, planRefresh, type Plan } from '@/lib/plans';
 import type { FormState } from './auth';
 import { geoMap } from '../geo-state';
@@ -40,7 +41,25 @@ export async function viewAs(fd: FormData) {
   await requireAdmin();
   (await cookies()).set('iy_as', String(Number(fd.get('id'))), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 3600 });
   const next = String(fd.get('next') || '');
-  redirect(/^\/panel(\/[\w/-]*)?$/.test(next) ? next : '/panel');
+  redirect(/^\/(panel|gestion)(\/[\w/-]*)?$/.test(next) ? next : '/panel');
+}
+
+/**
+ * El super admin le da (o le saca) inmoya Gestión a un negocio, sin que tenga que contratarlo:
+ * prueba gratis, cortesía (gratis por N meses o sin vencimiento), abono pago (se le cobra cada mes) o sin Gestión.
+ */
+export async function setGestion(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const mode = String(fd.get('mode'));
+  const months = Math.max(0, Math.min(60, Number(fd.get('months')) || 0));
+  const DAY = 864e5;
+  const t = now();
+  if (mode === 'prueba') db().prepare("UPDATE businesses SET gestion_status = 'prueba', gestion_until = ? WHERE id = ?").run(t + (prices().gestion_trial || 30) * DAY, id);
+  if (mode === 'cortesia') db().prepare("UPDATE businesses SET gestion_status = 'cortesia', gestion_until = ? WHERE id = ?").run(months ? t + months * 30 * DAY : null, id);
+  if (mode === 'activa') db().prepare("UPDATE businesses SET gestion_status = 'activa', gestion_until = MAX(COALESCE(gestion_until, 0), ?) WHERE id = ?").run(t + 30 * DAY, id);
+  if (mode === 'no') db().prepare('UPDATE businesses SET gestion_status = NULL, gestion_until = NULL WHERE id = ?').run(id);
+  revalidatePath('/admin/negocios');
 }
 
 /** Todo lo publicado: pausar, volver a activar o bajar una propiedad desde el super admin. */

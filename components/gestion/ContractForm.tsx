@@ -2,26 +2,30 @@ import { saveContract } from '@/lib/server/actions/gestion';
 import { CURRENCIES, EVERY, INDICES, everyLabel } from '@/lib/gestion';
 import type { GContract, GPerson, GUnit } from '@/lib/server/gestion';
 
-export function ContractForm({ c, units, people, unit }: { c?: GContract; units: GUnit[]; people: GPerson[]; unit?: number }) {
+export type FromListing = { id: number; name: string; unit: number | null; rent: number; currency: string; leads: { id: number; name: string; contact: string }[] };
+
+export function ContractForm({ c, units, people, unit, from }: { c?: GContract; units: GUnit[]; people: GPerson[]; unit?: number; from?: FromListing }) {
   const tenants = people.filter((p) => p.role === 'inquilino');
   const guarantors = people.filter((p) => p.role === 'garante');
   const gsel: number[] = c ? JSON.parse(c.guarantors || '[]') : [];
   return (
     <form action={saveContract} style={{ display: 'grid', gap: 16 }}>
       {c && <input type="hidden" name="id" value={c.id} />}
-      <input type="hidden" name="back" value={c ? `/gestion/contratos/${c.id}` : `/gestion/contratos/nuevo${unit ? `?unit=${unit}` : ''}`} />
+      <input type="hidden" name="back" value={c ? `/gestion/contratos/${c.id}` : from ? `/gestion/contratos/nuevo?listing=${from.id}` : `/gestion/contratos/nuevo${unit ? `?unit=${unit}` : ''}`} />
       <section className="card">
         <h2>Propiedad e inquilino</h2>
         <div className="f2">
           <label className="fld"><span>Propiedad</span>
-            <select className="inp" name="unit_id" defaultValue={c?.unit_id ?? unit ?? ''} required>
+            <select className="inp" name="unit_id" defaultValue={c?.unit_id ?? (from ? (from.unit ?? `listing:${from.id}`) : unit) ?? ''} required>
               <option value="" disabled>Elegí una</option>
+              {from && !from.unit && <option value={`listing:${from.id}`}>{from.name} (del aviso)</option>}
               {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           </label>
           <label className="fld"><span>Inquilino</span>
-            <select className="inp" name="tenant_id" defaultValue={c?.tenant_id ?? ''}>
+            <select className="inp" name="tenant_id" defaultValue={c?.tenant_id ?? (from?.leads[0] ? `lead:${from.leads[0].id}` : '')}>
               <option value="">{tenants.length ? 'Nuevo (cargalo abajo)' : 'Cargalo abajo'}</option>
+              {from?.leads.map((l) => <option key={'l' + l.id} value={`lead:${l.id}`}>{l.name} · consultó por el aviso ({l.contact})</option>)}
               {tenants.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
@@ -53,8 +57,8 @@ export function ContractForm({ c, units, people, unit }: { c?: GContract; units:
             </label>
           )}
           {!c && <label className="fld"><span>Termina (opcional)</span><input className="inp" type="date" name="end" /></label>}
-          <label className="fld"><span>Alquiler mensual</span><input className="inp" name="rent" inputMode="numeric" defaultValue={c?.rent} placeholder="450000" required /></label>
-          <label className="fld"><span>Moneda</span><select className="inp" name="currency" defaultValue={c?.currency ?? 'ARS'}>{CURRENCIES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
+          <label className="fld"><span>Alquiler mensual</span><input className="inp" name="rent" inputMode="numeric" defaultValue={c?.rent ?? (from?.rent || undefined)} placeholder="450000" required /></label>
+          <label className="fld"><span>Moneda</span><select className="inp" name="currency" defaultValue={c?.currency ?? (from?.currency === 'USD' ? 'USD' : 'ARS')}>{CURRENCIES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
           <label className="fld"><span>Se paga hasta el día</span><input className="inp" type="number" min={1} max={28} name="pay_day" defaultValue={c?.pay_day ?? 10} /></label>
           <label className="fld"><span>Depósito</span><input className="inp" name="deposit" inputMode="numeric" defaultValue={c?.deposit || ''} placeholder="Un mes de alquiler" /></label>
           <label className="fld"><span>Comisión de administración (%)</span><input className="inp" name="commission" inputMode="decimal" defaultValue={c?.commission || ''} placeholder="Ej: 5" /></label>

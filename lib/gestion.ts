@@ -109,4 +109,4 @@ export const TEMPLATES: { id: string; label: string; text: (c: MsgCtx) => string
   { id: 'fin', label: 'Fin de contrato', text: (c) => `¡Hola ${c.tenant}! Te recordamos que tu contrato de ${c.unit} termina el ${c.end}. ¿Querés que hablemos de la renovación? ${c.biz}` },
   { id: 'boleta', label: 'Impuesto o servicio a pagar', text: (c) => `¡Hola ${c.tenant}! Te recordamos que ${c.bill} de ${c.unit}${c.amount ? ` (${c.amount})` : ''} vence el ${c.due}. Cuando lo pagues, mandanos el comprobante. ¡Gracias! ${c.biz}` },
 ];
-export const templateLabel = (id: string) => TEMPLATES.find((t) => t.id === id)?.label ?? (id === 'libre' ? 'Mensaje' : id);
+export const templateLabel = (id: string) => TEMPLATES.find((t) => t.id === id)?.label ?? ({ libre: 'Mensaje', liquidacion: 'Liquidación', recibo: 'Recibo' } as Record<string, string>)[id] ?? id;

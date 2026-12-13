@@ -31,6 +31,8 @@ export default async function GestionLayout({ children }: { children: React.Reac
         { href: '/gestion/contratos', label: 'Contratos', count: c.contracts },
         { href: '/gestion/cobros', label: 'Cobros del alquiler', count: c.late },
         { href: '/gestion/impuestos', label: 'Impuestos y servicios', count: c.bills },
+        { href: '/gestion/liquidaciones', label: 'Liquidaciones' },
+        { href: '/gestion/plantillas', label: 'Modelos de contrato' },
         { href: '/gestion/mensajes', label: 'Mensajes' },
         { href: '/gestion/pagos', label: 'Pagos', count: c.debt },
         { href: '/gestion/activar', label: 'Mi cuenta' },
@@ -55,7 +57,7 @@ export default async function GestionLayout({ children }: { children: React.Reac
           head={
             <div className="biz">
               <img className="av ges-av" src="/icons/ges-192.png" alt="" width={40} height={40} />
-              <div><b>{biz.name}</b><span>{st.trial && st.active ? `Prueba gratis · ${st.daysLeft} ${st.daysLeft === 1 ? 'día' : 'días'}` : st.active ? 'inmoya Gestión' : st.status ? 'Abono vencido' : 'Sin activar'}</span></div>
+              <div><b>{biz.name}</b><span>{st.trial && st.active ? `Prueba gratis · ${st.daysLeft} ${st.daysLeft === 1 ? 'día' : 'días'}` : st.status === 'cortesia' && st.active ? 'inmoya Gestión · de regalo' : st.active ? 'inmoya Gestión' : st.status ? 'Abono vencido' : 'Sin activar'}</span></div>
             </div>
           }
         />

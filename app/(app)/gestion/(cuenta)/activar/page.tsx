@@ -48,6 +48,7 @@ export default async function Activar({ searchParams }: { searchParams: Promise<
         <section className="card">
           <h2>Mi abono</h2>
           {st.trial && <p style={{ margin: 0 }}>Estás en la <b>prueba gratis</b>: {st.active ? `te quedan ${st.daysLeft} días (hasta el ${until}).` : `terminó el ${until}.`} Para seguir, contratá el abono: <GPrice p={gp} iva={iva} />. Todo lo que cargaste queda guardado.</p>}
+          {st.status === 'cortesia' && <p style={{ margin: 0 }}>Tenés inmoya Gestión <b>de regalo</b>{st.forever ? '' : ` hasta el ${until}`}. ¡Que lo disfrutes!</p>}
           {st.status === 'activa' && <p style={{ margin: 0 }}>Abono <b>activo</b>, pagado hasta el {until}. Cada mes te llega el cobro en Pagos.</p>}
           {st.status === 'baja' && <p style={{ margin: 0 }}>Diste de baja el abono. {st.active ? `Podés usarlo hasta el ${until}.` : `Terminó el ${until}.`} Lo que cargaste queda guardado por si volvés.</p>}
           <div className="row">

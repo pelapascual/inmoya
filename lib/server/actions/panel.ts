@@ -176,6 +176,8 @@ export async function setStatus(fd: FormData) {
   checkWatches(id);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
   revalidatePath('/panel');
+  // Se alquiló: le ofrecemos pasarla a inmoya Gestión (con el inquilino y el contrato ya armados).
+  if (to === 'vendida' && l.op === 'alquiler') redirect(`/panel?ok=alquilada&l=${id}`);
 }
 
 /** Pausar o volver a publicar varias juntas (cada negocio, solo las suyas). */
