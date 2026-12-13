@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db, now } from '@/lib/server/db';
 import { businessOf, isAdminEmail, startSession } from '@/lib/server/auth';
+import { touchContact } from '@/lib/server/crm';
 
 export async function GET(req: NextRequest) {
   const fail = () => NextResponse.redirect(new URL('/entrar?e=google', req.url));
@@ -29,9 +30,11 @@ export async function GET(req: NextRequest) {
   const email = String(info.email).toLowerCase();
   let u = db().prepare('SELECT id FROM users WHERE google_sub = ? OR email = ?').get(info.sub, email) as { id: number } | undefined;
   if (u) db().prepare('UPDATE users SET google_sub = ?, name = COALESCE(name, ?) WHERE id = ?').run(info.sub, info.name ?? null, u.id);
-  else
+  else {
     u = { id: Number(db().prepare('INSERT INTO users (email, name, google_sub, role, created_at) VALUES (?,?,?,?,?)')
       .run(email, info.name ?? null, info.sub, isAdminEmail(email) ? 'admin' : 'user', now()).lastInsertRowid) };
+    if (!isAdminEmail(email)) touchContact({ name: info.name ?? null, email, source: 'registro' });
+  }
   await startSession(u.id);
   const next = /^\/(panel|admin|sumate)/.test(saved.next) ? saved.next : businessOf(u.id) ? '/panel' : isAdminEmail(email) ? '/admin' : '/sumate';
   const res = NextResponse.redirect(new URL(next, origin));

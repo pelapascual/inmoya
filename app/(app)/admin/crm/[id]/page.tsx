@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/server/db';
-import { ROLES, STAGES, birthLabel, daysToBirthday, peopleOf, roleName, timeline, type Contact, type Person } from '@/lib/server/crm';
+import { ROLES, STAGES, birthLabel, daysToBirthday, peopleOf, roleName, segmentOf, timeline, type Contact, type Person } from '@/lib/server/crm';
+import { gestionMatchesOf, gRoleLabel } from '@/lib/server/crm-gestion';
 import { deletePerson, forgetContact, savePerson, updateContact } from '@/lib/server/actions/crm';
 import { waNumber } from '@/lib/server/billing';
 import { viewAs } from '@/lib/server/actions/admin';
@@ -14,6 +15,8 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
   const c = db().prepare('SELECT * FROM contacts WHERE id = ?').get(Number((await params).id)) as Contact | undefined;
   if (!c) notFound();
   const items = timeline(c);
+  const inGestion = gestionMatchesOf(c);
+  const seg = segmentOf(c);
   const people = peopleOf(c.id);
   const extra: Record<string, string> = JSON.parse(c.extra || '{}');
   const tags: string[] = JSON.parse(c.tags);
@@ -25,7 +28,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
         <div>
           <p className="small"><Link href="/admin/crm">← CRM</Link></p>
           <h1>{c.name || c.email || c.whatsapp}</h1>
-          <p>{c.kind === 'negocio' ? 'Negocio' : 'Persona que busca'} · desde el {new Date(c.first_at).toLocaleDateString('es-AR')}{c.city ? ` · ${c.city}` : ''}{c.consent ? ' · aceptó que le escribamos' : ''}</p>
+          <p>{seg === 'negocio' ? 'Negocio' : seg === 'busca' ? 'Persona que busca propiedad' : 'Se registró en el sitio'} · desde el {new Date(c.first_at).toLocaleDateString('es-AR')}{c.city ? ` · ${c.city}` : ''}{c.consent ? ' · aceptó que le escribamos' : ''}</p>
         </div>
         <div className="row">
           {wa && <a className="btn btn-mint" href={`https://wa.me/${wa}`} target="_blank" rel="noopener">WhatsApp</a>}
@@ -33,6 +36,13 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
           {c.business_id && <form action={viewAs}><input type="hidden" name="id" value={c.business_id} /><button className="btn btn-dark">Ver su panel</button></form>}
         </div>
       </div>
+      {inGestion.length > 0 && (
+        <p className="crm-priv small" role="note">
+          También figura en inmoya Gestión como{' '}
+          {inGestion.map((g, i) => <span key={g.id}>{i > 0 && ', '}<Link href={`/admin/crm/gestion/${g.id}`}><b>{gRoleLabel(g.role).toLowerCase()}</b> de {g.biz}</Link></span>)}.
+          {' '}Esos datos son de la inmobiliaria: usalos solo para ayudar.
+        </p>
+      )}
       {ok && <div className="okmsg" role="status">{ok === 'persona' ? 'Persona guardada.' : 'Persona quitada.'}</div>}
       <section className="card">
         <div className="row" style={{ justifyContent: 'space-between' }}>
