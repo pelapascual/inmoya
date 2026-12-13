@@ -3297,3 +3297,4 @@ input[type='range'] {
 .lang-pick:not(.a11y-row) button[aria-pressed='true'] { background: #5ee0b5; color: #13212c; border-color: #5ee0b5; }
 .a11y-btn { position: relative; }
 .lang-badge { position: absolute; top: -6px; right: -6px; background: #5ee0b5; color: #13212c; font: 800 10px/1 var(--body); padding: 3px 4px; border-radius: 6px; }
+.ya-faq-link { font-weight: 700; white-space: nowrap; }

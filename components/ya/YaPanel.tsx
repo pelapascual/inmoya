@@ -11,9 +11,10 @@ import { ZONE_ART } from '@/lib/zone-art';
 import { ZoneArt } from '../ZoneArt';
 import { track } from '@/lib/track';
 import { Mic } from './Mic';
+import { moyaFaq, moyaRewrite, type MoyaCfg } from '@/lib/moya';
 import { attrsLine, tipoDef } from '@/lib/tipos';
 
-type Msg = { from: 'bot' | 'me'; text: string; ids?: number[] };
+type Msg = { from: 'bot' | 'me'; text: string; ids?: number[]; link?: string };
 const STEPS = ['op', 'tipo', 'dorm', 'zona', 'precio', 'extras', 'done'] as const;
 type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: boolean; close?: boolean; btc?: boolean; owner?: 'venta' | 'alquiler' }];
 
@@ -60,6 +61,14 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
   const [f, setF] = useState<Filters>(() => (path === '/buscar' ? filtersFromParams(sp) : freshFilters()));
   const [step, setStep] = useState(0);
   const [msgs, setMsgs] = useState<Msg[]>([HELLO]);
+  const moya = useRef<MoyaCfg | null>(null);
+  useEffect(() => {
+    fetch('/api/moya').then((r) => (r.ok ? r.json() : null)).then((c: MoyaCfg | null) => {
+      if (!c) return;
+      moya.current = c;
+      if (c.saludo) setMsgs((xs) => (xs.length === 1 && xs[0] === HELLO ? [{ ...HELLO, text: c.saludo + '\n' + OP_Q }] : xs));
+    }).catch(() => {});
+  }, []);
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
@@ -168,9 +177,17 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
       toOwner(ownerOp(text));
       return;
     }
-    const { next, got } = parseNatural(text, f);
+    // Lo que le enseñaron desde el super admin: preguntas frecuentes y palabras nuevas.
+    const faq = moya.current ? moyaFaq(text, moya.current) : null;
+    if (faq) {
+      track('ya_faq', { name: faq.claves.split(',')[0].trim() });
+      botSay({ from: 'bot', text: faq.resp, link: faq.link });
+      return;
+    }
+    const { next, got } = parseNatural(moya.current ? moyaRewrite(text, moya.current) : text, f);
     track('ya_text', { text, understood: got });
     if (!got.length) {
+      track('ya_miss', { text });
       botSay({ from: 'bot', text: 'No te entendí del todo. Probá con algo como "depto 2 dorm en Ciudad hasta 900 mil pesos", o usá los botones.' });
       return;
     }
@@ -222,7 +239,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
       <div className="ya-log" ref={log} aria-live="polite">
         {msgs.map((m, i) => (
           <div key={i} style={{ display: 'contents' }}>
-            <div className={'bub ' + (m.from === 'bot' ? 'bot' : 'me')}>{m.text}</div>
+            <div className={'bub ' + (m.from === 'bot' ? 'bot' : 'me')}>{m.text}{m.link && <> <Link href={m.link} onClick={onClose} className="ya-faq-link">Ver más →</Link></>}</div>
             {m.ids?.map((id, j) => {
               const p = propById(id)!;
               const cur = f.cur;
