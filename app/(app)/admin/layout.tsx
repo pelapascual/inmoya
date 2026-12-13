@@ -28,6 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/alertas', label: 'Alertas y favoritos', count: c.al + c.we },
     { href: '/admin/destacados', label: 'Destacados', count: c.dv },
     { href: '/admin/portada', label: 'Portada y textos' },
+    { href: '/admin/contenido', label: 'Contenido (placas y guías)' },
     { href: '/admin/banners', label: 'Banners y publicidad' },
     { href: '/admin/temporadas', label: 'Temporadas' },
     { href: '/admin/push', label: 'Notificaciones push' },

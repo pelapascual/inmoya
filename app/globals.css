@@ -3235,3 +3235,19 @@ input[type='range'] {
 .ig-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .ig-posts iframe { width: 100%; height: 480px; border: 0; border-radius: 16px; background: var(--card); }
 .ftr-ig { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
+
+/* ——— Guías de barrios ——— */
+.guia { padding-top: 16px; padding-bottom: 40px; }
+.guia-card { text-decoration: none; color: inherit; }
+.guia-hero { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 20px; border-radius: 26px; padding: 28px 32px; margin: 12px 0 22px; color: #13212c; }
+.guia-hero h1 { font-size: clamp(32px, 5vw, 56px); margin: 4px 0 8px; }
+.guia-art { width: 100%; max-height: 220px; }
+.guia-cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+.guia-txt { padding: 22px; line-height: 1.6; }
+.guia-txt h2 { margin-top: 0; }
+.guia-list { margin: 0 0 12px; padding-left: 20px; }
+.guia-nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.guia-nums .card { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.guia-nums b { font: 700 22px var(--display); }
+.guia-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px) { .guia-hero, .guia-cols { grid-template-columns: 1fr; } .guia-art { max-height: 140px; } }

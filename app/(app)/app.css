@@ -342,3 +342,6 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .pub-list .thumb { width: 52px; height: 40px; flex-shrink: 0; }
 .pub-list b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-order { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.ct-item { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.ct-prev { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; background: var(--bg); }

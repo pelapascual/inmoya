@@ -24,6 +24,7 @@ export function Footer() {
           <a href="#">Términos</a>
           <a href="#">Privacidad</a>
           <a href="#">Denunciar un aviso</a>
+          <Link href="/barrios">Guías de barrios</Link>
           <Link href="/franquicias">Franquicias</Link>
           <InstallButton className="ftr-app">Instalá la app</InstallButton>
           <PushButton className="ftr-app" label="Notificaciones" compact />

@@ -1,0 +1,34 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ZONES } from '@/lib/data';
+import { liveRegions } from '@/lib/geo';
+import { ZoneArt } from '@/components/ZoneArt';
+import { ZONE_ART } from '@/lib/zone-art';
+
+export const metadata: Metadata = {
+  title: 'Guías de barrios: cómo es vivir en cada zona',
+  description: 'Guías de cada barrio y zona: cómo es vivir ahí, precios del m², qué hay cerca y las propiedades en venta y alquiler.',
+  alternates: { canonical: '/barrios' },
+};
+
+export default function Barrios() {
+  return (
+    <main className="wrap guia">
+      <h1 className="display" style={{ margin: '8px 0 4px' }}>Guías de barrios</h1>
+      <p className="lead" style={{ marginTop: 0 }}>Cómo es vivir en cada zona, cuánto sale el m² y qué hay cerca.</p>
+      {liveRegions().map((r) => (
+        <section key={r.region.slug} className="section">
+          <h2 className="h2">{r.region.name} <span className="small muted">· {r.province.name}</span></h2>
+          <div className="grid-cards">
+            {ZONES.filter((z) => z.region === r.region.slug).map((z) => (
+              <Link key={z.id} href={`/barrios/${z.id}`} className="pcard guia-card">
+                <div className="cover" style={{ background: ZONE_ART[z.id].bg }}><ZoneArt id={z.id} className="art" /></div>
+                <div className="pbody"><strong style={{ fontSize: 18 }}>Vivir en {z.name}</strong><span className="small">{z.blurb}</span></div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+    </main>
+  );
+}

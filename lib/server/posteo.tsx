@@ -77,7 +77,7 @@ export function postData(l: ListingRow, biz: Business): PostData {
     l.cochera ? (l.cochera > 1 ? `${l.cochera} cocheras` : 'Cochera') : '',
   ].filter(Boolean);
   return {
-    op: l.op === 'alquiler' ? 'alquiler' : 'venta',
+    op: l.op === 'alquiler' ? 'alquiler' : l.op === 'temporario' ? 'temporario' : 'venta',
     tipo: l.tipo,
     title: l.title?.trim() || title,
     barrio: l.barrio || '',
@@ -102,7 +102,7 @@ export async function postImage(o: { fmt: PostFmt; d: PostData; photo?: string; 
   const initials = o.d.bizName.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
   const where = placeLine(o.d.barrio, o.d.zona);
   const handle = o.d.bizInstagram ? `@${o.d.bizInstagram}` : o.d.bizName;
-  const opLabel = o.d.op === 'venta' ? 'EN VENTA' : 'EN ALQUILER';
+  const opLabel = o.d.op === 'venta' ? 'EN VENTA' : o.d.op === 'temporario' ? 'TEMPORARIO' : 'EN ALQUILER';
   const facts = o.d.facts.slice(0, 4);
 
   const chip = (

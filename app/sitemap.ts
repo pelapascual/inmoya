@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { landingSitemap } from '@/components/seo/LandingPage';
-import { propSlug } from '@/lib/data';
+import { ZONES, propSlug } from '@/lib/data';
 import { abs } from '@/lib/seo';
 import { publicProps } from '@/lib/server/listings';
 import { db } from '@/lib/server/db';
@@ -19,6 +19,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/publica-tu-casa'), changeFrequency: 'monthly', priority: 0.6 },
     { url: abs('/servicios'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
+    { url: abs('/barrios'), changeFrequency: 'weekly', priority: 0.7 },
+    ...ZONES.map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),
+    { url: abs('/franquicias'), changeFrequency: 'monthly', priority: 0.3 },
   ];
   try {
     for (const l of landingSitemap()) out.push({ url: abs(l.path), lastModified: now, changeFrequency: 'daily', priority: l.path.split('/').length <= 3 ? 0.9 : 0.7 });
