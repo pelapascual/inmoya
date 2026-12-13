@@ -11,6 +11,7 @@ import { ZONE_ART } from '@/lib/zone-art';
 import type { Op, ZoneId } from '@/lib/types';
 import { track } from '@/lib/track';
 import type { HomeContent } from '@/lib/home-content';
+import { Mic } from '@/components/ya/Mic';
 
 const counts = countByZone('venta');
 const countsA = countByZone('alquiler');
@@ -48,6 +49,7 @@ export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', 
     setMode(m);
   };
   const [q, setQ] = useState('');
+  const [micMsg, setMicMsg] = useState('');
   const z = hover ? hz(hover) : null;
   const go = (id: ZoneId) => {
     track('stage_zone', { zone: id });
@@ -157,8 +159,10 @@ export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', 
             <div className="ya-composer-row">
               <label htmlFor="stage-q" className="sr-only">Qué buscás</label>
               <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
+              <Mic onText={(t, final) => (final ? (setQ(t), setMicMsg(''), ask(t)) : setQ(t))} onFail={setMicMsg} />
               <button className="btn btn-primary" type="submit">Preguntarle a Moya</button>
             </div>
+            {micMsg && <p className="ya-mic-msg" role="status">{micMsg}</p>}
             </>
           )}
         </form>

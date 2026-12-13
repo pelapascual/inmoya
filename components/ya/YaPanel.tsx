@@ -10,6 +10,7 @@ import { Filters, filtersFromParams, filtersToQuery, freshFilters, parseNatural,
 import { ZONE_ART } from '@/lib/zone-art';
 import { ZoneArt } from '../ZoneArt';
 import { track } from '@/lib/track';
+import { Mic } from './Mic';
 import { attrsLine, tipoDef } from '@/lib/tipos';
 
 type Msg = { from: 'bot' | 'me'; text: string; ids?: number[] };
@@ -255,8 +256,13 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
       <form className="row" style={{ padding: '10px 12px 12px', gap: 8, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); send(); }}>
         <label htmlFor="ya-in" className="sr-only">Escribile a Moya</label>
         <input ref={input} id="ya-in" className="input" style={{ flex: 1, minWidth: 0, borderRadius: 12 }} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ej: casa con pileta en Chacras" autoComplete="off" />
+        <Mic
+          onText={(t, final) => (final ? (setDraft(''), send(t)) : setDraft(t))}
+          onFail={(why) => botSay({ from: 'bot', text: why })}
+        />
         <button className="btn btn-primary" type="submit">Enviar</button>
       </form>
     </section>
   );
 }
+

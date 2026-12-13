@@ -3280,3 +3280,12 @@ input[type='range'] {
   .sumate-rot > .sumate-band { grid-area: auto; animation: none; }
   .sumate-dots { display: none; }
 }
+/* Micrófono de Moya */
+.ya-mic { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.ya-mic:hover { border-color: #5ee0b5; }
+.ya-mic.on { background: #e5484d; border-color: #e5484d; color: #fff; animation: ya-mic-pulse 1.2s infinite; }
+@keyframes ya-mic-pulse { 0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .55); } 100% { box-shadow: 0 0 0 12px rgba(229, 72, 77, 0); } }
+@media (prefers-reduced-motion: reduce) { .ya-mic.on { animation: none; } }
+.ya-composer-row .ya-mic { height: auto; min-height: 44px; align-self: stretch; background: rgba(255, 255, 255, .08); color: inherit; border-color: rgba(255, 255, 255, .25); }
+.ya-composer-row .ya-mic.on { background: #e5484d; border-color: #e5484d; color: #fff; }
+.ya-mic-msg { margin: 8px 2px 0; font-size: 13px; color: #cfe; }
