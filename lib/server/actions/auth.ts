@@ -6,12 +6,13 @@ import { OWNER_TEMP_PASS, businessOf, checkPassword, clearTries, currentUser, en
 import { KINDS } from '@/lib/plans';
 import { touchContact } from '../crm';
 import { mailSignup } from '../notify';
+import { startTrial } from '../gestion';
 import { ZONES } from '@/lib/data';
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 120;
-const safeNext = (n: unknown) => (typeof n === 'string' && /^\/(panel|admin|sumate)(\/|$|\?)/.test(n) ? n : null);
+const safeNext = (n: unknown) => (typeof n === 'string' && /^\/(panel|admin|sumate|gestion)(\/|$|\?)/.test(n) ? n : null);
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get('email') || '').trim().toLowerCase();
@@ -31,7 +32,9 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (temp) redirect('/admin/clave');
   const next = safeNext(fd.get('next'));
   if (next) redirect(next);
-  redirect(u.role === 'admin' || isAdminEmail(email) ? (businessOf(u.id) ? '/panel' : '/admin') : '/panel');
+  const b = businessOf(u.id);
+  if (b?.kind === 'gestion') redirect('/gestion');
+  redirect(u.role === 'admin' || isAdminEmail(email) ? (b ? '/panel' : '/admin') : '/panel');
 }
 
 export async function logout() {
@@ -99,4 +102,44 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   db().prepare('UPDATE users SET pass = ? WHERE id = ?').run(hashPassword(next), me.id);
   if (isOwnerEmail(me.email)) setSetting('owner_temp_done', '1'); // la temporal deja de valer
   return { ok: 'Contraseña cambiada.' };
+}
+
+/**
+ * Alta de inmoya Gestión, aparte de Negocios: crea la cuenta (si hace falta) y una cuenta de administración
+ * (kind 'gestion', no publica ni aparece en el sitio) y arranca la prueba gratis. Si ya tiene negocio, solo prende la prueba.
+ */
+export async function signupGestion(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await currentUser();
+  const email = String(fd.get('email') || '').trim().toLowerCase();
+  const pass = String(fd.get('password') || '');
+  const name = String(fd.get('name') || '').trim().slice(0, 80);
+  const whatsapp = String(fd.get('whatsapp') || '').replace(/[^\d+]/g, '').slice(0, 20);
+  if (me) {
+    const b = businessOf(me.id);
+    if (b) {
+      startTrial(b.id);
+      redirect('/gestion?ok=bienvenida');
+    }
+  } else {
+    if (!emailOk(email)) return { error: 'Ese email no parece válido.' };
+    if (pass.length < 8) return { error: 'La contraseña tiene que tener al menos 8 caracteres.' };
+    if (db().prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return { error: 'Ya hay una cuenta con ese email. Entrá con tu contraseña y activá Gestión desde ahí.' };
+  }
+  if (name.length < 2) return { error: 'Poné tu nombre o el de tu administración.' };
+  const ids = tx(() => {
+    const uid = me
+      ? me.id
+      : Number(db().prepare('INSERT INTO users (email, name, pass, role, created_at) VALUES (?,?,?,?,?)').run(email, null, hashPassword(pass), isAdminEmail(email) ? 'admin' : 'user', now()).lastInsertRowid);
+    let slug = slugify(name);
+    for (let i = 2; db().prepare('SELECT 1 FROM businesses WHERE slug = ?').get(slug); i++) slug = `${slugify(name)}-${i}`;
+    const bizId = Number(db().prepare(
+      `INSERT INTO businesses (owner_id, name, slug, kind, whatsapp, email, plan, created_at) VALUES (?,?,?,'gestion',?,?,'inicial',?)`,
+    ).run(uid, name, slug, whatsapp || null, me?.email ?? email, now()).lastInsertRowid);
+    touchContact({ kind: 'negocio', name, whatsapp: whatsapp || null, email: me?.email ?? email, source: 'alta-gestion', businessId: bizId, consent: true });
+    return { uid, bizId };
+  });
+  startTrial(ids.bizId);
+  mailSignup(ids.bizId);
+  if (!me) await startSession(ids.uid);
+  redirect('/gestion?ok=bienvenida');
 }

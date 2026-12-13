@@ -86,7 +86,7 @@ export async function requireUser() {
   return u;
 }
 
-export async function requireBusiness() {
+export async function requireBusiness(noBiz = '/sumate') {
   const u = await requireUser();
   // Un super admin puede entrar "como" un negocio para ayudarlo (cookie iy_as).
   if (u.role === 'admin') {
@@ -97,7 +97,7 @@ export async function requireBusiness() {
     }
   }
   const b = businessOf(u.id);
-  if (!b) redirect('/sumate');
+  if (!b) redirect(noBiz);
   return { user: u, biz: b, impersonating: false };
 }
 

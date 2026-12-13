@@ -6,11 +6,14 @@ import { db } from '@/lib/server/db';
 import { kindLabel, publishesProps } from '@/lib/plans';
 import { stopImpersonating } from '@/lib/server/actions/panel';
 import { InstallApp } from '@/components/pwa/InstallApp';
+import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = { title: 'Panel', robots: { index: false } };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const { user, biz, impersonating } = await requireBusiness();
+  // Las cuentas que solo usan inmoya Gestión no tienen panel de Negocios.
+  if (biz.kind === 'gestion') redirect('/gestion');
   const c = db().prepare(
     `SELECT (SELECT COUNT(*) FROM listings WHERE business_id = ?) props,
             (SELECT COUNT(*) FROM leads WHERE business_id = ? AND status = 'nueva') leads,
@@ -28,6 +31,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: '/panel/publicitar', label: 'Publicitar' },
     { href: '/panel/pagos', label: 'Pagos', count: c.debt },
     { href: '/panel/plan', label: 'Plan' },
+    ...(publishesProps(biz.kind) ? [{ href: '/gestion', label: 'inmoya Gestión ↗' }] : []),
   ];
   const initials = biz.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (

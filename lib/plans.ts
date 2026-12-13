@@ -34,7 +34,7 @@ export const KINDS = [
   { id: 'particular', label: 'Dueño directo', hint: 'Vendo o alquilo lo mío, pago solo por aviso' },
 ] as const;
 
-export const kindLabel = (k: string) => KINDS.find((x) => x.id === k)?.label ?? k;
+export const kindLabel = (k: string) => KINDS.find((x) => x.id === k)?.label ?? (k === 'gestion' ? 'Administración de alquileres (inmoya Gestión)' : k);
 
 export const STATUS_LABEL: Record<string, string> = {
   borrador: 'Borrador',

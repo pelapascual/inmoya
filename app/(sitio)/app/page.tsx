@@ -3,7 +3,7 @@ import { AppsChooser } from '@/components/pwa/AppsChooser';
 
 export const metadata: Metadata = {
   title: 'Bajá la app de inmoya',
-  description: 'Las apps de inmoya: una para buscar casa, alquiler o temporario y otra para inmobiliarias y negocios. Gratis, sin pasar por ninguna tienda.',
+  description: 'Las apps de inmoya: una para buscar casa, alquiler o temporario, otra para inmobiliarias y negocios y otra para administrar alquileres. Gratis, sin pasar por ninguna tienda.',
   alternates: { canonical: '/app' },
 };
 

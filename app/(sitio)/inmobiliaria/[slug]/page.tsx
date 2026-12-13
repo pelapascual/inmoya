@@ -12,7 +12,7 @@ import { abs, ldJson } from '@/lib/seo';
 
 export const revalidate = 60;
 
-const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'activo'").get(slug) as Business | undefined;
+const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'activo' AND kind != 'gestion'").get(slug) as Business | undefined;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const b = getBiz((await params).slug);

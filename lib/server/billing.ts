@@ -16,15 +16,16 @@ export type Charge = {
   receipt: string | null; note: string | null; reject_reason: string | null; mp_id: string | null;
   informed_at: number | null; paid_at: number | null; created_at: number;
 };
-export type ChargeKind = 'plan' | 'aviso' | 'aviso_dest' | 'renov' | 'destacado' | 'publicidad' | 'refresh' | 'otro';
+export type ChargeKind = 'plan' | 'aviso' | 'aviso_dest' | 'renov' | 'destacado' | 'publicidad' | 'refresh' | 'gestion' | 'otro';
 export type ChargeStatus = 'pendiente' | 'informado' | 'pagado' | 'rechazado' | 'anulado';
 
 export const CHARGE_STATUS: Record<ChargeStatus, string> = {
   pendiente: 'A pagar', informado: 'Comprobante enviado', pagado: 'Pagado', rechazado: 'Comprobante rechazado', anulado: 'Anulado',
 };
 
-export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number; refresh_s: number; refresh_l: number };
-export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000, refresh_s: 3000, refresh_l: 7500 };
+export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number; refresh_s: number; refresh_l: number; gestion: number; gestion_trial: number };
+// gestion: abono mensual de inmoya Gestión (precio tentativo); gestion_trial: días de prueba gratis.
+export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000, refresh_s: 3000, refresh_l: 7500, gestion: 20000, gestion_trial: 30 };
 /** Packs de refresh que se compran aparte (cantidad y precio se editan en Super admin → Cobros). */
 export type RefreshPacks = { s: number; l: number; cooldown_h: number };
 export const DEFAULT_PACKS: RefreshPacks = { s: 10, l: 30, cooldown_h: 24 };
@@ -36,6 +37,8 @@ export const payInfo = (): PayInfo => ({ alias: '', holder: '', bank: 'Lemon', c
 
 const DAY = 864e5;
 const MONTH = 30 * DAY;
+/** Página donde se paga un cobro: los de inmoya Gestión tienen la suya. */
+export const payPath = (kind?: string | null) => (kind === 'gestion' ? '/gestion/pagos' : '/panel/pagos');
 export const money = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR');
 
 export function createCharge(c: { bizId: number; kind: ChargeKind; concept: string; amount: number; listingId?: number | null; period?: string | null; meta?: unknown; dueDays?: number }) {
@@ -87,6 +90,11 @@ function applyEffect(c: Charge) {
   if (c.kind === 'publicidad') {
     const meta = c.meta ? (JSON.parse(c.meta) as { banner?: number }) : {};
     if (meta.banner) activateBanner(meta.banner);
+  }
+  if (c.kind === 'gestion') {
+    const b = db().prepare('SELECT gestion_until FROM businesses WHERE id = ?').get(c.business_id) as { gestion_until: number | null };
+    const until = Math.max(t, b.gestion_until ?? 0) + MONTH;
+    db().prepare("UPDATE businesses SET gestion_status = 'activa', gestion_until = ? WHERE id = ?").run(until, c.business_id);
   }
   if (c.kind === 'plan') {
     const meta = c.meta ? (JSON.parse(c.meta) as { plan?: string }) : {};
@@ -140,6 +148,12 @@ export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)
     if (sub?.status === 'authorized') continue; // la cuota la genera el débito automático cuando entra
     if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}`, amount: p.price, period, meta: { plan: p.id } })) n++;
   }
+  // inmoya Gestión: abono aparte para los que lo contrataron (la prueba gratis no genera cuota).
+  const gp = prices().gestion;
+  if (gp > 0) {
+    const ges = db().prepare("SELECT id FROM businesses WHERE status = 'activo' AND gestion_status = 'activa'").all() as { id: number }[];
+    for (const b of ges) if (createCharge({ bizId: b.id, kind: 'gestion', concept: `inmoya Gestión · ${label}`, amount: gp, period })) n++;
+  }
   return n;
 }
 
@@ -159,7 +173,11 @@ export function waNumber(raw: string | null) {
   if (d.startsWith('00')) d = d.slice(2);
   if (d.startsWith('0')) d = d.slice(1);
   if (!d.startsWith('54')) d = '54' + d;
-  if (!d.startsWith('549')) d = '549' + d.slice(2).replace(/^(\d{2,4})15/, '$1');
+  if (!d.startsWith('549')) {
+    // El 15 de los celulares solo se saca si está (característica + 15 + número = 12 dígitos). Sin esto, 261 555 1234 se rompía.
+    const r = d.slice(2);
+    d = '549' + (r.length === 12 ? r.replace(/^(\d{2,4})15/, '$1') : r);
+  }
   return d;
 }
 
