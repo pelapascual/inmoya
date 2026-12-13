@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin', label: 'Métricas' },
     { href: '/admin/analitica', label: 'Analítica del sitio' },
     { href: '/admin/google', label: 'Google' },
+    { href: '/admin/publicado', label: 'Todo lo publicado' },
     { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver },
     { href: '/admin/crm', label: 'CRM' },
     { href: '/admin/negocios', label: 'Negocios' },

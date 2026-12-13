@@ -307,3 +307,28 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .pst-custom input { width: 40px; height: 40px; border: 0; padding: 0; background: none; cursor: pointer; }
 .pst-url { background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 14px; word-break: break-all; }
 @media (max-width: 1000px) { .pst-prev { position: static; } }
+
+/* ——— Todo lo publicado ——— */
+.pub-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.pub-kpi { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--card, #fff); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: transform 0.15s; }
+.pub-kpi:hover { transform: translateY(-2px); }
+.pub-kpi b { font-size: 24px; font-family: var(--display); }
+.pub-kpi span { font-size: 12px; color: var(--muted); }
+.pub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.pub-tabs a { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; color: inherit; font-weight: 600; font-size: 14px; }
+.pub-tabs a span { color: var(--muted); font-weight: 500; margin-left: 4px; }
+.pub-tabs a[aria-current='page'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pub-tabs a[aria-current='page'] span { color: rgba(255, 255, 255, 0.7); }
+.pub-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pub-filters .inp { width: auto; min-height: 38px; }
+.pub-filters input[name='q'] { flex: 1; min-width: 240px; }
+.pub-acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.pub-acts form { margin: 0; }
+.pub-acts .btn { min-height: 32px; font-size: 12px; padding: 4px 10px; }
+.pub-acts .danger { color: #b3261e; border-color: #f0c7c3; }
+.pub-tag { display: inline-block; font-size: 11px; font-weight: 700; background: #e3f6ee; color: #0b7a5e; border-radius: 6px; padding: 1px 6px; margin-top: 3px; }
+.pub-st { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef0f3; white-space: nowrap; }
+.pub-st.st-activa, .pub-st.st-reservada { background: #e3f6ee; color: #0b7a5e; }
+.pub-st.st-pausada, .pub-st.st-vencida { background: #fff1e0; color: #9a5b00; }
+.pub-st.st-revision { background: #e8efff; color: #2b4fb3; }
+.pub-st.st-rechazada { background: #fde8e6; color: #b3261e; }

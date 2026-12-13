@@ -1,0 +1,255 @@
+import Link from 'next/link';
+import { db, now } from '@/lib/server/db';
+import { PUBLIC_OFFSET, parseJSON, type ListingRow } from '@/lib/server/listings';
+import { adminListing, viewAs } from '@/lib/server/actions/admin';
+import { addFeatured, removeFeatured } from '@/lib/server/actions/destacados';
+import { Thumb } from '@/components/app/Thumb';
+import { fmtC, zoneName } from '@/lib/data';
+import { KINDS, STATUS_LABEL, kindLabel } from '@/lib/plans';
+import { OP_TXT, opFrom } from '@/lib/temporario';
+import { TIPOS, tipoDef, isTipo } from '@/lib/tipos';
+import type { ZoneId } from '@/lib/types';
+
+// Todo lo publicado en un solo lugar: propiedades de todos (inmobiliarias y dueños), negocios y servicios, y banners.
+type SP = { ver?: string; q?: string; op?: string; estado?: string; tipo?: string; kind?: string; dest?: string; p?: string };
+type L = ListingRow & { b_name: string; b_kind: string; b_id: number; views: number; leads: number };
+type B = { id: number; name: string; slug: string; kind: string; plan: string; verified: number; status: string; zones: string; whatsapp: string | null; created_at: number; props: number; leads: number; views: number };
+type Bn = { id: number; name: string; advertiser: string; status: string; slots: string; ends_at: number | null; views: number; clicks: number };
+
+const PER = 60;
+const DAY = 864e5;
+
+export default async function Publicado({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const ver = ['negocios', 'banners'].includes(sp.ver ?? '') ? sp.ver! : 'propiedades';
+  const q = (sp.q ?? '').trim();
+  const t = now();
+  const since = t - 30 * DAY;
+  const qs = (patch: Partial<SP>) => {
+    const u = new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][]);
+    return '/admin/publicado' + (u.toString() ? '?' + u : '');
+  };
+  const back = qs({});
+
+  // ——— Totales ———
+  const tot = db().prepare(
+    `SELECT SUM(status='activa') activas, SUM(status='pausada') pausadas, SUM(status='revision') revision, SUM(status='borrador') borradores,
+       SUM(status IN ('vendida','vencida','rechazada')) cerradas, SUM(status='activa' AND op='temporario') temporarios, SUM(featured_until > ?) destacadas, COUNT(*) total FROM listings`,
+  ).get(t) as Record<string, number>;
+  const kinds = new Map((db().prepare("SELECT kind, COUNT(*) n FROM businesses WHERE status = 'activo' GROUP BY kind").all() as { kind: string; n: number }[]).map((r) => [r.kind, r.n]));
+  const bnAct = (db().prepare("SELECT COUNT(*) n FROM banners WHERE status = 'activo' AND (ends_at IS NULL OR ends_at > ?)").get(t) as { n: number }).n;
+
+  const tabs: [string, string, number][] = [
+    ['propiedades', 'Propiedades', tot.total ?? 0],
+    ['negocios', 'Negocios y servicios', [...kinds.values()].reduce((a, b) => a + b, 0)],
+    ['banners', 'Banners', bnAct],
+  ];
+
+  return (
+    <>
+      <div className="ap-head">
+        <div><h1>Todo lo publicado</h1><p>Propiedades de inmobiliarias y dueños, negocios, servicios y banners, en un solo lugar. Buscá, filtrá y actuá sin entrar a cada panel.</p></div>
+      </div>
+      <div className="pub-kpis">
+        <Kpi n={tot.activas} l="Propiedades activas" href={qs({ ver: 'propiedades', estado: 'activa', p: '' })} />
+        <Kpi n={tot.temporarios} l="Temporarios activos" href={qs({ ver: 'propiedades', estado: 'activa', op: 'temporario', p: '' })} />
+        <Kpi n={tot.destacadas} l="Destacadas ahora" href={qs({ ver: 'propiedades', dest: '1', estado: '', p: '' })} />
+        <Kpi n={tot.revision} l="Esperando revisión" href="/admin/moderacion" />
+        <Kpi n={tot.pausadas} l="Pausadas" href={qs({ ver: 'propiedades', estado: 'pausada', p: '' })} />
+        {KINDS.map((k) => <Kpi key={k.id} n={kinds.get(k.id) ?? 0} l={k.label} href={qs({ ver: 'negocios', kind: k.id, p: '' })} />)}
+        <Kpi n={bnAct} l="Banners al aire" href={qs({ ver: 'banners', p: '' })} />
+      </div>
+      <nav className="pub-tabs" aria-label="Qué ver">
+        {tabs.map(([id, l, n]) => <Link key={id} href={`/admin/publicado?ver=${id}`} aria-current={ver === id ? 'page' : undefined}>{l} <span>{n}</span></Link>)}
+      </nav>
+      {ver === 'propiedades' && <Props sp={sp} q={q} since={since} back={back} qs={qs} />}
+      {ver === 'negocios' && <Negocios sp={sp} q={q} since={since} />}
+      {ver === 'banners' && <Banners q={q} />}
+    </>
+  );
+}
+
+function Kpi({ n, l, href }: { n: number | null; l: string; href: string }) {
+  return <Link href={href} className="pub-kpi"><b>{(n ?? 0).toLocaleString('es-AR')}</b><span>{l}</span></Link>;
+}
+
+function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; back: string; qs: (p: Partial<SP>) => string }) {
+  const t = now();
+  const where: string[] = ['1=1'];
+  const args: (string | number)[] = [];
+  if (q) {
+    const code = Number(q.replace(/^iny-?/i, '').replace(/\D/g, ''));
+    where.push(`(l.title LIKE ? OR l.calle LIKE ? OR l.barrio LIKE ? OR b.name LIKE ? OR l.id = ? OR l.id = ?)`);
+    // INY-11001 → 11001 - 1000 = 10001 (número público) → 1 (interno). También acepta el número interno directo.
+    const pub = code - 1000 >= PUBLIC_OFFSET ? code - 1000 - PUBLIC_OFFSET : -1;
+    args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, pub, code > 0 && code < 1000 ? code : -1);
+  }
+  if (sp.op && ['venta', 'alquiler', 'temporario'].includes(sp.op)) { where.push('l.op = ?'); args.push(sp.op); }
+  if (sp.estado && STATUS_LABEL[sp.estado]) { where.push('l.status = ?'); args.push(sp.estado); }
+  if (sp.tipo && isTipo(sp.tipo)) { where.push('l.tipo = ?'); args.push(sp.tipo); }
+  if (sp.kind && KINDS.some((k) => k.id === sp.kind)) { where.push('b.kind = ?'); args.push(sp.kind); }
+  if (sp.dest === '1') { where.push('l.featured_until > ?'); args.push(t); }
+  const page = Math.max(1, Number(sp.p) || 1);
+  const total = (db().prepare(`SELECT COUNT(*) n FROM listings l JOIN businesses b ON b.id = l.business_id WHERE ${where.join(' AND ')}`).get(...args) as { n: number }).n;
+  const rows = db().prepare(
+    `SELECT l.*, b.name b_name, b.kind b_kind, b.id b_id,
+       (SELECT COUNT(*) FROM events e WHERE e.prop_id = ${PUBLIC_OFFSET} + l.id AND e.type = 'ficha_view' AND e.ts >= ?) views,
+       (SELECT COUNT(*) FROM leads WHERE listing_id = l.id) leads
+     FROM listings l JOIN businesses b ON b.id = l.business_id WHERE ${where.join(' AND ')}
+     ORDER BY l.updated_at DESC LIMIT ${PER} OFFSET ${(page - 1) * PER}`,
+  ).all(since, ...args) as unknown as L[];
+  const pages = Math.ceil(total / PER);
+  return (
+    <section className="card">
+      <form className="pub-filters">
+        <input type="hidden" name="ver" value="propiedades" />
+        <input className="inp" name="q" defaultValue={q} placeholder="Buscar: título, calle, barrio, negocio o código INY" aria-label="Buscar" />
+        <select className="inp" name="op" defaultValue={sp.op ?? ''} aria-label="Operación"><option value="">Venta, alquiler y temporario</option>{(['venta', 'alquiler', 'temporario'] as const).map((o) => <option key={o} value={o}>{OP_TXT[o].short}</option>)}</select>
+        <select className="inp" name="estado" defaultValue={sp.estado ?? ''} aria-label="Estado"><option value="">Todos los estados</option>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select className="inp" name="tipo" defaultValue={sp.tipo ?? ''} aria-label="Tipo"><option value="">Todos los tipos</option>{TIPOS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <select className="inp" name="kind" defaultValue={sp.kind ?? ''} aria-label="Quién publica"><option value="">Inmobiliarias y dueños</option><option value="inmobiliaria">Inmobiliarias</option><option value="particular">Dueños directos</option></select>
+        <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" name="dest" value="1" defaultChecked={sp.dest === '1'} /> Solo destacadas</label>
+        <button className="btn btn-primary sm">Filtrar</button>
+        {(q || sp.op || sp.estado || sp.tipo || sp.kind || sp.dest) && <Link href="/admin/publicado" className="btn btn-line sm">Limpiar</Link>}
+      </form>
+      <p className="small muted" style={{ margin: '4px 0 10px' }}>{total.toLocaleString('es-AR')} propiedades{pages > 1 ? ` · página ${page} de ${pages}` : ''}. Visitas de los últimos 30 días.</p>
+      {!rows.length ? <p className="small muted">No hay propiedades con esos filtros.</p> : (
+        <div className="tbl-wrap"><table className="tbl pub-tbl">
+          <thead><tr><th></th><th>Propiedad</th><th>Publica</th><th>Precio</th><th>Estado</th><th>Visitas</th><th>Consultas</th><th>Acciones</th></tr></thead>
+          <tbody>
+            {rows.map((l) => {
+              const ph = parseJSON<string[]>(l.photos, []);
+              const op = opFrom(l.op);
+              const pid = PUBLIC_OFFSET + l.id;
+              const dest = (l.featured_until ?? 0) > now();
+              const live = ['activa', 'reservada'].includes(l.status);
+              return (
+                <tr key={l.id}>
+                  <td style={{ width: 64 }}><Thumb photo={ph[0]} zona={l.zona} /></td>
+                  <td>
+                    <b>{l.title || (isTipo(l.tipo) ? tipoDef(l.tipo).name : l.tipo)}</b>
+                    <div className="tiny muted">{OP_TXT[op].short} · {isTipo(l.tipo) ? tipoDef(l.tipo).short : l.tipo} · {l.barrio || zoneName(l.zona as ZoneId)} · INY-{1000 + pid}</div>
+                    {dest && <span className="pub-tag">★ Destacada</span>}
+                  </td>
+                  <td><b className="small">{l.b_name}</b><div className="tiny muted">{kindLabel(l.b_kind)}</div></td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{l.price ? fmtC(l.price, op === 'venta' ? 'USD' : 'ARS') + OP_TXT[op].per : '—'}</td>
+                  <td><span className={'pub-st st-' + l.status}>{STATUS_LABEL[l.status] ?? l.status}</span></td>
+                  <td>{l.views}</td>
+                  <td>{l.leads}</td>
+                  <td>
+                    <div className="pub-acts">
+                      {live && <a className="btn sm btn-line" href={`/propiedad/${pid}`} target="_blank" rel="noopener noreferrer">Ver</a>}
+                      <form action={viewAs}><input type="hidden" name="id" value={l.b_id} /><input type="hidden" name="next" value={`/panel/propiedades/${l.id}`} /><button className="btn sm btn-line" title="Entra a su panel para editarla">Editar</button></form>
+                      {l.status === 'activa' && <Act id={l.id} to="pausada" back={back} label="Pausar" />}
+                      {['pausada', 'rechazada'].includes(l.status) && <Act id={l.id} to="activa" back={back} label="Activar" />}
+                      {live && !dest && <form action={addFeatured}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="days" value="30" /><button className="btn sm btn-line" title="Destacar 30 días">★ Destacar</button></form>}
+                      {dest && <form action={removeFeatured}><input type="hidden" name="id" value={l.id} /><button className="btn sm btn-line">Quitar ★</button></form>}
+                      {l.status !== 'rechazada' && <Act id={l.id} to="rechazada" back={back} label="Bajar" danger />}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table></div>
+      )}
+      {pages > 1 && (
+        <div className="row" style={{ gap: 8, marginTop: 12 }}>
+          {page > 1 && <Link className="btn btn-line sm" href={qs({ p: String(page - 1) })}>← Anteriores</Link>}
+          {page < pages && <Link className="btn btn-line sm" href={qs({ p: String(page + 1) })}>Siguientes →</Link>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Act({ id, to, back, label, danger }: { id: number; to: string; back: string; label: string; danger?: boolean }) {
+  return (
+    <form action={adminListing}>
+      <input type="hidden" name="id" value={id} /><input type="hidden" name="to" value={to} /><input type="hidden" name="back" value={back} />
+      <button className={'btn sm ' + (danger ? 'btn-line danger' : 'btn-line')} title={danger ? 'La saca del sitio. Se puede volver a activar.' : undefined}>{label}</button>
+    </form>
+  );
+}
+
+function Negocios({ sp, q, since }: { sp: SP; q: string; since: number }) {
+  const kind = KINDS.some((k) => k.id === sp.kind) ? sp.kind! : '';
+  const rows = db().prepare(
+    `SELECT b.id, b.name, b.slug, b.kind, b.plan, b.verified, b.status, b.zones, b.whatsapp, b.created_at,
+       (SELECT COUNT(*) FROM listings WHERE business_id = b.id AND status = 'activa') props,
+       (SELECT COUNT(*) FROM leads WHERE business_id = b.id AND ts >= ?) leads,
+       (SELECT COUNT(*) FROM events WHERE business_id = b.id AND ts >= ?) views
+     FROM businesses b WHERE (? = '' OR b.kind = ?) AND (? = '' OR b.name LIKE ? OR b.whatsapp LIKE ?) ORDER BY b.created_at DESC LIMIT 300`,
+  ).all(since, since, kind, kind, q, `%${q}%`, `%${q}%`) as unknown as B[];
+  return (
+    <section className="card">
+      <form className="pub-filters">
+        <input type="hidden" name="ver" value="negocios" />
+        <input className="inp" name="q" defaultValue={q} placeholder="Buscar por nombre o WhatsApp" aria-label="Buscar" />
+        <select className="inp" name="kind" defaultValue={kind} aria-label="Tipo de negocio"><option value="">Todos: inmobiliarias, dueños, comercios y servicios</option>{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
+        <button className="btn btn-primary sm">Filtrar</button>
+      </form>
+      <p className="small muted" style={{ margin: '4px 0 10px' }}>{rows.length} negocios. Consultas y visitas de los últimos 30 días. Plan y verificación se cambian en <Link href="/admin/negocios">Negocios</Link>.</p>
+      <div className="tbl-wrap"><table className="tbl">
+        <thead><tr><th>Negocio</th><th>Tipo</th><th>Zonas</th><th>Propiedades activas</th><th>Visitas</th><th>Consultas</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {rows.map((b) => (
+            <tr key={b.id}>
+              <td><b>{b.name}</b>{b.verified ? <span className="pub-tag" style={{ marginLeft: 6 }}>✓ Verificado</span> : null}<div className="tiny muted">Plan {b.plan}{b.whatsapp ? ` · ${b.whatsapp}` : ''}</div></td>
+              <td>{kindLabel(b.kind)}</td>
+              <td className="small">{parseJSON<string[]>(b.zones, []).map((z) => { try { return zoneName(z as ZoneId); } catch { return z; } }).join(', ') || '—'}</td>
+              <td>{['inmobiliaria', 'particular'].includes(b.kind) ? <Link href={`/admin/publicado?ver=propiedades&q=${encodeURIComponent(b.name)}`}>{b.props}</Link> : '—'}</td>
+              <td>{b.views}</td>
+              <td>{b.leads}</td>
+              <td><span className={'pub-st ' + (b.status === 'activo' ? 'st-activa' : 'st-pausada')}>{b.status === 'activo' ? 'Activo' : 'Suspendido'}</span></td>
+              <td>
+                <div className="pub-acts">
+                  {['inmobiliaria', 'particular'].includes(b.kind) && <a className="btn sm btn-line" href={`/inmobiliaria/${b.slug}`} target="_blank" rel="noopener noreferrer">Ver</a>}
+                  <form action={viewAs}><input type="hidden" name="id" value={b.id} /><button className="btn sm btn-line">Entrar a su panel</button></form>
+                  <Link className="btn sm btn-line" href={`/admin/crm?q=${encodeURIComponent(b.name)}`}>CRM</Link>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+    </section>
+  );
+}
+
+function Banners({ q }: { q: string }) {
+  const rows = db().prepare(
+    `SELECT b.id, b.name, b.advertiser, b.status, b.slots, b.ends_at, COALESCE(SUM(s.views), 0) views, COALESCE(SUM(s.clicks), 0) clicks
+     FROM banners b LEFT JOIN banner_stats s ON s.banner_id = b.id WHERE (? = '' OR b.name LIKE ? OR b.advertiser LIKE ?) GROUP BY b.id ORDER BY b.id DESC LIMIT 200`,
+  ).all(q, `%${q}%`, `%${q}%`) as unknown as Bn[];
+  const t = now();
+  return (
+    <section className="card">
+      <form className="pub-filters">
+        <input type="hidden" name="ver" value="banners" />
+        <input className="inp" name="q" defaultValue={q} placeholder="Buscar por banner o anunciante" aria-label="Buscar" />
+        <button className="btn btn-primary sm">Filtrar</button>
+      </form>
+      <p className="small muted" style={{ margin: '4px 0 10px' }}>{rows.length} banners. Para crear, editar o pausar, entrá a <Link href="/admin/banners">Banners y publicidad</Link>.</p>
+      <div className="tbl-wrap"><table className="tbl">
+        <thead><tr><th>Banner</th><th>Anunciante</th><th>Espacios</th><th>Hasta</th><th>Vistas</th><th>Clics</th><th>Estado</th></tr></thead>
+        <tbody>
+          {rows.map((b) => {
+            const vencido = b.ends_at != null && b.ends_at < t;
+            return (
+              <tr key={b.id}>
+                <td><b>{b.name}</b></td>
+                <td>{b.advertiser}</td>
+                <td className="small">{parseJSON<string[]>(b.slots, []).length}</td>
+                <td className="small">{b.ends_at ? new Date(b.ends_at).toLocaleDateString('es-AR') : 'Sin fin'}</td>
+                <td>{b.views.toLocaleString('es-AR')}</td>
+                <td>{b.clicks.toLocaleString('es-AR')}{b.views ? <span className="tiny muted"> ({((b.clicks / b.views) * 100).toFixed(1)} %)</span> : null}</td>
+                <td><span className={'pub-st ' + (b.status === 'activo' && !vencido ? 'st-activa' : 'st-pausada')}>{vencido ? 'Vencido' : b.status}</span></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table></div>
+    </section>
+  );
+}
