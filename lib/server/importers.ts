@@ -1,6 +1,7 @@
 import 'server-only';
 import { guessTipo } from '@/lib/tipos';
-import type { Tipo } from '@/lib/types';
+import type { Op, Tipo } from '@/lib/types';
+import { TEMP_HOSTS } from '@/lib/temporario';
 import { ZONES } from '@/lib/data';
 import { DOLAR } from '@/lib/data';
 
@@ -8,9 +9,11 @@ import { DOLAR } from '@/lib/data';
 // Todo termina en un "borrador" que la inmobiliaria revisa antes de publicar.
 
 export interface Draft {
-  external_id?: string; op: 'venta' | 'alquiler'; tipo: Tipo; title?: string; zona: string; barrio?: string; calle?: string;
+  external_id?: string; op: Op; tipo: Tipo; title?: string; zona: string; barrio?: string; calle?: string;
   price: number; exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number;
   description?: string; feats: Record<string, boolean>; photoUrls: string[]; media: { url: string }[]; missing: string[];
+  /** Datos extra (temporario: limpieza, huéspedes, link de Airbnb...). */
+  attrs?: Record<string, string | number | boolean>;
 }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -39,7 +42,8 @@ const toNum = (s: string | undefined) => {
 /** Saca datos de un texto libre (aviso de Marketplace, descripción, título). */
 export function fromText(text: string): Draft {
   const t = norm(text);
-  const op = /alquil|alquiler|renta|por mes|mensual/.test(t) && !/venta|vendo|se vende/.test(t) ? 'alquiler' : /alquil/.test(t) && /vend/.test(t) ? 'venta' : /alquil/.test(t) ? 'alquiler' : 'venta';
+  const temp = /temporari|por noche|la noche|por dia\b|x noche|\/noche|huesped|check.?in|airbnb|booking/.test(t);
+  const op: Op = temp ? 'temporario' : /alquil|alquiler|renta|por mes|mensual/.test(t) && !/venta|vendo|se vende/.test(t) ? 'alquiler' : /alquil/.test(t) && /vend/.test(t) ? 'venta' : /alquil/.test(t) ? 'alquiler' : 'venta';
   const dorm = t.match(/(\d+)\s*(dorm|habitac|cuartos|recamaras|dormitorios)/);
   // Mira el principio del aviso (título); si habla de dormitorios es para vivir, aunque mencione "locales" cerca.
   const g = guessTipo(t.slice(0, 160));
@@ -75,6 +79,17 @@ export function fromText(text: string): Draft {
     baths: bano ? Number(bano[1]) : 1, cochera: coch ? Number(coch[1]) : /cochera|garage|garaje/.test(t) ? 1 : 0, antig: /a estrenar|estrenar/.test(t) ? 0 : 0,
     description: text.trim().slice(0, 5000), feats, photoUrls: [], media: [], missing: [],
   };
+  if (op === 'temporario') {
+    const a: Record<string, number> = {};
+    const h = t.match(/(\d+)\s*(huespedes|personas|pax|guests)/);
+    if (h) a.t_hues = Number(h[1]);
+    const mn = t.match(/(?:minimo|min\.?)\s*(?:de\s*)?(\d+)\s*noches?/);
+    if (mn) a.t_min = Number(mn[1]);
+    const lp = text.match(/limpieza[^\d$]*\$?\s*(\d[\d.,]*)\s*(mil|k)?/i);
+    if (lp) a.t_limp = toNum(lp[1]) * (lp[2] ? 1000 : 1);
+    d.attrs = a;
+    d.exp = 0;
+  }
   return withMissing(d);
 }
 
@@ -124,6 +139,28 @@ export function fromPage(html: string, url: string): Draft {
   d.description = desc || d.description?.slice(0, 1500);
   d.photoUrls = [...images].filter((u) => /^https?:\/\//.test(u)).map((u) => new URL(u, url).toString()).slice(0, 15);
   d.external_id = url;
+  // Airbnb, Booking, Vrbo...: siempre es temporario; guardamos el link para mostrar "también en Airbnb".
+  let host = '';
+  try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+  if (TEMP_HOSTS.test(host)) {
+    const t = norm(`${title} ${desc}`);
+    const n = (re: RegExp) => Number(t.match(re)?.[1] ?? 0);
+    d.op = 'temporario';
+    d.exp = 0;
+    d.attrs = { ...(d.attrs ?? {}), t_link: url };
+    const hues = n(/(\d+)\s*(huespedes|guests|personas)/);
+    if (hues) d.attrs.t_hues = hues;
+    const hab = n(/(\d+)\s*(habitacion|dormitorio|bedroom|recamara)/);
+    if (hab) { d.dorms = hab; d.amb = hab + 1; }
+    const ban = n(/(\d+(?:[.,]5)?)\s*(banos?|bath)/);
+    if (ban) d.baths = Math.ceil(ban);
+    if (/departamento|apartment|depto|loft|condo/.test(t)) d.tipo = 'Depto';
+    else if (/cabana|cabin|casa de campo|\bquinta/.test(t)) d.tipo = 'Quinta';
+    else if (/casa|house|home|villa/.test(t)) d.tipo = 'Casa';
+    d.title = title.split(/\s[·|–-]\s/)[0].trim().slice(0, 90) || d.title;
+    // Airbnb y Booking no muestran el precio por noche sin fechas: lo completa el dueño.
+    if (d.price > 2_000_000) d.price = 0;
+  }
   return withMissing(d);
 }
 
@@ -187,7 +224,7 @@ export function fromRecord(r: Record<string, string>, extraImages: string[] = []
   const opTxt = norm(get(r, 'operacion'));
   const tipoTxt = norm(get(r, 'tipo'));
   const base = fromText(`${get(r, 'titulo')} ${get(r, 'descripcion')}`);
-  const op = /alq|rent/.test(opTxt) ? 'alquiler' : opTxt ? 'venta' : base.op;
+  const op: Op = /temp|noche|vacac/.test(opTxt) ? 'temporario' : /alq|rent/.test(opTxt) ? 'alquiler' : opTxt ? 'venta' : base.op;
   const tipo = tipoTxt ? guessTipo(tipoTxt) : base.tipo;
   const z = guessZone(`${get(r, 'barrio')} ${get(r, 'zona')} ${get(r, 'calle')}`);
   let price = toNum(get(r, 'precio'));

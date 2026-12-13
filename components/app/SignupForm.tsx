@@ -8,7 +8,7 @@ import { GoogleButton } from './GoogleButton';
 
 export type RegionOpt = { value: string; label: string; live: boolean };
 
-export function SignupForm({ regions, loggedEmail, google, initialKind, op }: { regions: RegionOpt[]; loggedEmail: string | null; google: boolean; initialKind?: string; op?: 'venta' | 'alquiler' | null }) {
+export function SignupForm({ regions, loggedEmail, google, initialKind, op, importar }: { regions: RegionOpt[]; loggedEmail: string | null; google: boolean; initialKind?: string; op?: 'venta' | 'alquiler' | 'temporario' | null; importar?: boolean }) {
   const [state, action, pending] = useActionState(signup, undefined);
   // Si ya sabemos qué es (p. ej. dueño directo desde la portada), arrancamos en "Contanos dónde".
   const [step, setStep] = useState(initialKind ? 1 : 0);
@@ -22,6 +22,7 @@ export function SignupForm({ regions, loggedEmail, google, initialKind, op }: { 
   return (
     <form action={action} onKeyDown={(e) => e.key === 'Enter' && step < steps - 1 && (e.target as HTMLElement).tagName === 'INPUT' && (e.preventDefault(), name.trim().length > 1 && setStep(step + 1))}>
       {op && <input type="hidden" name="op" value={op} />}
+      {importar && <input type="hidden" name="ir" value="importar" />}
       <div className="steps" aria-label={`Paso ${step + 1} de ${steps}`}>
         {Array.from({ length: steps }, (_, i) => <span key={i} className={i <= step ? 'on' : ''} />)}
       </div>

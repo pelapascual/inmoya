@@ -88,7 +88,7 @@ export default async function Bio({ params }: { params: Promise<{ slug: string }
         <ul>
           {props.map((p) => {
             const title = p.title || propTitle(p);
-            const price = fmtC(p.price, native(p)) + (p.op === 'alquiler' ? '/mes' : '');
+            const price = fmtC(p.price, native(p)) + (p.op === 'alquiler' ? '/mes' : p.op === 'temporario' ? '/noche' : '');
             const art = ZONE_ART[p.zona];
             const facts = [p.m2 > 1 ? `${p.m2} m²` : '', p.dorms ? `${p.dorms} dorm.` : '', p.baths ? `${p.baths} baño${p.baths > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
             return (

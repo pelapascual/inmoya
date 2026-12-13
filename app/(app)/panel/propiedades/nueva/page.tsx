@@ -1,3 +1,4 @@
+import { opFrom } from '@/lib/temporario';
 import Link from 'next/link';
 import { ListingForm, type ListingInit } from '@/components/app/ListingForm';
 import { requireBusiness } from '@/lib/server/auth';
@@ -5,7 +6,7 @@ import { parseJSON } from '@/lib/server/listings';
 
 export default async function Nueva({ searchParams }: { searchParams: Promise<{ op?: string }> }) {
   const { biz } = await requireBusiness();
-  const op = (await searchParams).op === 'alquiler' ? 'alquiler' : 'venta';
+  const op = opFrom((await searchParams).op);
   const zones = parseJSON<string[]>(biz.zones, []);
   const init: ListingInit = {
     op, tipo: 'Casa', title: '', zona: zones[0] ?? '', barrio: '', calle: '', price: 0, currency: op === 'venta' ? 'USD' : 'ARS', exp: 0, m2: 0, m2t: 0, amb: 3,

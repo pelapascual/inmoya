@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ColsPicker } from '../ColsPicker';
 import { PropertyCard } from '@/components/PropertyCard';
 import { ZONES, fmtC } from '@/lib/data';
 import { TIPOS, tipoDef } from '@/lib/tipos';
@@ -53,7 +54,7 @@ export async function landingMetadata(op: Op, { params }: LandingParams): Promis
   const desde = n ? Math.min(...list.map((p) => p.price)) : 0;
   const cur = op === 'venta' ? 'USD' : 'ARS';
   const description = n
-    ? `${n} ${n === 1 ? 'aviso' : 'avisos'} de ${title.charAt(0).toLowerCase() + title.slice(1)}, desde ${fmtC(desde, cur)}${op === 'alquiler' ? ' por mes' : ''}. Todas las inmobiliarias en un solo lugar, cada propiedad una sola vez y el precio del m² comparado con el barrio.`
+    ? `${n} ${n === 1 ? 'aviso' : 'avisos'} de ${title.charAt(0).toLowerCase() + title.slice(1)}, desde ${fmtC(desde, cur)}${op === 'alquiler' ? ' por mes' : op === 'temporario' ? ' por noche' : ''}. Todas las inmobiliarias en un solo lugar, cada propiedad una sola vez y el precio del m² comparado con el barrio.`
     : `${title}: mirá las propiedades de todas las inmobiliarias de Mendoza en un solo lugar, con el precio del m² comparado con el barrio. Creá una alerta gratis y te avisamos cuando aparezca una nueva.`;
   const path = landingPath(l);
   return {
@@ -136,7 +137,7 @@ export async function LandingPage({ op, params }: { op: Op; params: LandingParam
               Hoy hay <b>{n} {n === 1 ? 'aviso' : 'avisos'}</b>
               {inmos > 0 && <> de {inmos} {inmos === 1 ? 'inmobiliaria' : 'inmobiliarias'}</>}, desde <b>{fmtC(prices[0], cur)}</b>
               {prices.length > 1 && <> hasta {fmtC(prices[prices.length - 1], cur)}</>}
-              {op === 'alquiler' ? ' por mes' : ''}.
+              {op === 'alquiler' ? ' por mes' : op === 'temporario' ? ' por noche' : ''}.
               {m2avg > 0 && <> El m² promedio está en <b>{fmtC(m2avg, cur)}</b>.</>} Cada propiedad aparece una sola vez, aunque la publiquen varias inmobiliarias.
             </>
           ) : (
@@ -151,6 +152,7 @@ export async function LandingPage({ op, params }: { op: Op; params: LandingParam
 
       {n > 0 && (
         <section className="section" aria-label="Avisos">
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}><ColsPicker /></div>
           <div className="grid-cards">
             {list.slice(0, 60).map((p, i) => (
               <PropertyCard key={p.id} p={p} index={i} />
