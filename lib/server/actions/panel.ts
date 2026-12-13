@@ -169,8 +169,9 @@ export async function setStatus(fd: FormData) {
     db().prepare('DELETE FROM listings WHERE id = ?').run(id);
     await deletePhotos(parseJSON<string[]>(l.photos, []));
   } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
+    if (to === 'activa' && l.status === 'pausada' && (l as { paused_by?: string | null }).paused_by === 'impago') redirect('/panel?ok=impago');
     if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
-    db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
+    db().prepare('UPDATE listings SET status = ?, paused_by = NULL, updated_at = ? WHERE id = ?').run(to, now(), id);
   }
   checkWatches(id);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
@@ -185,10 +186,11 @@ export async function bulkStatus(fd: FormData) {
   const ids = fd.getAll('ids').map(Number).filter(Boolean).slice(0, 500);
   let n = 0, tope = false;
   for (const id of ids) {
-    const l = db().prepare('SELECT status, paid_until FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { status: string; paid_until: number | null } | undefined;
+    const l = db().prepare('SELECT status, paid_until, paused_by FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { status: string; paid_until: number | null; paused_by: string | null } | undefined;
     if (!l) continue;
     if (to === 'pausada' && l.status !== 'activa' && l.status !== 'reservada') continue;
     if (to === 'activa' && l.status !== 'pausada') continue;
+    if (to === 'activa' && l.paused_by === 'impago') { tope = true; continue; }
     if (to === 'activa' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) { tope = true; continue; }
     db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
     checkWatches(id);
@@ -238,6 +240,9 @@ export async function saveBusiness(_: FormState, fd: FormData): Promise<FormStat
     name, (txt(fd.get('whatsapp'), 20) || '').replace(/[^\d+]/g, '') || null, txt(fd.get('email'), 120), ig || null,
     web && /^https?:\/\//.test(web) ? web : null, txt(fd.get('about'), 1500), JSON.stringify(zones), cuit, txt(fd.get('matricula'), 40), biz.id,
   );
+  const iva = [1, 4, 5, 6].includes(Number(fd.get('iva_cond'))) ? Number(fd.get('iva_cond')) : 5;
+  const st = parseJSON<Record<string, unknown>>((db().prepare('SELECT settings FROM businesses WHERE id = ?').get(biz.id) as { settings: string }).settings, {});
+  db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify({ ...st, iva_cond: iva }), biz.id);
   return { ok: cuit && !biz.verified ? 'Guardado. Con el CUIT cargado, el equipo de inmoya revisa tu verificación.' : 'Guardado.' };
 }
 

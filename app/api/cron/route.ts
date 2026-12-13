@@ -1,7 +1,10 @@
+import { mpConf } from '@/lib/server/payconf';
+import { retryInvoices } from '@/lib/server/arca';
+import { mailPausedUnpaid } from '@/lib/server/notify';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/server/db';
 import { syncFeed } from '@/lib/server/importSync';
-import { expireListings, monthlyPlanCharges } from '@/lib/server/billing';
+import { expireListings, monthlyPlanCharges, pauseUnpaid } from '@/lib/server/billing';
 import { matchNew } from '@/lib/server/alerts';
 import { expireBanners } from '@/lib/server/banners';
 import { importInfo, importOSM } from '@/lib/server/places';
@@ -35,5 +38,9 @@ export async function GET(req: NextRequest) {
   out.push(`Notificaciones personales: ${await personalPushes()}`);
   out.push(`Mails enviados: ${await dailyMails()}`);
   out.push(`Resumen semanal: ${await weeklyCron()}`);
+  // Planes impagos (solo si el interruptor está prendido en Cobro automático) y facturas que quedaron sin emitir.
+  const mc = mpConf();
+  if (mc.pause_on) { const p = pauseUnpaid(mc.grace_days); p.forEach(mailPausedUnpaid); out.push(`Negocios pausados por falta de pago: ${p.length}`); }
+  out.push(`Facturas reintentadas: ${await retryInvoices()}`);
   return new Response(out.join('\n') || 'Sin feeds', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

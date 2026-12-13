@@ -94,6 +94,8 @@ function applyEffect(c: Charge) {
     const until = Math.max(t, b.plan_until ?? 0) + MONTH;
     if (meta.plan) db().prepare('UPDATE businesses SET plan = ?, plan_until = ? WHERE id = ?').run(meta.plan, until, c.business_id);
     else db().prepare('UPDATE businesses SET plan_until = ? WHERE id = ?').run(until, c.business_id);
+    // Si estaba pausado por falta de pago, vuelve todo a estar publicado.
+    db().prepare("UPDATE listings SET status = 'activa', paused_by = NULL, updated_at = ? WHERE business_id = ? AND paused_by = 'impago' AND status = 'pausada'").run(t, c.business_id);
   }
 }
 
@@ -102,17 +104,40 @@ export function expireListings() {
   return db().prepare("UPDATE listings SET status = 'vencida', updated_at = ? WHERE paid_until IS NOT NULL AND paid_until < ? AND status IN ('activa','reservada','revision')").run(now(), now()).changes;
 }
 
+/**
+ * Planes impagos: si pasaron los días de gracia desde que venció el plan, se pausan los avisos que dependen del plan
+ * (los avisos sueltos pagados aparte siguen). Vuelven solos cuando entra el pago. Solo si el interruptor está prendido.
+ */
+export function pauseUnpaid(graceDays: number) {
+  const t = now();
+  const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
+  const free = getSetting<string[]>('free_plans', []);
+  const bizs = db().prepare("SELECT id, plan, plan_until FROM businesses WHERE status = 'activo' AND plan_until IS NOT NULL AND plan_until < ?").all(t - graceDays * DAY) as { id: number; plan: string }[];
+  const paused: number[] = [];
+  for (const b of bizs) {
+    const p = plans.find((x) => x.id === b.plan);
+    if (!p || !p.price || free.includes(p.id)) continue;
+    const n = db().prepare(
+      "UPDATE listings SET status = 'pausada', paused_by = 'impago', updated_at = ? WHERE business_id = ? AND status IN ('activa','reservada') AND (paid_until IS NULL OR paid_until < ?)",
+    ).run(t, b.id, t).changes;
+    if (n) paused.push(b.id);
+  }
+  return paused;
+}
+
 /** Cuota mensual de cada negocio con plan pago (una sola por mes, aunque se toque dos veces). */
 export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)) {
   const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
   const free = getSetting<string[]>('free_plans', []);
-  const bizs = db().prepare("SELECT id, plan FROM businesses WHERE status = 'activo'").all() as { id: number; plan: string }[];
+  const bizs = db().prepare("SELECT id, plan, settings FROM businesses WHERE status = 'activo'").all() as { id: number; plan: string; settings: string }[];
   const [y, m] = period.split('-').map(Number);
   const label = new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
   let n = 0;
   for (const b of bizs) {
     const p = plans.find((x) => x.id === b.plan);
     if (!p || !p.price || free.includes(p.id)) continue;
+    const sub = (() => { try { return (JSON.parse(b.settings || '{}') as { mp_sub?: { status?: string } }).mp_sub; } catch { return undefined; } })();
+    if (sub?.status === 'authorized') continue; // la cuota la genera el débito automático cuando entra
     if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}`, amount: p.price, period, meta: { plan: p.id } })) n++;
   }
   return n;

@@ -5,7 +5,8 @@ import { db, setSetting } from '../db';
 import { requireAdmin, requireBusiness } from '../auth';
 import { approveCharge, createCharge, monthlyPlanCharges, prices, refreshPacks, type Charge, type ChargeKind, type PayInfo, type Prices } from '../billing';
 import { mpCheckoutUrl, mpEnabled } from '../mp';
-import { mailApproved, mailRejected } from '../notify';
+import { mailRejected } from '../notify';
+import { onPaid } from '../afterpay';
 
 const LABEL: Record<string, string> = { aviso: 'Aviso 30 días', aviso_dest: 'Aviso destacado 30 días', renov: 'Renovación 30 días', destacado: 'Destacar 30 días' };
 
@@ -57,7 +58,7 @@ export async function reviewCharge(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get('id'));
   const op = String(fd.get('op'));
-  if (op === 'ok' && approveCharge(id, String(fd.get('method') || 'transferencia'))) mailApproved(id);
+  if (op === 'ok' && approveCharge(id, String(fd.get('method') || 'transferencia'))) onPaid(id);
   if (op === 'no' && db().prepare("UPDATE charges SET status = 'rechazado', reject_reason = ? WHERE id = ? AND status = 'informado'").run(String(fd.get('reason') || 'No encontramos la transferencia.').slice(0, 200), id).changes) mailRejected(id);
   if (op === 'anular') db().prepare("UPDATE charges SET status = 'anulado' WHERE id = ? AND status != 'pagado'").run(id);
   revalidatePath('/admin/cobros');

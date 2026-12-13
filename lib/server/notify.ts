@@ -142,3 +142,15 @@ export async function dailyMails() {
   }
   return n;
 }
+
+/** Se pausaron los avisos de un negocio porque no entró el pago del plan. */
+export function mailPausedUnpaid(bizId: number) {
+  const b = bizOf(bizId);
+  if (!b) return;
+  sendLater(bizMail(b), 'Pausamos tus avisos de inmoya', {
+    title: 'Tus avisos quedaron en pausa',
+    intro: 'No nos entró el pago de tu plan, así que pausamos los avisos que dependen de él. No se borró nada.\n\nApenas se acredite el pago, vuelven a publicarse solos.',
+    button: { label: 'Pagar ahora', url: `${SITE()}/panel/pagos` },
+    audience: 'negocio',
+  }, 'plan_impago', `${bizId}-${new Date().toISOString().slice(0, 10)}`);
+}

@@ -25,6 +25,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
   const pay = payInfo();
   const pr = prices();
   const mp = mpEnabled();
+  const facturas = new Map((db().prepare("SELECT id, charge_id, token, tipo, pv, numero FROM invoices WHERE business_id = ? AND status = 'ok'").all(biz.id) as { id: number; charge_id: number; token: string; tipo: number; pv: number; numero: number }[]).map((i) => [i.charge_id, i]));
   const rp = refreshPacks();
   const bal = bumpBalance(biz);
   const focus = Number(sp.c) || 0;
@@ -66,6 +67,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
                     </div>
                   </div>
                   <div className="amt">{money(c.amount)}<div><span className={`pill ${c.status === 'pagado' ? '' : c.status === 'informado' ? 'b' : late || c.status === 'rechazado' ? 'w' : 'n'}`}>{late ? 'Vencido' : CHARGE_STATUS[c.status]}</span></div></div>
+                  {facturas.get(c.id) && <div className="act"><a className="small" href={`/factura/${facturas.get(c.id)!.id}?t=${facturas.get(c.id)!.token}`} target="_blank">Ver factura ↗</a></div>}
                   {c.status === 'rechazado' && c.reject_reason && <div className="act err">Motivo: {c.reject_reason}</div>}
                   {(open || c.status === 'informado') && (
                     <div className="act" style={{ display: 'grid', gap: 8 }}>

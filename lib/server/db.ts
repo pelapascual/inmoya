@@ -135,6 +135,15 @@ const MIGRATIONS: string[] = [
      status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL);
    CREATE INDEX reviews_l ON reviews(listing_id, status);
    CREATE INDEX reviews_b ON reviews(business_id, status);`,
+  // Facturas electrónicas ARCA (una por cobro pagado) y avisos pausados por falta de pago del plan.
+  `CREATE TABLE invoices (id INTEGER PRIMARY KEY, charge_id INTEGER UNIQUE NOT NULL, business_id INTEGER NOT NULL,
+     tipo INTEGER NOT NULL, pv INTEGER NOT NULL, numero INTEGER, cae TEXT, cae_vto TEXT, total REAL NOT NULL,
+     doc_tipo INTEGER NOT NULL, doc_nro TEXT NOT NULL, cond INTEGER NOT NULL, fecha TEXT, concept TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'pendiente', error TEXT, tries INTEGER NOT NULL DEFAULT 0, token TEXT NOT NULL,
+     prod INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, issued_at INTEGER);
+   CREATE INDEX invoices_status ON invoices(status);
+   CREATE INDEX invoices_biz ON invoices(business_id);
+   ALTER TABLE listings ADD COLUMN paused_by TEXT;`,
 ];
 
 function seedRegions(db: DatabaseSync) {

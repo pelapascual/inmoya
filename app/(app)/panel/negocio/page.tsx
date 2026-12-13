@@ -9,7 +9,7 @@ export default async function Negocio() {
   return (
     <>
       <div className="ap-head"><div><h1>Mi negocio</h1><p>Así te ven los interesados en cada ficha y en tu página de inmoya.</p></div></div>
-      <BizForm b={{ ...biz, zones: parseJSON<string[]>(biz.zones, []), verified: !!biz.verified }} />
+      <BizForm b={{ ...biz, zones: parseJSON<string[]>(biz.zones, []), verified: !!biz.verified, iva_cond: parseJSON<{ iva_cond?: number }>(biz.settings, {}).iva_cond }} />
       {(() => { const wm = wmOf(biz.settings); return <WatermarkCard on={wm.on} pos={wm.pos} logo={biz.logo} />; })()}
       <PasswordForm />
     </>

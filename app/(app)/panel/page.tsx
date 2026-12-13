@@ -27,6 +27,7 @@ const OK: Record<string, string> = {
   'sin-refresh': 'Te quedaste sin refresh este mes. Podés comprar un pack en Pagos o esperar al mes que viene.',
   espera: 'Esa propiedad ya la subiste hace poco. Probá más tarde.',
   'no-activa': 'Solo se pueden subir las propiedades publicadas.',
+  impago: 'Ese aviso está en pausa porque no entró el pago del plan. Vuelve solo apenas pagues en Pagos.',
   limite: 'Llegaste al máximo de publicadas de tu plan. Pausá otra, pasate a Pro o publicala como aviso suelto en Pagos.',
 };
 const pillCls = (s: string) => (s === 'activa' ? 'pill' : s === 'revision' || s === 'reservada' ? 'pill w' : s === 'rechazada' ? 'pill b' : 'pill n');
@@ -69,7 +70,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
         </div>
         <Link href="/panel/propiedades/nueva" className="btn btn-primary">+ Cargar propiedad</Link>
       </div>
-      {sp.ok && OK[sp.ok] && <div className={['limite', 'sin-destacados', 'sin-refresh', 'espera', 'no-activa'].includes(sp.ok) ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
+      {sp.ok && OK[sp.ok] && <div className={['limite', 'impago', 'sin-destacados', 'sin-refresh', 'espera', 'no-activa'].includes(sp.ok) ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
       <AppCard />
       <div className="row" style={{ alignItems: 'center', gap: 10 }}><PushButton kind="negocio" className="btn btn-line sm" label="Avisarme cada consulta en este dispositivo" /></div>
 
