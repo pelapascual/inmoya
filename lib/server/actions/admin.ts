@@ -40,7 +40,7 @@ export async function viewAs(fd: FormData) {
   await requireAdmin();
   (await cookies()).set('iy_as', String(Number(fd.get('id'))), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 3600 });
   const next = String(fd.get('next') || '');
-  redirect(/^\/panel(\/[\w/-]*)?$/.test(next) ? next : '/panel');
+  redirect(/^\/(panel|gestion)(\/[\w/-]*)?$/.test(next) ? next : '/panel');
 }
 
 /** Todo lo publicado: pausar, volver a activar o bajar una propiedad desde el super admin. */

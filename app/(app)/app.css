@@ -378,3 +378,15 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .moya-faq { display: grid; grid-template-columns: 1fr 1.6fr 0.8fr; gap: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 @media (max-width: 720px) { .moya-faq { grid-template-columns: 1fr; } }
 .semanal-txt { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 14px/1.5 var(--body); margin: 10px 0; }
+/* CRM: cada tipo de contacto con su color (negocio, busca, registrado, inquilino, propietario, garante) */
+.pill.i { background: color-mix(in srgb, var(--ink-3) 14%, var(--card)); color: var(--text); }
+.crm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--green); vertical-align: middle; }
+.crm-dot.b { background: var(--sun); }
+.crm-dot.n { background: var(--muted-2); }
+.crm-dot.i { background: var(--ink-3); }
+.crm-dot.m { background: var(--malbec); }
+.crm-dot.w { background: var(--warn); }
+.crm-priv { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--line-2); border: 1px solid var(--line); }
+.crm-ro { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
+.crm-ro dt { color: var(--muted); font-size: 14px; }
+.crm-ro dd { margin: 0; }
