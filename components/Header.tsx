@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { regionBySlug } from '@/lib/geo';
 import { Suspense, useEffect, useState } from 'react';
-import { IconClose, IconMenu } from './Icons';
+import { IconClose, IconMenu, IconPhone } from './Icons';
 import { HeaderBell } from './pwa/HeaderBell';
+import { isStandalone } from './pwa/InstallApp';
 
 // Menú aprobado por Pela: lo principal es buscar dónde vivir; después temporarios.
 const LINKS = [
@@ -44,6 +45,18 @@ export function Header() {
   const seg = hpath.split('/');
   const regName = seg.length >= 4 ? regionBySlug(seg[3])?.region.name : undefined;
   const [open, setOpen] = useState(false);
+  // El menú del celu arranca justo debajo del encabezado (con la franja de anuncios es más alto que 64px).
+  const [navTop, setNavTop] = useState<number>();
+  useEffect(() => {
+    if (!open) return;
+    const fit = () => setNavTop(Math.round(document.querySelector('.hdr')?.getBoundingClientRect().bottom ?? 64));
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [open]);
+  // Dentro de la app instalada no tiene sentido ofrecer bajarla.
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(isStandalone()), []);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
     on();
@@ -66,6 +79,11 @@ export function Header() {
             </Suspense>
           </nav>
           <div className="hdr-cta">
+            {!inApp && (
+              <Link href="/app" className="hdr-bell hdr-app" aria-label="Bajá la app" title="Bajá la app" data-track="hdr_app">
+                <IconPhone size={16} />
+              </Link>
+            )}
             <HeaderBell />
             <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>
             <Link href="/publica-tu-casa" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_casa">
@@ -78,7 +96,13 @@ export function Header() {
         </div>
       </header>
       {open && (
-        <nav className="mnav" aria-label="Menú">
+        <nav className="mnav" aria-label="Menú" style={navTop ? { top: navTop } : undefined}>
+          {!inApp && (
+            <Link href="/app" className="mnav-app" onClick={() => setOpen(false)} data-track="mnav_app">
+              <img src="/icons/app-192.png" alt="" width={40} height={40} />
+              <span>Bajá la app<small>Para buscar casa o para tu negocio</small></span>
+            </Link>
+          )}
           <Suspense>
             <NavLinks onClick={() => setOpen(false)} />
           </Suspense>

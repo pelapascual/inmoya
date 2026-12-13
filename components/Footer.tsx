@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { LangPicker } from './LangRuntime';
-import { InstallButton } from '@/components/pwa/InstallApp';
 import { PushButton } from '@/components/pwa/PushButton';
 import { PopularLinks } from '@/components/seo/PopularLinks';
 import { IconInstagram } from '@/components/Icons';
@@ -27,7 +26,7 @@ export function Footer() {
           <a href="#">Denunciar un aviso</a>
           <Link href="/barrios">Guías de barrios</Link>
           <Link href="/franquicias">Franquicias</Link>
-          <InstallButton className="ftr-app">Instalá la app</InstallButton>
+          <Link href="/app" data-track="ftr_app">Bajá la app</Link>
           <LangPicker />
           <PushButton className="ftr-app" label="Notificaciones" compact />
         </div>
