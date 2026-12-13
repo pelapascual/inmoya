@@ -50,3 +50,5 @@ details.gmore[open] > summary { margin-bottom: 12px; }
 @media (max-width: 700px) {
   .ap:has(.ges) .ap-top-in > a[target='_blank'], .ap:has(.ges) .ap-top-in > span.small { display: none; }
 }
+.ges-old { opacity: 0.65; font-weight: 400; }
+.ges-off { display: inline-block; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 12px; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }

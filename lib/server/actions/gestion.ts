@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, now } from '../db';
 import { requireBusiness } from '../auth';
-import { createCharge, prices, waLink } from '../billing';
+import { createCharge, gestionPrice, waLink } from '../billing';
 import { ensureRents, logMsg, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
 import { BILLS, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, today } from '@/lib/gestion';
 
@@ -33,7 +33,8 @@ export async function subscribeGestion() {
   const { biz } = await requireBusiness('/gestion/alta');
   const open = db().prepare("SELECT id FROM charges WHERE business_id = ? AND kind = 'gestion' AND status IN ('pendiente','rechazado','informado')").get(biz.id) as { id: number } | undefined;
   const label = new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
-  const cid = open?.id ?? createCharge({ bizId: biz.id, kind: 'gestion', concept: `inmoya Gestión · ${label}`, amount: prices().gestion, dueDays: 5 });
+  const gp = gestionPrice();
+  const cid = open?.id ?? createCharge({ bizId: biz.id, kind: 'gestion', concept: `inmoya Gestión · ${label}${gp.off ? ` (${gp.off}% off)` : ''}`, amount: gp.final, dueDays: 5 });
   redirect(`/gestion/pagos?c=${cid}`);
 }
 
