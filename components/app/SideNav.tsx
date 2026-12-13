@@ -1,11 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 /**
- * Un botón del menú lateral. Con `group` queda dentro de una sección plegable con ese título:
- * para sumar un botón nuevo alcanza con agregarlo a la lista con el `group` que corresponda
+ * Un botón (fichita) del menú. Con `group` queda bajo el título de esa sección:
+ * para sumar uno nuevo alcanza con agregarlo a la lista con el `group` que corresponda
  * (o con uno nuevo, y la sección se crea sola en el orden en que aparece).
  */
 export type NavItem = { href: string; label: string; count?: number; soon?: boolean; group?: string };
@@ -14,6 +14,11 @@ type Block = { group: string | null; items: NavItem[] };
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/**
+ * Menú de fichitas que se acomodan en varias filas, así se ve todo sin deslizar.
+ * En la compu va a la izquierda. En el celular, si el menú es largo (más de 14 fichitas)
+ * queda un botón "Menú" que despliega todas las fichitas; si es corto se muestran directamente.
+ */
 export function SideNav({
   items,
   label,
@@ -25,7 +30,7 @@ export function SideNav({
   label: string;
   head: React.ReactNode;
   rootSub?: string | null;
-  /** Muestra el buscador de secciones. Por defecto aparece cuando hay más de 14 botones. */
+  /** Muestra el buscador. Por defecto aparece cuando hay más de 14 fichitas. */
   search?: boolean;
 }) {
   const path = usePathname();
@@ -33,6 +38,8 @@ export function SideNav({
   const root = items[0]?.href;
   const isOn = (i: NavItem) =>
     i.href === root ? path === root || (!!rootSub && path.startsWith(root + rootSub)) : path === i.href || path.startsWith(i.href + '/');
+  const big = items.length > 14;
+  const current = items.find(isOn);
 
   // Los botones sin grupo van sueltos; los que tienen grupo se juntan en su sección, en el orden en que aparece por primera vez.
   const blocks = useMemo(() => {
@@ -56,93 +63,70 @@ export function SideNav({
     return out;
   }, [items]);
 
-  const storeKey = `iy_nav_${label}`;
-  const activeGroup = items.find(isOn)?.group ?? null;
-  // Abierta: la sección de la página actual, más las que la persona dejó abiertas (se recuerdan en este navegador).
-  const [open, setOpen] = useState<Set<string>>(() => new Set(activeGroup ? [activeGroup] : []));
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storeKey) || '[]') as string[];
-      if (saved.length) setOpen((o) => new Set([...o, ...saved]));
-    } catch {}
-  }, [storeKey]);
-  useEffect(() => {
-    if (activeGroup) setOpen((o) => (o.has(activeGroup) ? o : new Set([...o, activeGroup])));
-  }, [activeGroup]);
-  const toggle = (g: string) =>
-    setOpen((o) => {
-      const n = new Set(o);
-      if (n.has(g)) n.delete(g);
-      else n.add(g);
-      try { localStorage.setItem(storeKey, JSON.stringify([...n])); } catch {}
-      return n;
-    });
-
-  // En el celular el menú es una fila que se desliza: la llevamos hasta el botón de la página actual.
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const n = nav.current;
-    const a = n?.querySelector<HTMLElement>('a[aria-current="page"]');
-    if (n && a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - 16;
-  }, [path]);
+  // En el celular, el menú largo se abre con un botón y se cierra solo al cambiar de página.
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
 
   const [q, setQ] = useState('');
-  const showSearch = search ?? items.length > 14;
+  const showSearch = search ?? big;
   const query = norm(q.trim());
   const match = (i: NavItem) => !query || norm(i.label).includes(query) || (!!i.group && norm(i.group).includes(query));
   const firstMatch = query ? items.find((i) => !i.soon && match(i)) : undefined;
+  const pending = items.reduce((s, i) => s + (i.count || 0), 0);
 
-  const link = (i: NavItem) => {
-    if (i.soon) return <span key={i.href} className="soon" aria-disabled="true">{i.label}<span className="cnt soon-tag">Pronto</span></span>;
-    const on = isOn(i);
+  const chip = (i: NavItem) => {
+    if (i.soon) return <span key={i.href} className="chip soon" aria-disabled="true">{i.label}<span className="cnt soon-tag">Pronto</span></span>;
     return (
-      <Link key={i.href} href={i.href} aria-current={on ? 'page' : undefined} onClick={() => setQ('')}>
-        <span className="lbl">{i.label}</span>
+      <Link key={i.href} href={i.href} className="chip" aria-current={isOn(i) ? 'page' : undefined} onClick={() => setQ('')}>
+        {i.label}
         {!!i.count && <span className="cnt">{i.count}</span>}
       </Link>
     );
   };
 
   return (
-    <nav ref={nav} className="ap-side" aria-label={label}>
+    <nav className={`ap-side${big ? ' big' : ''}${open ? ' open' : ''}`} aria-label={label}>
       {head}
-      {showSearch && (
-        <input
-          className="nav-q"
-          type="search"
-          placeholder="Buscar en el menú…"
-          aria-label="Buscar en el menú"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && firstMatch) {
-              router.push(firstMatch.href);
-              setQ('');
-            }
-            if (e.key === 'Escape') setQ('');
-          }}
-        />
+      {big && (
+        <button type="button" className="nav-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            {open ? <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}
+          </svg>
+          <span className="t">{open ? 'Cerrar menú' : 'Menú'}</span>
+          {!open && current && <span className="where">{current.label}</span>}
+          {!open && pending > 0 && <span className="cnt">{pending}</span>}
+        </button>
       )}
-      {blocks.map((b) => {
-        const shown = b.items.filter(match);
-        if (!shown.length) return null;
-        if (b.group === null) return shown.map(link);
-        const g = b.group;
-        const isOpen = !!query || open.has(g);
-        const pending = b.items.reduce((s, i) => s + (i.count || 0), 0);
-        const id = `nav-${norm(g).replace(/[^a-z0-9]+/g, '-')}`;
-        return (
-          <div key={g} className={`grp${isOpen ? ' open' : ''}${g === activeGroup ? ' has-on' : ''}`}>
-            <button type="button" className="grp-h" aria-expanded={isOpen} aria-controls={id} onClick={() => toggle(g)}>
-              <span className="lbl">{g}</span>
-              {!isOpen && pending > 0 && <span className="cnt">{pending}</span>}
-              <svg className="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            <div className="grp-items" id={id}>{shown.map(link)}</div>
-          </div>
-        );
-      })}
-      {query && !firstMatch && <span className="nav-none">No hay nada con “{q.trim()}”</span>}
+      <div className="nav-body">
+        {showSearch && (
+          <input
+            className="nav-q"
+            type="search"
+            placeholder="Buscar en el menú…"
+            aria-label="Buscar en el menú"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && firstMatch) {
+                router.push(firstMatch.href);
+                setQ('');
+              }
+              if (e.key === 'Escape') setQ('');
+            }}
+          />
+        )}
+        {blocks.map((b, n) => {
+          const shown = b.items.filter(match);
+          if (!shown.length) return null;
+          return (
+            <div key={b.group ?? `_${n}`} className="grp">
+              {b.group && <div className="grp-t">{b.group}</div>}
+              <div className="chips">{shown.map(chip)}</div>
+            </div>
+          );
+        })}
+        {query && !firstMatch && <span className="nav-none">No hay nada con “{q.trim()}”</span>}
+      </div>
     </nav>
   );
 }
