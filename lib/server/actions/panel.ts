@@ -8,6 +8,7 @@ import { deletePhotos } from '../photos';
 import { geocodeListing } from '../geocode';
 import { checkWatches } from '../watches';
 import { bumpListing } from '../bumps';
+import { logFeatured } from '../featured';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { DOLAR, ZONES } from '@/lib/data';
 import type { MediaLink } from '@/lib/types';
@@ -169,7 +170,9 @@ export async function featureListing(fd: FormData) {
   const s = parseJSON<{ featMonth?: string; featUsed?: number }>(biz.settings, {});
   const used = s.featMonth === month ? s.featUsed ?? 0 : 0;
   if (used >= plan.featured) redirect('/panel?ok=sin-destacados');
-  const r = db().prepare("UPDATE listings SET featured_until = ? WHERE id = ? AND business_id = ? AND status = 'activa'").run(now() + 7 * 864e5, id, biz.id);
+  const until = now() + 7 * 864e5;
+  const r = db().prepare("UPDATE listings SET featured_until = ? WHERE id = ? AND business_id = ? AND status = 'activa'").run(until, id, biz.id);
+  if (r.changes) logFeatured(id, 'alta', 'plan', until);
   if (r.changes) db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify({ ...s, featMonth: month, featUsed: used + 1 }), biz.id);
   redirect('/panel?ok=destacada');
 }

@@ -48,7 +48,7 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         <section className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2>Destacados</h2><Show n="d_show" v={h.destacados.show} l="Mostrar" /></div>
           <div className="halves"><F n="d_title" l="Título" v={h.destacados.title} max={60} /><F n="d_note" l="Aclaración" v={h.destacados.note} max={160} /></div>
-          <p className="small muted" style={{ margin: 0 }}>Hasta 6. Para sacar uno, borrale el título.</p>
+          <p className="small muted" style={{ margin: 0 }}>Las propiedades destacadas de verdad salen primero y se manejan en <a href="/admin/destacados">Destacados</a>. Estas tarjetas a mano completan los lugares libres (hasta 6), por ejemplo para un desarrollo que no está cargado como propiedad. Para sacar una, borrale el título.</p>
           <div className="pt-items">
             {dest.map((f, i) => (
               <fieldset key={i} className="pt-item">

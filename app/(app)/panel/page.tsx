@@ -19,7 +19,7 @@ const OK: Record<string, string> = {
   publicada: '¡Publicada! Ya aparece en el buscador.',
   revision: 'Enviada a revisión. El equipo de inmoya la aprueba en el día; si verificás tu negocio, las próximas salen al instante.',
   guardada: 'Guardada como borrador.',
-  destacada: 'Destacada por 7 días en la franja de destacados de su zona.',
+  destacada: 'Destacada por 7 días: sale en la franja de Destacados de la portada y con la marca Destacada.',
   'sin-destacados': 'Ya usaste los destacados de tu plan este mes.',
   subida: 'Listo, la subiste: ya aparece primera en "Más nuevas".',
   'sin-refresh': 'Te quedaste sin refresh este mes. Podés comprar un pack en Pagos o esperar al mes que viene.',
