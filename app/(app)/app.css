@@ -433,3 +433,8 @@ textarea.inp { resize: vertical; min-height: 96px; }
 @media (max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.bw-m,.bw-l{grid-column:span 2}}
 @media (max-width:560px){.board{grid-template-columns:1fr}.bw-s,.bw-m,.bw-l{grid-column:span 1}}
 .bw-s .bw-tools b{display:none}.bw-tools b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bw-link{text-decoration:none;color:inherit}
+.bw-link:hover{border-color:var(--green,#0b7a5e)}
+.bw-cnt{color:#c0392b}
+.board-hint{text-align:right;margin:-6px 0 8px}
+.board-tray summary{cursor:pointer}

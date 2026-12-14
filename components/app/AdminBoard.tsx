@@ -6,13 +6,13 @@ import { saveBoard } from '@/lib/server/actions/board';
 // y cambiar de tamaño. Lo que armás queda guardado para tu usuario.
 export type Size = 's' | 'm' | 'l';
 export type Layout = { id: string; size: Size; hidden?: boolean }[];
-export type Widget = { id: string; title: string; node: React.ReactNode; def: Size };
+export type Widget = { id: string; title: string; node: React.ReactNode; def: Size; off?: boolean };
 
 const SIZES: { id: Size; label: string }[] = [{ id: 's', label: 'Chico' }, { id: 'm', label: 'Mediano' }, { id: 'l', label: 'Ancho' }];
 
 export function AdminBoard({ widgets, layout: initial }: { widgets: Widget[]; layout: Layout }) {
   // Suma widgets nuevos que todavía no estaban en lo guardado (al final y visibles).
-  const merge = (l: Layout) => [...l.filter((x) => widgets.some((w) => w.id === x.id)), ...widgets.filter((w) => !l.some((x) => x.id === w.id)).map((w) => ({ id: w.id, size: w.def }))];
+  const merge = (l: Layout) => [...l.filter((x) => widgets.some((w) => w.id === x.id)), ...widgets.filter((w) => !l.some((x) => x.id === w.id)).map((w) => ({ id: w.id, size: w.def, hidden: !!w.off }))];
   const [layout, setLayout] = useState<Layout>(() => merge(initial));
   const [edit, setEdit] = useState(false);
   const [drag, setDrag] = useState<string | null>(null);
@@ -26,9 +26,24 @@ export function AdminBoard({ widgets, layout: initial }: { widgets: Widget[]; la
     const c = [...l]; const [it] = c.splice(from, 1); c.splice(to, 0, it); return c;
   });
   const save = () => start(async () => { await saveBoard(JSON.stringify(layout)); setSaved('Guardado'); setEdit(false); setTimeout(() => setSaved(''), 2500); });
-  const reset = () => setLayout(widgets.map((w) => ({ id: w.id, size: w.def })));
+  const reset = () => setLayout(widgets.map((w) => ({ id: w.id, size: w.def, hidden: !!w.off })));
   const visible = layout.filter((x) => !x.hidden);
-  const hidden = layout.filter((x) => x.hidden);
+  const hidden = layout.filter((x) => x.hidden && !x.id.startsWith('link:'));
+  const hiddenLinks = layout.filter((x) => x.hidden && x.id.startsWith('link:'));
+  // Soltar una sección arrastrada desde el menú de la izquierda: la suma como widget en ese lugar.
+  const fromMenu = (e: React.DragEvent) => {
+    const url = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+    if (!url) return null;
+    try { const id = 'link:' + new URL(url, location.href).pathname; return widgets.some((w) => w.id === id) ? id : null; } catch { return null; }
+  };
+  const isLink = (e: React.DragEvent) => !drag && e.dataTransfer.types.includes('text/uri-list');
+  const dropMenu = (e: React.DragEvent, at: number) => {
+    const id = fromMenu(e);
+    if (!id) return false;
+    setEdit(true);
+    setLayout((l) => { const c = l.filter((x) => x.id !== id); const it = l.find((x) => x.id === id) ?? { id, size: 's' as Size }; c.splice(Math.min(at, c.length), 0, { ...it, hidden: false }); return c; });
+    return true;
+  };
 
   return (
     <>
@@ -43,13 +58,26 @@ export function AdminBoard({ widgets, layout: initial }: { widgets: Widget[]; la
           <>{saved && <span className="small" role="status">✓ {saved}</span>}<button className="btn sm btn-line" onClick={() => setEdit(true)} type="button">✎ Personalizar tablero</button></>
         )}
       </div>
+      <p className="tiny muted board-hint">Tip: arrastrá cualquier sección del menú de la izquierda hasta acá para sumarla al tablero.</p>
+      {edit && hiddenLinks.length > 0 && (
+        <details className="board-tray">
+          <summary className="small"><b>Secciones del menú</b> ({hiddenLinks.length}), tocá para sumarlas</summary>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            {hiddenLinks.map((x) => <button key={x.id} type="button" className="btn sm btn-line" onClick={() => set(x.id, { hidden: false })}>+ {byId(x.id).title}</button>)}
+          </div>
+        </details>
+      )}
       {edit && hidden.length > 0 && (
         <div className="board-tray">
           <span className="small"><b>Ocultos</b>, tocá para sumarlos:</span>
           {hidden.map((x) => <button key={x.id} type="button" className="btn sm btn-line" onClick={() => set(x.id, { hidden: false })}>+ {byId(x.id).title}</button>)}
         </div>
       )}
-      <div className={'board' + (edit ? ' editing' : '')}>
+      <div
+        className={'board' + (edit ? ' editing' : '')}
+        onDragOver={(e) => { if (isLink(e)) e.preventDefault(); }}
+        onDrop={(e) => { if (isLink(e) && dropMenu(e, layout.length)) e.preventDefault(); }}
+      >
         {visible.map((x) => {
           const w = byId(x.id);
           const i = layout.findIndex((y) => y.id === x.id);
@@ -60,8 +88,8 @@ export function AdminBoard({ widgets, layout: initial }: { widgets: Widget[]; la
               draggable={edit}
               onDragStart={(e) => { setDrag(x.id); e.dataTransfer.effectAllowed = 'move'; }}
               onDragEnd={() => setDrag(null)}
-              onDragOver={(e) => { if (edit && drag && drag !== x.id) { e.preventDefault(); } }}
-              onDrop={(e) => { e.preventDefault(); if (drag && drag !== x.id) move(drag, i); setDrag(null); }}
+              onDragOver={(e) => { if ((edit && drag && drag !== x.id) || isLink(e)) { e.preventDefault(); } }}
+              onDrop={(e) => { e.preventDefault(); e.stopPropagation(); if (isLink(e)) { dropMenu(e, i); return; } if (drag && drag !== x.id) move(drag, i); setDrag(null); }}
             >
               {edit && (
                 <div className="bw-tools">

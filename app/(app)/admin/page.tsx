@@ -8,6 +8,7 @@ import { ZONES, zoneName } from '@/lib/data';
 import type { ZoneId } from '@/lib/types';
 import { founderSlots } from '@/lib/server/launch';
 import { money } from '@/lib/gestion';
+import { adminMenu } from '@/lib/server/admin-menu';
 import { AdminBoard, type Layout, type Widget } from '@/components/app/AdminBoard';
 
 // Home del super admin: tablero de widgets. Cada uno se arma acá; el orden, tamaño y cuáles se ven los elige cada admin.
@@ -84,6 +85,18 @@ export default async function AdminHome() {
       </div></section>
     ) },
   ];
+  // Cada sección del menú también es un widget (oculto hasta que lo sumás o lo arrastrás desde el menú).
+  for (const it of adminMenu()) {
+    if (it.href === '/admin') continue;
+    const cnt = (it as { count?: number }).count;
+    widgets.push({ id: 'link:' + it.href, title: it.label, def: 's', off: true, node: (
+      <Link href={it.href} className="kpi bw-link">
+        <span className="k">{(it as { group?: string }).group ?? 'Sección'}</span>
+        <span className="n" style={{ fontSize: 20 }}>{it.label}</span>
+        <span className="small">{cnt ? <b className="bw-cnt">{cnt} pendientes</b> : 'Abrir →'}</span>
+      </Link>
+    ) });
+  }
   const layout = getSetting<Layout>(`admin_board_${u.id}`, []);
   return (
     <>
