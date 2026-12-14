@@ -54,7 +54,7 @@ export function fromText(text: string): Draft {
   const coch = t.match(/(\d+)\s*cochera/);
   let price = 0;
   let cur: 'USD' | 'ARS' | null = null;
-  const usd = text.match(/(?:u\$s|us\$|usd|u\$d|dolares|dólares)\s*(\d[\d.,]*)\s*(mil|k)?|(\d[\d.,]*)\s*(mil|k)?\s*(?:usd|dolares|dólares|u\$s)/i);
+  const usd = text.match(/(?:u\$s|us\$|usd|u\$d|dolares|dólares)\s*(\d[\d.,]*)\s*(mil|k)?|(?<![\w.,])(\d[\d.,]*\d|\d)\s*(mil|k)?\s*(?:usd|dolares|dólares|u\$s)/i);
   const ars = text.match(/\$\s*(\d[\d.,]*)\s*(mil|k)?/);
   if (usd) {
     price = toNum(usd[1] || usd[3]) * ((usd[2] || usd[4]) ? 1000 : 1);
