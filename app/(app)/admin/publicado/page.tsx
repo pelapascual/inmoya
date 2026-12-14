@@ -8,6 +8,9 @@ import { AnaliticaView } from '@/components/admin/AnaliticaView';
 import { RefreshView } from '@/components/admin/RefreshView';
 import { Thumb } from '@/components/app/Thumb';
 import { ZONES, fmtC, zoneName } from '@/lib/data';
+import { regionName } from '@/lib/geo';
+import { wmGlobal } from '@/lib/server/watermark';
+import { toggleWmGlobal } from '@/lib/server/actions/launch';
 import { KINDS, STATUS_LABEL, kindLabel } from '@/lib/plans';
 import { OP_TXT, opFrom } from '@/lib/temporario';
 import { TIPOS, tipoDef, isTipo } from '@/lib/tipos';
@@ -23,7 +26,9 @@ const PER = 60;
 const DAY = 864e5;
 
 export default async function Publicado({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
+  const raw = await searchParams as Record<string, string | string[] | undefined>;
+  // Varios valores (zona=a&zona=b) quedan como "a,b" para que los links y paginado los conserven.
+  const sp = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v.filter(Boolean).join(',') : v])) as SP;
   const ver = ['propiedades', 'negocios', 'banners', 'destacadas', 'refresh', 'estadisticas', 'importar'].includes(sp.ver ?? '') ? sp.ver! : 'ultimo';
   const q = (sp.q ?? '').trim();
   const t = now();
@@ -71,6 +76,14 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
       <nav className="pub-tabs" aria-label="Qué ver">
         {tabs.map(([id, l, n]) => <Link key={id} href={`/admin/publicado?ver=${id}`} aria-current={ver === id ? 'page' : undefined}>{l}{!['ultimo', 'estadisticas', 'importar'].includes(id) && <span>{n}</span>}</Link>)}
       </nav>
+      {(() => { const g = wmGlobal(); return (
+        <form action={toggleWmGlobal} className="pub-wm small">
+          <input type="hidden" name="on" value={g.on ? '0' : '1'} />
+          Sello de inmoya abajo a la derecha en todas las fotos: <b>{g.on ? 'prendido' : 'apagado'}</b>. Los negocios que prenden su marca llevan los dos logos.
+          <button className="btn sm btn-line">{g.on ? 'Apagar' : 'Prender'}</button>
+        </form>
+      ); })()}
+      {sp.ok === 'sello' && <div className="okmsg" role="status">Listo. Las fotos se actualizan solas.</div>}
       {sp.ok === 'lote' && <div className="okmsg" role="status">Listo, cambiamos {sp.n ?? 0}.</div>}
       {sp.ok === 'importadas' && <div className="okmsg" role="status">Listo: {sp.n ?? 0} cargadas{Number(sp.pub) ? `, ${sp.pub} ya publicadas` : ' como borrador'}. Las ves abajo, filtradas por ese negocio.</div>}
       {sp.err && <div className="err" role="alert">{sp.err}</div>}
@@ -115,8 +128,10 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
   if (sp.tipo && isTipo(sp.tipo)) { where.push('l.tipo = ?'); args.push(sp.tipo); }
   if (sp.kind && KINDS.some((k) => k.id === sp.kind)) { where.push('b.kind = ?'); args.push(sp.kind); }
   if (sp.dest === '1') { where.push('l.featured_until > ?'); args.push(t); }
-  if (sp.zona && ZONES.some((z) => z.id === sp.zona)) { where.push('l.zona = ?'); args.push(sp.zona); }
-  if (Number(sp.biz)) { where.push('l.business_id = ?'); args.push(Number(sp.biz)); }
+  const zonas = zonasOf(sp.zona);
+  const bizIds = idsOf(sp.biz);
+  if (zonas.length) { where.push(`l.zona IN (${zonas.map(() => '?').join(',')})`); args.push(...zonas); }
+  if (bizIds.length) { where.push(`l.business_id IN (${bizIds.map(() => '?').join(',')})`); args.push(...bizIds); }
   const bizs = bizList();
   const page = Math.max(1, Number(sp.p) || 1);
   const total = (db().prepare(`SELECT COUNT(*) n FROM listings l JOIN businesses b ON b.id = l.business_id WHERE ${where.join(' AND ')}`).get(...args) as { n: number }).n;
@@ -135,10 +150,10 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
         <input className="inp" name="q" defaultValue={q} placeholder="Buscar: título, calle, barrio, negocio o código INY" aria-label="Buscar" />
         <select className="inp" name="op" defaultValue={sp.op ?? ''} aria-label="Operación"><option value="">Venta, alquiler y temporario</option>{(['venta', 'alquiler', 'temporario'] as const).map((o) => <option key={o} value={o}>{OP_TXT[o].short}</option>)}</select>
         <select className="inp" name="estado" defaultValue={sp.estado ?? ''} aria-label="Estado"><option value="">Todos los estados</option>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <select className="inp" name="zona" defaultValue={sp.zona ?? ''} aria-label="Zona"><option value="">Todas las zonas</option>{ZONES.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>
+        <ZonaPick sel={zonas} />
         <select className="inp" name="tipo" defaultValue={sp.tipo ?? ''} aria-label="Tipo"><option value="">Todos los tipos</option>{TIPOS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <select className="inp" name="kind" defaultValue={sp.kind ?? ''} aria-label="Quién publica"><option value="">Inmobiliarias y dueños</option><option value="inmobiliaria">Inmobiliarias</option><option value="particular">Dueños directos</option></select>
-        <select className="inp" name="biz" defaultValue={sp.biz ?? ''} aria-label="Negocio"><option value="">Todos los negocios</option>{bizs.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+        <BizPick sel={bizIds} zonas={zonas} />
         <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" name="dest" value="1" defaultChecked={sp.dest === '1'} /> Solo destacadas</label>
         <button className="btn btn-primary sm">Filtrar</button>
         {(q || sp.op || sp.estado || sp.tipo || sp.kind || sp.dest || sp.zona || sp.biz) && <Link href="/admin/publicado" className="btn btn-line sm">Limpiar</Link>}
@@ -202,6 +217,58 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
   );
 }
 
+const zonasOf = (v?: string) => (v ?? '').split(',').filter((z) => ZONES.some((x) => x.id === z));
+const idsOf = (v?: string) => (v ?? '').split(',').map(Number).filter((n) => n > 0);
+
+/** Zonas con tildes, agrupadas por región. Sin JS: <details> + checkboxes. */
+function ZonaPick({ sel }: { sel: string[] }) {
+  const regs = [...new Set(ZONES.map((z) => z.region))];
+  return (
+    <details className="pub-multi">
+      <summary className="inp">{sel.length ? (sel.length === 1 ? zoneName(sel[0] as ZoneId) : `${sel.length} zonas`) : 'Todas las zonas'}</summary>
+      <div className="pub-multi-box">
+        {regs.map((r) => (
+          <fieldset key={r}><legend>{regionName(r)}</legend>
+            {ZONES.filter((z) => z.region === r).map((z) => <label key={z.id}><input type="checkbox" name="zona" value={z.id} defaultChecked={sel.includes(z.id)} /> {z.name}</label>)}
+          </fieldset>
+        ))}
+        <p className="tiny muted">Tildá una, varias o ninguna (= todas) y tocá Filtrar.</p>
+      </div>
+    </details>
+  );
+}
+
+/** Negocios con tildes, agrupados por tipo y con sus zonas. Si hay zonas elegidas, muestra los que trabajan o publican ahí. */
+function BizPick({ sel, zonas, name = 'biz' }: { sel: number[]; zonas: string[]; name?: string }) {
+  const all = db().prepare(
+    `SELECT b.id, b.name, b.kind, b.zones, (SELECT GROUP_CONCAT(DISTINCT zona) FROM listings WHERE business_id = b.id) lz
+     FROM businesses b ORDER BY b.name COLLATE NOCASE`,
+  ).all() as { id: number; name: string; kind: string; zones: string | null; lz: string | null }[];
+  const zs = (b: typeof all[number]) => [...new Set([...parseJSON<string[]>(b.zones ?? '', []), ...(b.lz ?? '').split(',').filter(Boolean)])];
+  const list = zonas.length ? all.filter((b) => sel.includes(b.id) || zs(b).some((z) => zonas.includes(z))) : all;
+  const names = sel.map((id) => all.find((b) => b.id === id)?.name).filter(Boolean);
+  return (
+    <details className="pub-multi">
+      <summary className="inp">{names.length ? (names.length === 1 ? names[0] : `${names.length} negocios`) : 'Todos los negocios'}</summary>
+      <div className="pub-multi-box">
+        {zonas.length > 0 && <p className="tiny muted">Mostrando los que trabajan o publican en las zonas elegidas ({list.length}).</p>}
+        {KINDS.map((k) => {
+          const g = list.filter((b) => b.kind === k.id);
+          return g.length ? (
+            <fieldset key={k.id}><legend>{k.label}</legend>
+              {g.map((b) => {
+                const z = zs(b).map((x) => { try { return zoneName(x as ZoneId); } catch { return x; } }).join(', ');
+                return <label key={b.id}><input type="checkbox" name={name} value={b.id} defaultChecked={sel.includes(b.id)} /> {b.name}{z && <span className="tiny muted"> · {z}</span>}</label>;
+              })}
+            </fieldset>
+          ) : null;
+        })}
+        {!list.length && <p className="small muted">No hay negocios en esas zonas.</p>}
+      </div>
+    </details>
+  );
+}
+
 function bizList() {
   return db().prepare("SELECT id, name FROM businesses ORDER BY name COLLATE NOCASE").all() as { id: number; name: string }[];
 }
@@ -252,19 +319,23 @@ function Act({ id, to, back, label, danger }: { id: number; to: string; back: st
 
 function Negocios({ sp, q, since }: { sp: SP; q: string; since: number }) {
   const kind = KINDS.some((k) => k.id === sp.kind) ? sp.kind! : '';
+  const zonas = zonasOf(sp.zona);
+  const zw = zonas.length ? `AND (${zonas.map(() => `(b.zones LIKE ? OR EXISTS (SELECT 1 FROM listings x WHERE x.business_id = b.id AND x.zona = ?))`).join(' OR ')})` : '';
+  const zargs = zonas.flatMap((z) => [`%"${z}"%`, z]);
   const rows = db().prepare(
     `SELECT b.id, b.name, b.slug, b.kind, b.plan, b.verified, b.status, b.zones, b.whatsapp, b.created_at,
        (SELECT COUNT(*) FROM listings WHERE business_id = b.id AND status = 'activa') props,
        (SELECT COUNT(*) FROM leads WHERE business_id = b.id AND ts >= ?) leads,
        (SELECT COUNT(*) FROM events WHERE business_id = b.id AND ts >= ?) views
-     FROM businesses b WHERE (? = '' OR b.kind = ?) AND (? = '' OR b.name LIKE ? OR b.whatsapp LIKE ?) ORDER BY b.created_at DESC LIMIT 300`,
-  ).all(since, since, kind, kind, q, `%${q}%`, `%${q}%`) as unknown as B[];
+     FROM businesses b WHERE (? = '' OR b.kind = ?) AND (? = '' OR b.name LIKE ? OR b.whatsapp LIKE ?) ${zw} ORDER BY b.created_at DESC LIMIT 300`,
+  ).all(since, since, kind, kind, q, `%${q}%`, `%${q}%`, ...zargs) as unknown as B[];
   return (
     <section className="card">
       <form className="pub-filters">
         <input type="hidden" name="ver" value="negocios" />
         <input className="inp" name="q" defaultValue={q} placeholder="Buscar por nombre o WhatsApp" aria-label="Buscar" />
         <select className="inp" name="kind" defaultValue={kind} aria-label="Tipo de negocio"><option value="">Todos: inmobiliarias, dueños, comercios y servicios</option>{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
+        <ZonaPick sel={zonas} />
         <button className="btn btn-primary sm">Filtrar</button>
       </form>
       <p className="small muted" style={{ margin: '4px 0 10px' }}>{rows.length} negocios. Consultas y visitas de los últimos 30 días. Plan y verificación se cambian en <Link href="/admin/negocios">Negocios</Link>.</p>
@@ -288,7 +359,7 @@ function Negocios({ sp, q, since }: { sp: SP; q: string; since: number }) {
               <td>
                 <div className="pub-acts">
                   {['inmobiliaria', 'particular'].includes(b.kind) && <a className="btn sm btn-line" href={`/inmobiliaria/${b.slug}`} target="_blank" rel="noopener noreferrer">Ver</a>}
-                  <Link className="btn sm btn-line" href={`/admin/publicado?ver=propiedades&biz=${b.id}`}>Sus publicaciones</Link>
+                  <Link className="btn sm btn-line" href={`/admin/publicado?ver=propiedades&biz=${b.id}${zonas.length ? '&zona=' + zonas.join(',') : ''}`}>Sus publicaciones{zonas.length ? ' en estas zonas' : ''}</Link>
                   <Link className="btn sm btn-line" href={`/admin/publicado?ver=importar&biz=${b.id}`}>Importarle</Link>
                   <form action={viewAs}><input type="hidden" name="id" value={b.id} /><button className="btn sm btn-line">Entrar a su panel</button></form>
                   <Link className="btn sm btn-line" href={`/admin/crm?q=${encodeURIComponent(b.name)}`}>CRM</Link>

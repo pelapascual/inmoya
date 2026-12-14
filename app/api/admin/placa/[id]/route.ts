@@ -17,9 +17,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const q = new URL(req.url).searchParams;
   const fmt: PostFmt = q.get('f') === 'historia' ? 'historia' : 'feed';
   const ig = getHomeContent().social.instagram || 'inmoya.arg';
-  const d = { ...postData(l, biz), bizName: 'InmoYa', bizInstagram: ig };
+  const d = { ...postData(l, biz), bizName: 'inmoya', bizInstagram: ig };
   const photos = parseJSON<string[]>(l.photos, []);
-  const jpg = await postImage({ fmt, d, photo: photos[0], logo: null, color: POST_COLORS[0], zona: l.zona, brand: false });
+  const jpg = await postImage({ fmt, d, photo: photos[0], logo: 'brand:iso', color: POST_COLORS[0], zona: l.zona, brand: false });
   return new Response(new Uint8Array(jpg), {
     headers: {
       'Content-Type': 'image/jpeg',

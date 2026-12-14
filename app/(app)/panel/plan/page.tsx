@@ -4,11 +4,15 @@ import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { SUB_STATUS, subOf, subsEnabled } from '@/lib/server/mp';
 import { cancelSub, subscribePlan } from '@/lib/server/actions/cobroauto';
 import { ivaLabel } from '@/lib/server/payconf';
+import { founderOf, founderSlots, launch } from '@/lib/server/launch';
+import { becomeFounder } from '@/lib/server/actions/launch';
 
 const OK: Record<string, [string, string]> = {
   'mp-sub': ['okmsg', '¡Listo! Cuando Mercado Pago confirme el débito, tu plan queda activo solo.'],
   'mp-error': ['err', 'No pudimos conectar con Mercado Pago. Probá de nuevo en un rato.'],
   mail: ['err', 'Poné el mail de tu cuenta de Mercado Pago.'],
+  fundador: ['okmsg', '¡Bienvenido, socio fundador! Ya tenés el plan activo sin costo.'],
+  'sin-cupo': ['err', 'No quedan cupos de socio fundador (o ya cerró). Escribinos y vemos.'],
   cancelada: ['okmsg', 'Cancelaste el débito automático. Tu plan sigue hasta la fecha que ya pagaste.'],
 };
 
@@ -18,6 +22,9 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
   const promo = getSetting<string>('promo', '');
   const subs = subsEnabled();
+  const founder = founderOf((db().prepare('SELECT settings FROM businesses WHERE id = ?').get(biz.id) as { settings: string }).settings);
+  const slots = founderSlots();
+  const lz = launch();
   const iva = ivaLabel();
   const sub = subOf(biz.id);
   const live = sub && ['authorized', 'pending'].includes(sub.status) ? sub : null;
@@ -29,6 +36,19 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       <div className="ap-head"><div><h1>Plan</h1><p>Estás en el plan <b>{plans.find((p) => p.id === biz.plan)?.name ?? biz.plan}</b>{until ? `, pagado hasta el ${new Date(until).toLocaleDateString('es-AR')}` : ''}.</p></div></div>
       {sp.ok && OK[sp.ok] && <div className={OK[sp.ok][0]} role="status">{OK[sp.ok][1]}</div>}
       {promo && <div className="okmsg">{promo}</div>}
+      {founder && (
+        <section className="card founder-card" style={{ display: 'grid', gap: 6 }}>
+          <h2>⭐ Sos socio fundador</h2>
+          <p style={{ margin: 0 }}>Plan <b>{plans.find((p) => p.id === founder.plan)?.name ?? founder.plan}</b> sin costo hasta el <b>{new Date(founder.free_until).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</b>. Después, {founder.pct}% de descuento con el precio congelado por {founder.months} meses.</p>
+        </section>
+      )}
+      {!founder && slots.open && biz.kind === 'inmobiliaria' && (
+        <section className="card founder-card" style={{ display: 'grid', gap: 8 }}>
+          <h2>⭐ Socio fundador: quedan {slots.left} de {slots.cap} lugares</h2>
+          <p style={{ margin: 0 }}>Plan <b>{plans.find((p) => p.id === lz.founder_plan)?.name}</b> gratis hasta el {slots.until.split('-').reverse().join('/')}. Después, {slots.pct}% de descuento con el precio congelado por {slots.months} meses. Sin tarjeta.</p>
+          <form action={becomeFounder}><button className="btn btn-primary">Quiero ser socio fundador</button></form>
+        </section>
+      )}
       {live && (
         <section className="card" style={{ display: 'grid', gap: 8 }}>
           <h2>Débito automático con Mercado Pago</h2>

@@ -405,3 +405,12 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .crm-ro { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
 .crm-ro dt { color: var(--muted); font-size: 14px; }
 .crm-ro dd { margin: 0; }
+.pub-multi{position:relative}
+.pub-multi>summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-width:170px}
+.pub-multi>summary::-webkit-details-marker{display:none}
+.pub-multi>summary::after{content:'▾';margin-left:auto;padding-left:8px;opacity:.6}
+.pub-multi-box{position:absolute;z-index:30;top:calc(100% + 4px);left:0;width:min(360px,90vw);max-height:60vh;overflow:auto;background:var(--card,#fff);color:inherit;border:1px solid rgba(0,0,0,.12);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:10px 12px}
+.pub-multi-box fieldset{border:0;margin:0 0 8px;padding:0}
+.pub-multi-box legend{font-weight:700;font-size:13px;margin-bottom:4px}
+.pub-multi-box label{display:flex;gap:6px;align-items:baseline;font-size:14px;padding:3px 0}
+.pub-wm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}

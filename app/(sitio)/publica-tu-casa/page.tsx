@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { prices } from '@/lib/server/billing';
+import { launch } from '@/lib/server/launch';
 
 export const metadata: Metadata = {
   title: 'Publicá tu casa: vendé, alquilá o ponela como temporario',
@@ -50,7 +51,8 @@ export default async function PublicaTuCasa() {
       </section>
       <section className="ptc-price">
         <strong className="display">Cuánto sale</strong>
-        <p>Aviso por 30 días: <b>{$(p.aviso)}</b>. Con destacado 7 días: <b>{$(p.aviso_dest)}</b>. Renovás cuando quieras. Sin comisiones: la operación la arreglás vos.</p>
+        {launch().owner_free_on && <p><b>Tu primer aviso es gratis por {launch().owner_free_days} días.</b></p>}
+        <p>Aviso por 30 días: <b>{$(p.aviso)}</b>. Con destacado 7 días: <b>{$(p.aviso_dest)}</b>. Renovás cuando quieras. La operación la arreglás vos, directo con quien te consulta.</p>
         <p className="small">¿Sos inmobiliaria, corredor o tenés varias propiedades? <Link href="/sumate">Mirá los planes para negocios</Link>.</p>
       </section>
     </main>

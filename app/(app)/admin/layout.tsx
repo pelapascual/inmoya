@@ -35,6 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/cobros', label: 'Cobros', count: c.pay, group: N },
     { href: '/admin/cobro-automatico', label: 'Mercado Pago y factura', group: N },
     { href: '/admin/planes', label: 'Planes y precios', group: N },
+    { href: '/admin/bonificaciones', label: 'Bonificaciones y canjes', group: N },
     { href: '/admin/indices', label: 'Índices de alquiler', group: N },
     { href: '/admin/alertas', label: 'Alertas y favoritos', count: c.al + c.we, group: A },
     { href: '/admin/push', label: 'Notificaciones push', group: A },

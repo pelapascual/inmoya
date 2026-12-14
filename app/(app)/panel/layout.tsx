@@ -23,6 +23,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const items = [
     { href: '/panel', label: isInmo ? 'Propiedades' : 'Inicio', count: isInmo ? c.props : 0 },
     { href: '/panel/consultas', label: 'Consultas', count: c.leads },
+    { href: '/panel/tasaciones', label: 'Pedidos de tasación' },
     { href: '/panel/estadisticas', label: 'Estadísticas' },
     ...(isInmo ? [{ href: '/panel/resenas', label: 'Opiniones' }] : []),
     ...(biz.kind === 'inmobiliaria' ? [{ href: '/panel/importar', label: 'Importar propiedades' }] : []),

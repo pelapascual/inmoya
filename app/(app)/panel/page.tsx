@@ -1,3 +1,4 @@
+import { freeCap } from '@/lib/server/launch';
 import Link from 'next/link';
 import { requireBusiness } from '@/lib/server/auth';
 import { db, getSetting, now } from '@/lib/server/db';
@@ -126,7 +127,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
       )}
 
       <div className="kpis">
-        <Kpi k="Publicadas" n={active}><span className="small muted">{plan.limit == null ? `Ilimitadas en ${plan.name}` : `de ${biz.verified ? plan.limit : Math.min(plan.limit, 5)} en tu plan`}</span></Kpi>
+        <Kpi k="Publicadas" n={active}><span className="small muted">{plan.limit == null ? `Ilimitadas en ${plan.name}` : (() => { const lim = Math.max(plan.limit, plan.price ? 0 : freeCap(biz.kind)); return `de ${biz.verified ? lim : Math.min(lim, 5)} en tu plan${!plan.price && lim ? ' (gratis)' : ''}`; })()}</span></Kpi>
         <Kpi k="Visitas a tus fichas, 7 días" n={k7.views} d={delta(k7.views, k7.prevViews)} />
         <Kpi k="Consultas nuevas" n={newLeads}><Link href="/panel/consultas" className="small">Ver bandeja</Link></Kpi>
         <Kpi k="Destacados del mes" n={<>{featUsed} <span className="small muted">/ {plan.featured}</span></>}>

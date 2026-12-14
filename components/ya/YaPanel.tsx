@@ -237,6 +237,7 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
         </button>
       </div>
       <div className="ya-log" ref={log} aria-live="polite">
+        <p className="ya-ai-note">Soy un asistente automático y puedo equivocarme. Mis sugerencias no son asesoramiento; confirmá todo con el anunciante.</p>
         {msgs.map((m, i) => (
           <div key={i} style={{ display: 'contents' }}>
             <div className={'bub ' + (m.from === 'bot' ? 'bot' : 'me')}>{m.text}{m.link && <> <Link href={m.link} onClick={onClose} className="ya-faq-link">Ver más →</Link></>}</div>
