@@ -20,7 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Para sumar un botón: agregalo con el `group` (sección) que le toque; si el grupo no existe, se crea solo.
   const C = 'Contenido', N = 'Negocios y cobros', A = 'Avisos a usuarios', S = 'SEO y estadísticas', J = 'Ajustes';
   const items = [
-    { href: '/admin', label: 'Métricas' },
+    { href: '/admin', label: 'Inicio · tablero' },
     { href: '/admin/publicado', label: 'Todo lo publicado', group: C },
     { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver, group: C },
     { href: '/admin/resenas', label: 'Reseñas', count: c.rv, group: C },
