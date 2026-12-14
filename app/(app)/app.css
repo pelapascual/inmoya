@@ -414,3 +414,22 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .pub-multi-box legend{font-weight:700;font-size:13px;margin-bottom:4px}
 .pub-multi-box label{display:flex;gap:6px;align-items:baseline;font-size:14px;padding:3px 0}
 .pub-wm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+/* Tablero de widgets del super admin */
+.board-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:-4px 0 10px}
+.board-tray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border:1px dashed var(--line);border-radius:12px;margin-bottom:10px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.bw{min-width:0;display:flex;flex-direction:column}
+.bw-s{grid-column:span 1}.bw-m{grid-column:span 2}.bw-l{grid-column:span 4}
+.bw-body>.card,.bw-body>.kpi{margin:0;height:100%}
+.board.editing .bw{outline:2px dashed rgba(94,224,181,.8);outline-offset:3px;border-radius:16px;cursor:grab}
+.bw.dragging{opacity:.4}
+.bw-tools{display:flex;gap:6px;align-items:center;padding:4px 6px 6px}
+.bw-grip{cursor:grab;opacity:.6}
+.bw-b{border:1px solid var(--line);background:var(--card);border-radius:8px;min-width:28px;height:28px;cursor:pointer;color:inherit}
+.bw-sel{border:1px solid var(--line);background:var(--card);border-radius:8px;height:28px;font-size:12px;color:inherit}
+.bw-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;font-size:14px}
+.bw-todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.bw-todo a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}
+@media (max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.bw-m,.bw-l{grid-column:span 2}}
+@media (max-width:560px){.board{grid-template-columns:1fr}.bw-s,.bw-m,.bw-l{grid-column:span 1}}
+.bw-s .bw-tools b{display:none}.bw-tools b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
