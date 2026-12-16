@@ -2008,6 +2008,15 @@ input[type='range'] {
 .ya-hello {
   flex: 1 1 200px;
 }
+/* Moya en modo Temporario: el mismo tono de atardecer que la fila de temporarios, para que no se confunda con Alquilar. */
+.ya-composer.is-temp {
+  background: linear-gradient(135deg, var(--sun-bg), var(--malbec-bg));
+  border-color: color-mix(in srgb, var(--sun) 35%, transparent);
+}
+.ya-composer.is-temp .ya-hello::before { content: '☀️ '; }
+.ya-composer.is-temp .seg .pill { background: linear-gradient(90deg, var(--gold), var(--sun)); }
+.ya-composer.is-temp .seg button[aria-pressed='true'] { color: #17153b; }
+.ya-composer.is-temp .btn-primary { background: var(--sun); border-color: var(--sun); color: #fff; }
 .ya-composer-row input {
   flex: 1 1 220px;
   min-width: 0;
@@ -2608,6 +2617,12 @@ input[type='range'] {
     padding: 0 6px;
     font-size: 12.5px;
   }
+  /* Seis opciones no entran en una fila: van en dos (buscar arriba, publicar abajo) y la elegida se pinta sin la pastilla deslizante. */
+  .ya-composer-top .seg { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); row-gap: 4px; }
+  .ya-composer-top .seg .pill { display: none; }
+  .ya-composer-top .seg button { line-height: 1.15; }
+  .ya-composer-top .seg button[aria-pressed='true'] { background: var(--mint); }
+  .ya-composer.is-temp .seg button[aria-pressed='true'] { background: linear-gradient(90deg, var(--gold), var(--sun)); }
   .owner-cta .btn {
     flex: 1 1 100%;
   }
@@ -3123,6 +3138,9 @@ input[type='range'] {
 .oc-blue { --oc-bg: color-mix(in srgb, #34508a 13%, var(--card)); --oc-fg: color-mix(in srgb, #34508a 75%, var(--text)); }
 :root[data-theme='dark'] .oc-blue { --oc-fg: #a9bdf0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-blue { --oc-fg: #a9bdf0; } }
+.oc-sun { --oc-bg: var(--sun-bg); --oc-fg: color-mix(in srgb, var(--sun) 78%, var(--text)); background: linear-gradient(135deg, var(--sun-bg), var(--malbec-bg)); }
+:root[data-theme='dark'] .oc-sun { --oc-fg: #ffb48a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-sun { --oc-fg: #ffb48a; } }
 
 /* ——— Propiedades por fila (elegido por la persona: 3, 4 o 5) ———
    Pide N columnas, pero nunca más angostas que --cmin: en pantallas chicas entran las que quepan
