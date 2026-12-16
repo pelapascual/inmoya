@@ -6,9 +6,11 @@ import { DEFAULT_PLANS, kindLabel, type Plan } from '@/lib/plans';
 import { parseJSON } from '@/lib/server/listings';
 import { ZONES } from '@/lib/data';
 import { ZonaPick, zonaName, zonasOf } from '@/components/admin/ZonaPick';
+import { adminSendInvite } from '@/lib/server/actions/negocio-admin';
+import { INV_MSG, invitesByBiz } from '@/lib/server/invite';
 
 type B = { id: number; name: string; slug: string; kind: string; plan: string; verified: number; status: string; created_at: number; email: string; whatsapp: string | null; props: number; leads: number; gestion_status: string | null; gestion_until: number | null; zones: string; lz: string | null; import_off: number; consent_ts: number | null };
-type SP = { q?: string; kind?: string; zona?: string | string[]; agrupar?: string };
+type SP = { q?: string; kind?: string; zona?: string | string[]; agrupar?: string; inv?: string };
 
 const GES: Record<string, string> = { prueba: 'Prueba gratis', activa: 'Abono pago', cortesia: 'De regalo', baja: 'Dada de baja' };
 
@@ -29,6 +31,19 @@ export default async function Negocios({ searchParams }: { searchParams: Promise
   const kind = CATS.some((c) => c.id === sp.kind) ? sp.kind! : '';
   const zonas = zonasOf(Array.isArray(sp.zona) ? sp.zona.join(',') : sp.zona);
   const agrupar = sp.agrupar === 'zona' || sp.agrupar === 'no' ? sp.agrupar : 'categoria';
+  const invMsg = sp.inv ? INV_MSG[sp.inv] : undefined;
+  // Cuentas que creó el super admin y todavía no eligieron contraseña: se les puede mandar (o reenviar) la invitación.
+  const noPass = new Set((db().prepare('SELECT b.id FROM businesses b JOIN users u ON u.id = b.owner_id WHERE u.pass IS NULL AND u.google_sub IS NULL').all() as { id: number }[]).map((r) => r.id));
+  const invites = invitesByBiz();
+  const invite = (id: number) => {
+    if (!noPass.has(id)) return null;
+    const i = invites.get(id);
+    return (
+      <form action={adminSendInvite} title={i?.sent ? `Última invitación: ${new Date(i.ts).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Todavía no elige contraseña'}>
+        <input type="hidden" name="id" value={id} /><button className="btn sm btn-line">{i?.sent ? 'Reenviar invitación' : 'Enviar invitación'}</button>
+      </form>
+    );
+  };
   const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
 
   // Zona: las que eligió el negocio o donde tiene algo publicado.
@@ -90,7 +105,9 @@ export default async function Negocios({ searchParams }: { searchParams: Promise
     <>
       <div className="ap-head">
         <div><h1>Negocios</h1><p>Todos: inmobiliarias, comercios, servicios, dueños directos y los que usan solo Gestión. Cambiá plan, verificación, importador o entrá a su panel para ayudarlos.</p></div>
+        <Link className="btn btn-primary" href="/admin/negocios/nuevo">+ Crear negocio</Link>
       </div>
+      {invMsg && <div className={invMsg[0]} role="status">{invMsg[1]}</div>}
       <section className="card">
         <form className="pub-filters">
           {kind && <input type="hidden" name="kind" value={kind} />}
@@ -148,6 +165,7 @@ export default async function Negocios({ searchParams }: { searchParams: Promise
                       {b.kind !== 'gestion' && <form action={viewAs}><input type="hidden" name="id" value={b.id} /><button className="btn sm btn-dark">Ver como negocio</button></form>}
                       {b.gestion_status && <form action={viewAs}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="next" value="/gestion" /><button className="btn sm btn-dark">Abrir su Gestión</button></form>}
                       {b.kind !== 'gestion' && <a className="btn sm btn-line" href={`/inmobiliaria/${b.slug}`} target="_blank">Página</a>}
+                      {invite(b.id)}
                     </div>
                   </td>
                 </tr>

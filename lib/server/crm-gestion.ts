@@ -5,7 +5,7 @@ import { today } from '@/lib/gestion';
 
 // Inquilinos, propietarios y garantes de inmoya Gestión, vistos desde el CRM del super admin.
 // Son datos de la cartera de cada inmobiliaria: acá solo se LEEN (nunca se copian ni se editan),
-// para dar soporte. No entran en campañas ni en el embudo de ventas de inmoya.
+// para dar soporte. No entran en el embudo de ventas de inmoya; en los mails del super admin solo si se los elige a propósito.
 
 export const G_ROLES: [string, string, string][] = [
   ['inquilino', 'Inquilino', 'Inquilinos'],
