@@ -246,6 +246,8 @@ const MIGRATIONS: string[] = [
      name TEXT, grp TEXT, status TEXT NOT NULL DEFAULT 'pendiente', error TEXT, ts INTEGER, PRIMARY KEY (campaign_id, email));
    CREATE INDEX mail_campaign_to_s ON mail_campaign_to(campaign_id, status);
    CREATE TABLE mail_optout (email TEXT PRIMARY KEY, ts INTEGER NOT NULL, source TEXT);`,
+  // Datos de cada foto: portada y, más adelante, el espacio (living, cocina…). Clave = la foto.
+  `ALTER TABLE listings ADD COLUMN photo_meta TEXT;`,
 ];
 
 function seedRegions(db: DatabaseSync) {
