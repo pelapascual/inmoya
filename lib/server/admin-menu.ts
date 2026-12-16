@@ -20,7 +20,7 @@ export function adminMenu() {
   const sub = (href: string, ...l: [string, string][]) => l.map(([q, label]) => ({ label, href: href + q }));
   const items: NavItem[] = [
     { href: '/admin', label: 'Inicio', icon: '🏠', keys: 'tablero widgets resumen métricas' },
-    { href: '/admin/publicado', label: 'Todo lo publicado', icon: '📋', group: P, keys: 'avisos fichas buscar propiedad sello marca de agua',
+    { href: '/admin/publicado', label: 'Todo lo publicado', icon: '📋', group: P, keys: 'avisos fichas buscar propiedad editar corregir fotos sello marca de agua',
       subs: sub('/admin/publicado?ver=', ['ultimo', 'Lo último cargado'], ['propiedades', 'Propiedades'], ['negocios', 'Negocios y servicios'], ['banners', 'Banners'], ['destacadas', 'Destacadas'], ['refresh', 'Refresh y vencimientos'], ['estadisticas', 'Estadísticas de propiedades'], ['importar', 'Importar a un negocio (link, texto o planilla)']) },
     { href: '/admin/moderacion', label: 'Moderación', icon: '🛡️', count: c.mod + c.ver, group: P, keys: 'revisar aprobar rechazar verificación cuit' },
     { href: '/admin/resenas', label: 'Reseñas', icon: '⭐', count: c.rv, group: P, keys: 'opiniones comentarios',

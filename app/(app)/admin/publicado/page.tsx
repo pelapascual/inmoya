@@ -191,7 +191,7 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
                   <td>
                     <div className="pub-acts">
                       {live && <a className="btn sm btn-line" href={`/propiedad/${pid}`} target="_blank" rel="noopener noreferrer">Ver</a>}
-                      <form action={viewAs}><input type="hidden" name="id" value={l.b_id} /><input type="hidden" name="next" value={`/panel/propiedades/${l.id}`} /><button className="btn sm btn-line" title="Entra a su panel para editarla">Editar</button></form>
+                      <Link className="btn sm btn-line" href={`/admin/propiedades/${l.id}`} title="Editarla desde el super admin, con fotos y todo">✏️ Editar</Link>
                       {l.status === 'activa' && <Act id={l.id} to="pausada" back={back} label="Pausar" />}
                       {['pausada', 'rechazada'].includes(l.status) && <Act id={l.id} to="activa" back={back} label="Activar" />}
                       {live && !dest && <form action={addFeatured}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="days" value="30" /><button className="btn sm btn-line" title="Destacar 30 días">★ Destacar</button></form>}

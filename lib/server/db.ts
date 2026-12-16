@@ -224,6 +224,10 @@ const MIGRATIONS: string[] = [
      unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
      role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
    CREATE INDEX g_links_p ON g_links(person_id);`,
+  // Historial de cambios a una propiedad hechos por el super admin (desde su panel o entrando como el negocio).
+  `CREATE TABLE listing_edits (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE, business_id INTEGER,
+     user_id INTEGER, author TEXT, by_admin INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL DEFAULT '[]', ts INTEGER NOT NULL);
+   CREATE INDEX listing_edits_l ON listing_edits(listing_id, ts);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

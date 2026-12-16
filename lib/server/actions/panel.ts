@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, getSetting, now, tx } from '../db';
-import { requireBusiness } from '../auth';
+import { requireAdmin, requireBusiness, type Business, type User } from '../auth';
 import { freeCap } from '../launch';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
@@ -49,11 +49,31 @@ function cleanMedia(raw: string): MediaLink[] {
 }
 
 export async function saveListing(_: FormState, fd: FormData): Promise<FormState> {
-  const { biz } = await requireBusiness();
+  const { user, biz, impersonating } = await requireBusiness();
   const id = Number(fd.get('id')) || 0;
-  const intent = String(fd.get('intent') || 'draft');
   const prev = id ? (db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as ListingRow | undefined) : undefined;
   if (id && !prev) return { error: 'No encontramos esa propiedad.' };
+  // Si el super admin entró "como" el negocio, el cambio queda registrado a su nombre.
+  return writeListing(fd, { biz, prev, editor: impersonating ? user : null });
+}
+
+/**
+ * El super admin edita cualquier propiedad del sitio (de una inmobiliaria, de un dueño directo o importada) desde
+ * su propio panel, con el mismo formulario. No le aplican los topes del plan del negocio y puede cambiarle el estado.
+ */
+export async function adminSaveListing(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const prev = db().prepare('SELECT * FROM listings WHERE id = ?').get(Number(fd.get('id')) || 0) as ListingRow | undefined;
+  if (!prev) return { error: 'No encontramos esa propiedad.' };
+  const biz = db().prepare('SELECT * FROM businesses WHERE id = ?').get(prev.business_id) as Business | undefined;
+  if (!biz) return { error: 'No encontramos el negocio de esa propiedad.' };
+  return writeListing(fd, { biz, prev, editor: user, admin: true });
+}
+
+async function writeListing(fd: FormData, ctx: { biz: Business; prev?: ListingRow; editor: User | null; admin?: boolean }): Promise<FormState> {
+  const { biz, prev, admin } = ctx;
+  const id = prev?.id ?? 0;
+  const intent = String(fd.get('intent') || 'draft');
 
   const op = opFrom(fd.get('op'));
   const rawTipo = fd.get('tipo');
@@ -115,7 +135,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     instagram: ig && /^https:\/\/(www\.)?instagram\.com\//.test(ig) ? ig : null,
     attrs: JSON.stringify(attrs),
   };
-  if (intent === 'publish') {
+  if (intent === 'publish' && !admin) {
     if (!price) return { error: 'Poné el precio para publicar.' };
     if (!photos.length) return { error: 'Subí al menos una foto para publicar.' };
     const { cap, plan } = limits(biz);
@@ -129,6 +149,13 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   let status = prev?.status ?? 'borrador';
   if (intent === 'publish') status = prev?.status === 'activa' || prev?.status === 'reservada' ? prev.status : biz.verified ? 'activa' : 'revision';
   if (intent === 'draft' && (!prev || prev.status === 'borrador' || prev.status === 'rechazada')) status = 'borrador';
+  if (admin) {
+    // El super admin elige el estado a mano (o lo deja como estaba).
+    const want = String(fd.get('status') || '');
+    status = ADMIN_STATUSES.includes(want) || want === prev?.status ? want : prev?.status ?? 'borrador';
+    if (status === 'activa' && !price) return { error: 'Poné el precio para dejarla publicada.' };
+    if (status === 'activa' && !photos.length) return { error: 'Subí al menos una foto para dejarla publicada.' };
+  }
   const t = now();
   const newId = tx(() => {
     const lid = write();
@@ -143,9 +170,11 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
         `UPDATE listings SET op=?, tipo=?, zona=?, title=?, barrio=?, calle=?, price=?, currency=?, exp=?, m2=?, m2t=?, amb=?, dorms=?, baths=?, cochera=?,
          antig=?, piso=?, calef=?, orient=?, description=?, feats=?, photos=?, media=?, instagram=?, status=?, updated_at=?,
          prev_price = CASE WHEN ? < price AND status = 'activa' THEN price ELSE prev_price END,
-         published_at = CASE WHEN ? = 'activa' AND published_at IS NULL THEN ? ELSE published_at END, reject_reason = NULL WHERE id = ?`,
+         published_at = CASE WHEN ? = 'activa' AND published_at IS NULL THEN ? ELSE published_at END,
+         reject_reason = CASE WHEN ? THEN reject_reason ELSE NULL END WHERE id = ?`,
       ).run(v.op, v.tipo, v.zona, v.title, v.barrio, v.calle, v.price, v.currency, v.exp, v.m2, v.m2t, v.amb, v.dorms, v.baths, v.cochera, v.antig, v.piso,
-        v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, status, t, v.price, status, t, prev.id);
+        v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, status, t, v.price, status, t, admin && status === 'rechazada' ? 1 : 0, prev.id);
+      if (ctx.editor) logEdit(prev, { ...v, status }, ctx.editor, t);
       return prev.id;
     }
     return Number(db().prepare(
@@ -158,7 +187,34 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   if (op === 'temporario' && attrs.t_ical && !attrs.t_busy) await syncListingIcal(newId).catch(() => null);
   if (prev) checkWatches(newId);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);
+  if (admin) {
+    revalidatePath('/admin/publicado');
+    redirect(`/admin/propiedades/${newId}?ok=1`);
+  }
   redirect(`/panel?ok=${intent === 'publish' ? (status === 'activa' ? 'publicada' : 'revision') : 'guardada'}`);
+}
+
+const ADMIN_STATUSES = ['activa', 'revision', 'borrador', 'pausada', 'reservada', 'vendida', 'rechazada'];
+
+/** Qué campos cambió el super admin, en palabras, para el historial de la propiedad. */
+const EDIT_FIELDS: [keyof ListingRow, string][] = [
+  ['op', 'operación'], ['tipo', 'tipo'], ['title', 'título'], ['zona', 'zona'], ['barrio', 'barrio'], ['calle', 'calle'], ['price', 'precio'],
+  ['exp', 'expensas'], ['m2', 'm² cubiertos'], ['m2t', 'm² de terreno'], ['amb', 'ambientes'], ['dorms', 'dormitorios'], ['baths', 'baños'],
+  ['cochera', 'cochera'], ['antig', 'antigüedad'], ['piso', 'piso'], ['calef', 'calefacción'], ['orient', 'orientación'], ['description', 'descripción'],
+  ['feats', 'comodidades'], ['photos', 'fotos'], ['media', 'videos y links'], ['instagram', 'posteo de Instagram'], ['attrs', 'datos del tipo'], ['status', 'estado'],
+];
+function logEdit(prev: ListingRow, next: Record<string, unknown>, editor: User, ts: number) {
+  // Vacío, null, {} y las comodidades en "no" cuentan igual, para no anotar cambios que no hubo.
+  const norm = (x: unknown) => {
+    if (x == null || x === '') return '';
+    const str = String(x);
+    if (!str.startsWith('{')) return str === '[]' ? '' : str;
+    const o = parseJSON<Record<string, unknown>>(str, {});
+    return JSON.stringify(Object.keys(o).sort().filter((k) => o[k] !== false && o[k] != null && o[k] !== '').map((k) => [k, o[k]]));
+  };
+  const changed = EDIT_FIELDS.filter(([k]) => k in next && norm(prev[k]) !== norm(next[k])).map(([, l]) => l);
+  db().prepare('INSERT INTO listing_edits (listing_id, business_id, user_id, author, by_admin, fields, ts) VALUES (?,?,?,?,?,?,?)')
+    .run(prev.id, prev.business_id, editor.id, editor.name?.trim() || editor.email, editor.role === 'admin' ? 1 : 0, JSON.stringify(changed), ts);
 }
 
 export async function setStatus(fd: FormData) {
