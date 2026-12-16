@@ -15,6 +15,7 @@ import { syncAllIcal } from '@/lib/server/ical';
 import { weeklyCron } from '@/lib/server/weekly';
 import { updateIndices } from '@/lib/server/indices';
 import { autoReports } from '@/lib/server/report-mail';
+import { campaignsCron } from '@/lib/server/campaigns';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
   out.push(`Notificaciones personales: ${await personalPushes()}`);
   out.push(`Mails enviados: ${await dailyMails()}`);
   out.push(`Resumen semanal: ${await weeklyCron()}`);
+  out.push(`Mails a usuarios: ${campaignsCron()}`);
   // Planes impagos (solo si el interruptor está prendido en Cobro automático) y facturas que quedaron sin emitir.
   const mc = mpConf();
   if (mc.pause_on) { const p = pauseUnpaid(mc.grace_days); p.forEach(mailPausedUnpaid); out.push(`Negocios pausados por falta de pago: ${p.length}`); }

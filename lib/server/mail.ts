@@ -38,6 +38,7 @@ export type MailBody = {
   button?: { label: string; url: string };
   extra?: string; // texto chico al final (se escapa)
   audience?: 'cliente' | 'negocio';
+  unsub?: string; // link para darse de baja (envíos del super admin): va al pie
 };
 
 /** Plantilla con el logo, un botón y la invitación a instalar la app. HTML simple que se ve bien en Gmail, Outlook y el celu. */
@@ -59,9 +60,9 @@ export function renderMail(b: MailBody) {
 ${btn}
 ${b.extra ? `<tr><td style="padding:0 32px 20px;font-size:14px;color:#5b5a78;line-height:1.5">${p(b.extra)}</td></tr>` : ''}
 <tr><td style="padding:18px 32px;background:#eafbf4;font-size:14px;line-height:1.5"><b>📲 Tené inmoya en tu celu.</b> Abrí <a href="${appUrl}" style="color:#0b7a5e">${b.audience === 'negocio' ? 'tu panel' : 'inmoya.com.ar'}</a> desde el teléfono y tocá <b>"Instalar"</b> (en iPhone: Compartir → "Agregar a inicio"). Te avisamos al instante, sin ocupar espacio.</td></tr>
-<tr><td style="padding:16px 32px;font-size:12px;color:#8a89a3"><b style="color:#17153b">InmoYa · Tu lugar, ya.</b><br>Todas las propiedades en un solo lugar. Si tenés dudas, respondé este mail.${igLine}</td></tr>
+<tr><td style="padding:16px 32px;font-size:12px;color:#8a89a3"><b style="color:#17153b">InmoYa · Tu lugar, ya.</b><br>Todas las propiedades en un solo lugar. Si tenés dudas, respondé este mail.${igLine}${b.unsub ? `<br><a href="${esc(b.unsub)}" style="color:#8a89a3">No quiero recibir más estos mails</a>` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${b.title}\n\n${b.intro}\n${b.button ? `\n${b.button.label}: ${b.button.url}\n` : ''}${b.extra ? `\n${b.extra}\n` : ''}\nTené inmoya en tu celu: ${appUrl}\n\nInmoYa · Tu lugar, ya.${ig ? `\nInstagram: @${ig}` : ''}\n`;
+  const text = `${b.title}\n\n${b.intro}\n${b.button ? `\n${b.button.label}: ${b.button.url}\n` : ''}${b.extra ? `\n${b.extra}\n` : ''}\nTené inmoya en tu celu: ${appUrl}\n\nInmoYa · Tu lugar, ya.${ig ? `\nInstagram: @${ig}` : ''}\n${b.unsub ? `\nPara no recibir más estos mails: ${b.unsub}\n` : ''}`;
   return { html, text };
 }
 
@@ -69,7 +70,7 @@ ${b.extra ? `<tr><td style="padding:0 32px 20px;font-size:14px;color:#5b5a78;lin
  * Manda un mail sin frenar nada: si falla, queda anotado en el registro de mails del super admin.
  * Con ref, no se manda dos veces el mismo aviso (por ejemplo un vencimiento).
  */
-export async function sendMail(to: string | string[], subject: string, body: MailBody, kind: string, ref?: string) {
+export async function sendMail(to: string | string[], subject: string, body: MailBody, kind: string, ref?: string, headers?: Record<string, string>) {
   const list = (Array.isArray(to) ? to : [to]).map((x) => x.trim()).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
   if (!list.length) return false;
   if (ref && db().prepare("SELECT 1 FROM mail_log WHERE kind = ? AND ref = ? AND status = 'enviado'").get(kind, ref)) return false;
@@ -81,7 +82,7 @@ export async function sendMail(to: string | string[], subject: string, body: Mai
   if (!mailReady()) { log('sin configurar'); return false; }
   const { html, text } = renderMail(body);
   try {
-    await transport().sendMail({ from: { name: process.env.MAIL_FROM_NAME || 'InmoYa', address: mailUser() }, replyTo: mailUser(), to: list, subject, html, text });
+    await transport().sendMail({ from: { name: process.env.MAIL_FROM_NAME || 'InmoYa', address: mailUser() }, replyTo: mailUser(), to: list, subject, html, text, headers });
     log('enviado');
     return true;
   } catch (e) {

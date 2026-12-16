@@ -224,6 +224,15 @@ const MIGRATIONS: string[] = [
      unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
      role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
    CREATE INDEX g_links_p ON g_links(person_id);`,
+  // Envíos de mail del super admin: un mensaje propio a todos o a un grupo, en tandas, con baja y historial.
+  `CREATE TABLE mail_campaigns (id INTEGER PRIMARY KEY, subject TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+     button_label TEXT, button_url TEXT, audience TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'borrador',
+     targets INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0,
+     author TEXT, created_at INTEGER NOT NULL, started_at INTEGER, finished_at INTEGER);
+   CREATE TABLE mail_campaign_to (campaign_id INTEGER NOT NULL REFERENCES mail_campaigns(id) ON DELETE CASCADE, email TEXT NOT NULL,
+     name TEXT, grp TEXT, status TEXT NOT NULL DEFAULT 'pendiente', error TEXT, ts INTEGER, PRIMARY KEY (campaign_id, email));
+   CREATE INDEX mail_campaign_to_s ON mail_campaign_to(campaign_id, status);
+   CREATE TABLE mail_optout (email TEXT PRIMARY KEY, ts INTEGER NOT NULL, source TEXT);`,
 ];
 
 function seedRegions(db: DatabaseSync) {
