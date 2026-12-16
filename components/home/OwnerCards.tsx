@@ -12,6 +12,14 @@ export function OwnerCards({ servicios, inmos }: { servicios: boolean; inmos: bo
       cta: 'Publicar mi propiedad',
       href: '/sumate?tipo=particular',
     },
+    {
+      key: 'temporario',
+      tone: 'sun',
+      title: '¿Tenés un temporario?',
+      text: 'Alquilalo por noche o por semana: precio por noche, mínimo de noches y calendario sincronizado con Airbnb o Booking.',
+      cta: 'Poner en alquiler temporario',
+      href: '/sumate?tipo=particular&op=temporario',
+    },
     inmos && {
       key: 'inmos',
       tone: 'malbec',

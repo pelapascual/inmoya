@@ -19,7 +19,7 @@ export default async function GestionLayout({ children }: { children: React.Reac
         `SELECT (SELECT COUNT(*) FROM g_units WHERE business_id = ?) units,
                 (SELECT COUNT(*) FROM g_contracts WHERE business_id = ? AND status = 'vigente') contracts,
                 (SELECT COUNT(*) FROM g_rents r JOIN g_contracts c ON c.id = r.contract_id WHERE r.business_id = ? AND r.status != 'pagado' AND r.due < ? AND c.status = 'vigente') late,
-                (SELECT COUNT(*) FROM g_bills WHERE business_id = ? AND status = 'pendiente' AND due IS NOT NULL AND due < ?) bills,
+                (SELECT COUNT(*) FROM g_bills WHERE business_id = ? AND ((status = 'pendiente' AND approval = 'aprobado' AND due IS NOT NULL AND due < ?) OR approval = 'pendiente')) bills,
                 (SELECT COUNT(*) FROM charges WHERE business_id = ? AND kind = 'gestion' AND status IN ('pendiente','rechazado')) debt`,
       ).get(biz.id, biz.id, biz.id, d, biz.id, d, biz.id) as { units: number; contracts: number; late: number; bills: number; debt: number })
     : { units: 0, contracts: 0, late: 0, bills: 0, debt: (db().prepare("SELECT COUNT(*) n FROM charges WHERE business_id = ? AND kind = 'gestion' AND status IN ('pendiente','rechazado')").get(biz.id) as { n: number }).n };
@@ -30,10 +30,12 @@ export default async function GestionLayout({ children }: { children: React.Reac
         { href: '/gestion/personas', label: 'Inquilinos y dueños' },
         { href: '/gestion/contratos', label: 'Contratos', count: c.contracts },
         { href: '/gestion/cobros', label: 'Cobros del alquiler', count: c.late },
-        { href: '/gestion/impuestos', label: 'Impuestos y servicios', count: c.bills },
+        { href: '/gestion/impuestos', label: 'Gastos e impuestos', count: c.bills },
         { href: '/gestion/temporarios', label: 'Temporarios' },
         { href: '/gestion/liquidaciones', label: 'Liquidaciones' },
+        { href: '/gestion/reportes', label: 'Reportes del mes' },
         { href: '/gestion/plantillas', label: 'Modelos de contrato' },
+        { href: '/gestion/calculadora', label: 'Calculadora' },
         { href: '/gestion/mensajes', label: 'Mensajes' },
         { href: '/gestion/pagos', label: 'Pagos', count: c.debt },
         { href: '/gestion/activar', label: 'Mi cuenta' },

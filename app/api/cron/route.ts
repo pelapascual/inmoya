@@ -14,6 +14,7 @@ import { personalPushes } from '@/lib/server/push';
 import { syncAllIcal } from '@/lib/server/ical';
 import { weeklyCron } from '@/lib/server/weekly';
 import { updateIndices } from '@/lib/server/indices';
+import { autoReports } from '@/lib/server/report-mail';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -24,7 +25,7 @@ export const maxDuration = 300;
 export async function GET(req: NextRequest) {
   const key = process.env.CRON_KEY;
   if (!key || req.nextUrl.searchParams.get('key') !== key) return new Response('No autorizado', { status: 401 });
-  const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND settings LIKE '%feedUrl%'").all() as { id: number }[];
+  const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND import_off = 0 AND settings LIKE '%feedUrl%'").all() as { id: number }[];
   const out: string[] = [`Avisos vencidos: ${expireListings()}`, `Coincidencias de alertas: ${matchNew()}`];
   expireBanners();
   out.push(`Favoritos con novedades: ${checkWatches()}`);
@@ -46,5 +47,6 @@ export async function GET(req: NextRequest) {
   // Índices para los aumentos de inmoya Gestión (IPC, ICL, CER).
   const ix = await updateIndices();
   out.push(`Índices: ${Object.entries(ix.ok).map(([k, n]) => `${k} ${n}`).join(', ') || 'sin novedades'}${Object.keys(ix.err).length ? ` · errores: ${Object.entries(ix.err).map(([k, e]) => `${k} ${e}`).join(', ')}` : ''}`);
+  try { out.push(`Reportes de Gestión enviados: ${await autoReports()}`); } catch (e) { out.push(`Reportes de Gestión: ${e instanceof Error ? e.message : e}`); }
   return new Response(out.join('\n') || 'Sin feeds', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

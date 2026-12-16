@@ -1,49 +1,42 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { indexPoints } from '@/lib/server/indices';
-import { suggest } from '@/lib/indices';
+import { RentCalc } from '@/components/gestion/RentCalc';
+import { parseCalc } from '@/lib/server/calc';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'Calculadora de aumento de alquiler ICL e IPC',
-  description: 'Calculá cuánto aumenta tu alquiler por ICL (BCRA) o IPC (INDEC), con los índices oficiales actualizados todos los días.',
+  title: 'Calculadora de alquiler: actualizá por IPC, ICL, CER o Casa Propia',
+  description: 'Poné cuánto pagabas y desde qué mes, elegí el índice del contrato y mirá a cuánto queda hoy tu alquiler. Con los datos oficiales del INDEC y el BCRA, actualizados todos los días.',
   alternates: { canonical: '/calculadoras/alquiler' },
 };
 
-const $ = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR');
-const fd = (d: string) => d.split('-').reverse().join('/');
+const FAQ = [
+  ['¿Qué índice usa mi contrato?', 'Está en la cláusula de ajuste o actualización. Desde el DNU 70/2023 el índice y cada cuánto se ajusta los acuerdan las partes: los más usados son el IPC (inflación del INDEC), el ICL del BCRA (el de la vieja ley de alquileres), el CER y el índice Casa Propia.'],
+  ['¿Cómo se calcula?', 'Se divide el valor del índice en el mes del último ajuste por el valor del mes en que arrancó el contrato (o del ajuste anterior) y se multiplica por el alquiler. Con IPC y Casa Propia se toman los datos mensuales; con ICL y CER, los diarios.'],
+  ['¿Por qué el resultado puede cambiar?', 'El INDEC publica el IPC a mediados de cada mes. Si todavía no salió el dato del último mes, el cálculo usa lo publicado hasta hoy y te lo avisamos.'],
+];
 
-export default async function CalcAlquiler({ searchParams }: { searchParams: Promise<{ monto?: string; desde?: string; hasta?: string; indice?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
-  const monto = Number(String(sp.monto ?? '').replace(/\D/g, '')) || 0;
-  const desde = /^\d{4}-\d{2}-\d{2}$/.test(sp.desde ?? '') ? sp.desde! : '';
-  const hasta = /^\d{4}-\d{2}-\d{2}$/.test(sp.hasta ?? '') ? sp.hasta! : today;
-  const indice = sp.indice === 'icl' ? 'icl' : 'ipc';
-  const r = monto && desde && desde < hasta ? suggest(indice, indexPoints(indice, new Date(Date.parse(desde) - 75 * 864e5).toISOString().slice(0, 10)), desde, hasta) : null;
   return (
-    <main className="wrap calc-page">
+    <main className="wrap rcalc-page" style={{ paddingTop: 16, paddingBottom: 32, maxWidth: 920 }}>
       <Link href="/calculadoras" className="small">← Calculadoras</Link>
-      <h1 className="display" style={{ fontSize: 'clamp(28px,5vw,42px)' }}>Aumento de alquiler</h1>
-      <p className="lead">Poné el alquiler actual y las fechas: te decimos el nuevo monto con el índice oficial.</p>
-      <form className="card calc-form">
-        <label className="fld"><span>Alquiler actual</span><input className="inp" name="monto" inputMode="numeric" defaultValue={monto || ''} placeholder="450000" required /></label>
-        <label className="fld"><span>Desde (inicio del contrato o último aumento)</span><input className="inp" name="desde" type="date" defaultValue={desde} required /></label>
-        <label className="fld"><span>Hasta (fecha del aumento)</span><input className="inp" name="hasta" type="date" defaultValue={hasta} required /></label>
-        <label className="fld"><span>Índice</span><select className="inp" name="indice" defaultValue={indice}><option value="ipc">IPC (inflación, INDEC)</option><option value="icl">ICL (BCRA, contratos de locación)</option></select></label>
-        <button className="btn btn-primary">Calcular</button>
-      </form>
-      {monto > 0 && desde && (r ? (
-        <section className="card calc-res" aria-live="polite">
-          <span className="small muted">Nuevo alquiler</span>
-          <b className="calc-big">{$(monto * (1 + r.pct / 100))}</b>
-          <span>Aumento de <b>{r.pct.toLocaleString('es-AR')}%</b> ({$(monto * r.pct / 100)} más por mes).</span>
-          <span className="small muted">{indice.toUpperCase()}: {r.from.value.toLocaleString('es-AR')} ({fd(r.from.date)}) → {r.to.value.toLocaleString('es-AR')} ({fd(r.to.date)}).{r.partial ? ' El índice de la fecha final todavía no se publicó: usamos el último disponible.' : ''}{indice === 'ipc' ? ' En IPC se toma el mes anterior a cada fecha, que es el último publicado.' : ''}</span>
-        </section>
-      ) : (
-        <div className="err" role="alert">No tenemos el índice para esas fechas. Probá con otras fechas o con el otro índice.</div>
-      ))}
-      <p className="small muted">Cálculo orientativo con datos del BCRA y el INDEC. Lo que vale es lo que dice tu contrato (índice, frecuencia y fecha de cada aumento).</p>
+      <h1>Calculadora de alquiler</h1>
+      <p className="lead">Poné cuánto pagabas, desde qué mes y con qué índice se actualiza. Te decimos a cuánto queda hoy, con los datos oficiales del INDEC y el BCRA.</p>
+      <RentCalc action="/calculadoras/alquiler" input={parseCalc(sp)} raw={sp} />
+      <section className="ges-promo" style={{ marginTop: 24 }}>
+        <div className="ges-promo-txt">
+          <p className="ges-promo-kick"><img src="/icons/ges-192.png" alt="" width={32} height={32} /> inmoya Gestión</p>
+          <h2>¿Administrás alquileres?</h2>
+          <p>inmoya Gestión hace esta cuenta sola en cada contrato, te avisa cuándo toca el aumento y le manda el mensaje al inquilino.</p>
+        </div>
+        <div className="ges-promo-box"><Link href="/gestion/alta" className="btn btn-primary">Probar gratis</Link><small>Sin tarjeta.</small></div>
+      </section>
+      <section style={{ marginTop: 24 }}>
+        <h2>Preguntas frecuentes</h2>
+        {FAQ.map(([q, a]) => <details key={q} className="rcalc-faq"><summary>{q}</summary><p>{a}</p></details>)}
+      </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }) }} />
     </main>
   );
 }

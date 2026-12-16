@@ -31,8 +31,14 @@ const layout = (region: string, off: string[] = []) => {
 };
 const VB = { x: 30, y: -30, w: 580, h: 530 };
 
-type Mode = Op | 'vender' | 'poner';
-const MODES: [Mode, string][] = [['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['vender', 'Vender'], ['poner', 'Poner en alquiler']];
+type Mode = Op | 'vender' | 'poner' | 'poner-temp';
+// Alquilar (por mes, contrato) y Temporario (por noche) van separados, así no se mezclan.
+const MODES: [Mode, string][] = [['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['temporario', 'Temporario'], ['vender', 'Vender'], ['poner', 'Poner en alquiler'], ['poner-temp', 'Poner en temporario']];
+const COPY: Record<Op, { hello?: string; ph: string; btn: string; word: string }> = {
+  venta: { ph: 'Ej: casa 3 dorm con patio en Godoy Cruz', btn: 'Preguntarle a Moya', word: 'comprar' },
+  alquiler: { hello: 'Alquiler por mes, con contrato. Contame qué buscás.', ph: 'Ej: depto 2 dorm en Ciudad', btn: 'Buscar alquiler', word: 'alquilar' },
+  temporario: { hello: 'Por noche o por semana. ¿Cuántos son y cuándo venís?', ph: 'Ej: depto para 4, 5 noches', btn: 'Buscar temporario', word: 'temporario' },
+};
 
 export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', offZones = [] }: { regionName: string; countryName: string; hero: HomeContent['hero']; region?: string; offZones?: string[] }) {
   const router = useRouter();
@@ -40,12 +46,19 @@ export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', 
   const [hover, setHover] = useState<ZoneId | null>(null);
   // Comprar / Alquilar buscan; Vender / Poner en alquiler llevan al dueño a publicar.
   const [mode, setMode] = useState<Mode>('venta');
-  const owner = mode === 'vender' || mode === 'poner';
+  const owner = mode === 'vender' || mode === 'poner' || mode === 'poner-temp';
+  // Qué publica el dueño: venta, alquiler por mes o temporario.
+  const ownerOp: Op = mode === 'vender' ? 'venta' : mode === 'poner-temp' ? 'temporario' : 'alquiler';
+  const OWNER_TXT: Record<Op, { t: string; btn: string }> = {
+    venta: { t: 'Vendé tu propiedad sin vueltas', btn: 'Publicar en venta' },
+    alquiler: { t: 'Poné tu propiedad en alquiler', btn: 'Publicar en alquiler' },
+    temporario: { t: 'Alquilala por noche o por semana', btn: 'Publicar temporario' },
+  };
   const [lastOp, setLastOp] = useState<Op>('venta');
   const op: Op = owner ? lastOp : (mode as Op);
   const pick = (m: Mode) => {
-    if (m === 'venta' || m === 'alquiler') setLastOp(m);
-    else track('stage_owner', { op: m === 'vender' ? 'venta' : 'alquiler' });
+    if (m === 'venta' || m === 'alquiler' || m === 'temporario') setLastOp(m);
+    else track('stage_owner', { op: m === 'vender' ? 'venta' : m === 'poner-temp' ? 'temporario' : 'alquiler' });
     setMode(m);
   };
   const [q, setQ] = useState('');
@@ -53,12 +66,12 @@ export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', 
   const z = hover ? hz(hover) : null;
   const go = (id: ZoneId) => {
     track('stage_zone', { zone: id });
-    router.push(`/buscar?${op === 'alquiler' ? 'op=alquiler&' : ''}zonas=${id}`);
+    router.push(`/buscar?${op !== 'venta' ? `op=${op}&` : ''}zonas=${id}`);
   };
   const ask = (text: string) => {
     const t = text.trim();
     track('stage_ask', { q: t });
-    window.dispatchEvent(new CustomEvent('ya:ask', { detail: { text: t ? `${op === 'alquiler' ? 'alquilar' : 'comprar'} ${t}` : '' } }));
+    window.dispatchEvent(new CustomEvent('ya:ask', { detail: { text: t ? `${COPY[op].word} ${t}` : '' } }));
     setQ('');
   };
 
@@ -129,7 +142,7 @@ export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', 
         </h1>
 
         <form
-          className="ya-composer"
+          className={'ya-composer' + ((owner ? ownerOp : op) === 'temporario' ? ' is-temp' : '')}
           onSubmit={(e) => {
             e.preventDefault();
             ask(q);
@@ -137,30 +150,30 @@ export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', 
         >
           <div className="ya-composer-top">
             <span className="ya-av" aria-hidden="true">moya</span>
-            <span className="ya-hello">{owner ? '¿Sos dueño? Publicá tu propiedad.' : hero.hello}</span>
+            <span className="ya-hello">{owner ? '¿Sos dueño? Publicá tu propiedad.' : COPY[op].hello ?? hero.hello}</span>
             <Seg dark label="Qué querés hacer" options={MODES} value={mode} onChange={pick} />
           </div>
           {owner ? (
             <div className="owner-cta">
               <div>
-                <b>{mode === 'vender' ? 'Vendé tu propiedad sin vueltas' : 'Poné tu propiedad en alquiler'}</b>
+                <b>{OWNER_TXT[ownerOp].t}</b>
                 <p>Cargala como dueño directo y las consultas te llegan a tu WhatsApp. Pagás solo por aviso.</p>
               </div>
               <Link
                 className="btn btn-primary"
-                href={`/sumate?tipo=particular&op=${mode === 'vender' ? 'venta' : 'alquiler'}`}
+                href={`/sumate?tipo=particular&op=${ownerOp}`}
                 data-track="stage_owner_go"
               >
-                {mode === 'vender' ? 'Publicar en venta' : 'Publicar en alquiler'}
+                {OWNER_TXT[ownerOp].btn}
               </Link>
             </div>
           ) : (
             <>
             <div className="ya-composer-row">
               <label htmlFor="stage-q" className="sr-only">Qué buscás</label>
-              <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej: casa 3 dorm con patio en Godoy Cruz" autoComplete="off" />
+              <input id="stage-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={COPY[op].ph} autoComplete="off" />
               <Mic onText={(t, final) => (final ? (setQ(t), setMicMsg(''), ask(t)) : setQ(t))} onFail={setMicMsg} />
-              <button className="btn btn-primary" type="submit">Preguntarle a Moya</button>
+              <button className="btn btn-primary" type="submit">{COPY[op].btn}</button>
             </div>
             {micMsg && <p className="ya-mic-msg" role="status">{micMsg}</p>}
             </>

@@ -3,7 +3,8 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db, now } from '../db';
-import { logMsg } from '../gestion';
+import { logMsg, saveGFile } from '../gestion';
+import { BILLS, catOf, isDate } from '@/lib/gestion';
 import { loadPortal, portalPath } from '../portal';
 import { sendLater } from '../mail';
 import { rentCheckoutUrl } from '../gestion-mp';
@@ -79,4 +80,62 @@ export async function tenantPayMP(fd: FormData) {
     redirect(`${portalPath(token)}?ok=mp-error#cuotas`);
   }
   redirect(url);
+}
+
+const num = (fd: FormData, k: string) => {
+  const n = Number(String(fd.get(k) ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** El inquilino carga un gasto (un servicio que pagó, una reparación…): queda para que la inmobiliaria lo apruebe. */
+export async function tenantAddBill(fd: FormData) {
+  const token = t(fd, 'token', 60);
+  const P = loadPortal(token);
+  if (!P) redirect('/');
+  const { biz, c, unit, tenant } = P!;
+  const kind = BILLS.some((b) => b.id === t(fd, 'kind')) ? t(fd, 'kind') : 'otro';
+  const date = isDate(t(fd, 'date', 10)) ? t(fd, 'date', 10) : null;
+  const paid = fd.get('paid') === 'on';
+  // Quién lo tiene que pagar, según el inquilino: él mismo, o el dueño (le corresponde un reintegro). La inmobiliaria lo puede cambiar al aprobar.
+  const payer = t(fd, 'payer') === 'propietario' ? 'propietario' : 'inquilino';
+  const amount = Math.round(num(fd, 'amount'));
+  if (!amount && !(fd.get('receipt') instanceof File && (fd.get('receipt') as File).size)) redirect(`${portalPath(token)}?ok=gasto-falta#gastos`);
+  const id = Number(db().prepare(
+    `INSERT INTO g_bills (business_id, unit_id, contract_id, kind, category, period, amount, due, payer, status, paid_at, note, source, approval, created_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?, 'inquilino', 'pendiente', ?)`,
+  ).run(biz.id, unit.id, c.id, kind, catOf(kind), date?.slice(0, 7) ?? null, amount, date, payer, paid ? 'pagado' : 'pendiente', paid ? now() : null, opt(fd, 'note', 300), now()).lastInsertRowid);
+  const file = fd.get('receipt');
+  if (file instanceof File && file.size) {
+    try {
+      db().prepare('UPDATE g_bills SET receipt = ? WHERE id = ?').run(await saveGFile(biz.id, 'gasto', file), id);
+    } catch {
+      redirect(`${portalPath(token)}?ok=archivo-mal#gastos`);
+    }
+  }
+  const label = BILLS.find((b) => b.id === kind)?.label ?? kind;
+  const note = `${tenant?.name ?? 'El inquilino'} cargó un gasto para aprobar: ${label} de ${unit.name}${amount ? ` por $ ${amount.toLocaleString('es-AR')}` : ''}.`;
+  logMsg(biz.id, { person: c.tenant_id, contract: c.id, kind: 'gasto', text: note });
+  if (biz.email) sendLater(biz.email, `inmoya Gestión: ${note}`, { title: 'Un inquilino cargó un gasto', intro: note, button: { label: 'Revisarlo', url: `${process.env.SITE_URL || 'https://inmoya.com.ar'}/gestion/impuestos?f=aprobar` }, audience: 'negocio' }, 'gestion-gasto', `gasto-${id}`);
+  revalidatePath('/gestion', 'layout');
+  redirect(`${portalPath(token)}?ok=gasto#gastos`);
+}
+
+/** El inquilino sube el comprobante de un impuesto o servicio que le toca pagar: queda pagado, para que la inmobiliaria lo confirme. */
+export async function tenantPayBill(fd: FormData) {
+  const token = t(fd, 'token', 60);
+  const P = loadPortal(token);
+  if (!P) redirect('/');
+  const { biz, unit, c, tenant } = P!;
+  const b = db().prepare("SELECT id, kind FROM g_bills WHERE id = ? AND business_id = ? AND unit_id = ? AND status = 'pendiente' AND approval != 'rechazado'").get(Number(fd.get('bill')), biz.id, unit.id) as { id: number; kind: string } | undefined;
+  if (b) {
+    let rel: string | null = null;
+    const file = fd.get('receipt');
+    if (file instanceof File && file.size) {
+      try { rel = await saveGFile(biz.id, 'boleta', file); } catch { redirect(`${portalPath(token)}?ok=archivo-mal#gastos`); }
+    }
+    db().prepare("UPDATE g_bills SET status = 'pagado', paid_at = ?, receipt = COALESCE(?, receipt), approval = 'pendiente', source = 'inquilino', contract_id = COALESCE(contract_id, ?) WHERE id = ?").run(now(), rel, c.id, b.id);
+    logMsg(biz.id, { person: c.tenant_id, contract: c.id, kind: 'gasto', text: `${tenant?.name ?? 'El inquilino'} avisó que pagó ${BILLS.find((x) => x.id === b.kind)?.label ?? b.kind} de ${unit.name}${rel ? ' y subió el comprobante' : ''}.` });
+    revalidatePath('/gestion', 'layout');
+  }
+  redirect(`${portalPath(token)}?ok=boleta#gastos`);
 }

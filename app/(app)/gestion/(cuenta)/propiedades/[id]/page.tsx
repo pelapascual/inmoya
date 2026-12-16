@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/server/db';
-import { peopleOf, requireGestion, type GUnit } from '@/lib/server/gestion';
+import { linksOf, peopleOf, requireGestion, type GUnit } from '@/lib/server/gestion';
+import { LinksCard } from '@/components/gestion/Links';
 import { deleteUnit } from '@/lib/server/actions/gestion';
 import { BillForm, UnitForm } from '@/components/gestion/Forms';
 import { BillsTable, type BillRow } from '@/components/gestion/BillsTable';
@@ -15,7 +16,7 @@ export default async function Propiedad({ params, searchParams }: { params: Prom
   const { biz } = await requireGestion();
   const u = db().prepare('SELECT * FROM g_units WHERE id = ? AND business_id = ?').get(Number(id), biz.id) as GUnit | undefined;
   if (!u) notFound();
-  const owner = u.owner_id ? (db().prepare('SELECT id, name, whatsapp FROM g_people WHERE id = ?').get(u.owner_id) as { id: number; name: string; whatsapp: string | null }) : null;
+  const links = linksOf(biz.id, { unit: u.id });
   const contracts = db().prepare('SELECT c.id, c.start, c.end, c.rent, c.currency, c.status, c.index_kind, p.name tenant FROM g_contracts c LEFT JOIN g_people p ON p.id = c.tenant_id WHERE c.unit_id = ? ORDER BY c.start DESC').all(u.id) as { id: number; start: string; end: string; rent: number; currency: string; status: string; index_kind: string; tenant: string | null }[];
   const bills = db().prepare("SELECT * FROM g_bills WHERE unit_id = ? ORDER BY status = 'pagado', due DESC LIMIT 100").all(u.id) as unknown as BillRow[];
   const listings = db().prepare("SELECT id, title, tipo, barrio FROM listings WHERE business_id = ? AND op = 'alquiler' ORDER BY updated_at DESC LIMIT 200").all(biz.id) as { id: number; title: string | null; tipo: string; barrio: string | null }[];
@@ -30,6 +31,9 @@ export default async function Propiedad({ params, searchParams }: { params: Prom
         </div>
       </div>
       {sp.ok === 'guardado' && <div className="okmsg" role="status">Guardado.</div>}
+      {sp.ok === 'vinculado' && <div className="okmsg" role="status">Listo, quedó vinculado.</div>}
+      {sp.ok === 'desvinculado' && <div className="okmsg" role="status">Listo, lo desvinculamos.</div>}
+      {sp.ok === 'elegi-persona' && <div className="err" role="alert">Elegí una persona o escribí el nombre de una nueva.</div>}
       {sp.ok === 'boleta' && <div className="okmsg" role="status">Listo, lo cargamos.</div>}
       <div className="two">
         <section className="card">
@@ -44,16 +48,13 @@ export default async function Propiedad({ params, searchParams }: { params: Prom
             ))}
           </div>
         </section>
-        <section className="card">
-          <h2>Propietario</h2>
-          {owner ? <p style={{ margin: 0 }}><Link href={`/gestion/personas/${owner.id}`}><b>{owner.name}</b></Link>{owner.whatsapp ? ` · ${owner.whatsapp}` : ''}</p> : <p className="small muted" style={{ margin: 0 }}>Sin cargar. Elegilo abajo en Datos de la propiedad.</p>}
-          {u.notes && <><h3>Notas</h3><p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{u.notes}</p></>}
-        </section>
+        <LinksCard links={links} mode="unit" back={back} unit={u.id} people={peopleOf(biz.id)} />
       </div>
+      {u.notes && <section className="card"><h2>Notas</h2><p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{u.notes}</p></section>}
       <section className="card">
-        <h2>Impuestos y servicios</h2>
+        <h2>Gastos e impuestos</h2>
         <BillsTable rows={bills} back={back} />
-        <details className="gmore"><summary>Cargar impuesto o servicio</summary><BillForm unit={u.id} back={back} /></details>
+        <details className="gmore"><summary>Cargar un gasto o impuesto</summary><BillForm unit={u.id} back={back} /></details>
       </section>
       <details className="card gmore">
         <summary>Datos de la propiedad</summary>

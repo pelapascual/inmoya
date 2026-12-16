@@ -28,9 +28,12 @@ export function Footer() {
           <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor" target="_blank" rel="noopener noreferrer">Defensa del consumidor</a>
           <a href="mailto:hola@inmoya.com.ar?subject=Bot%C3%B3n%20de%20arrepentimiento">Botón de arrepentimiento</a>
           <a href="mailto:hola@inmoya.com.ar?subject=Bot%C3%B3n%20de%20baja">Botón de baja</a>
+          <Link href="/opiniones">Opiniones de inmoya</Link>
           <Link href="/seguridad">Evitá estafas</Link>
           <a href="mailto:hola@inmoya.com.ar?subject=Denunciar%20un%20aviso">Denunciar un aviso</a>
           <Link href="/barrios">Guías de barrios</Link>
+          <Link href="/negocios">Guía de negocios</Link>
+          <Link href="/calculadoras/alquiler">Calculadora de alquiler</Link>
           <Link href="/franquicias">Franquicias</Link>
           <Link href="/app" data-track="ftr_app">Bajá la app</Link>
           <LangPicker />

@@ -45,7 +45,7 @@ export default async function Activar({ searchParams }: { searchParams: Promise<
           <li><b>Inquilinos, dueños y garantes</b><span>Con sus datos y el contrato firmado a mano.</span></li>
           <li><b>Cobros mes a mes</b><span>Quién pagó, quién debe y desde cuándo.</span></li>
           <li><b>Aumentos sin cuentas</b><span>IPC, ICL, CER, Casa Propia o porcentaje fijo: te avisamos cuándo toca.</span></li>
-          <li><b>Impuestos y servicios</b><span>Municipal, rentas, agua, luz, gas y expensas con su comprobante.</span></li>
+          <li><b>Gastos e impuestos</b><span>Impuestos, servicios, expensas y reparaciones con su comprobante. El inquilino también los carga y vos los aprobás.</span></li>
           <li><b>Mensajes por WhatsApp</b><span>Recordatorios y avisos de aumento listos para mandar.</span></li>
         </ul>
       </section>

@@ -21,7 +21,7 @@ const OK: Record<string, [string, string]> = {
   ajuste: ['okmsg', 'Aumento aplicado: las cuotas que faltan ya tienen el monto nuevo. Avisale al inquilino con el mensaje de abajo.'],
   'ajuste-mal': ['err', 'Revisá el porcentaje o los valores del índice.'],
   archivo: ['okmsg', 'Subimos el contrato.'],
-  'archivo-mal': ['err', 'No pudimos leer el archivo. Subí un PDF o una foto (JPG, PNG) de hasta 25 MB.'],
+  'archivo-mal': ['err', 'No pudimos leer el archivo. Subí una foto (JPG, PNG) o un PDF de hasta 8 MB.'],
   cobrado: ['okmsg', 'Cobro anotado.'],
   estado: ['okmsg', 'Listo, cambiamos el estado del contrato.'],
   'sin-whatsapp': ['err', 'El inquilino no tiene WhatsApp cargado.'],

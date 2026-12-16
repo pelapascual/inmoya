@@ -17,6 +17,17 @@ export default async function Importar({ searchParams }: { searchParams: Promise
   const { biz } = await requireBusiness();
   const m = WAYS.some((w) => w[0] === sp.m) ? sp.m! : 'planilla';
   const s = parseJSON<{ feedUrl?: string }>(biz.settings, {});
+  if (biz.import_off) {
+    return (
+      <>
+        <div className="ap-head"><div><h1>Importar propiedades</h1></div></div>
+        <section className="card">
+          <h2>El importador no está habilitado para tu negocio</h2>
+          <p className="small muted" style={{ margin: 0 }}>Podés seguir cargando tus propiedades a mano desde <Link href="/panel/propiedades/nueva">Cargar propiedad</Link>. Si necesitás importar, escribinos y lo revisamos.</p>
+        </section>
+      </>
+    );
+  }
   const log = db().prepare('SELECT ts, source, result FROM imports WHERE business_id = ? ORDER BY ts DESC LIMIT 12').all(biz.id) as { ts: number; source: string; result: string }[];
   return (
     <>

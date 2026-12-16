@@ -2,12 +2,12 @@
 import Link from 'next/link';
 
 /** Barra de arriba de las hojas para imprimir: no sale en el papel. */
-export function PrintBar({ back, hint }: { back: string; hint?: string }) {
+export function PrintBar({ back, hint, label = 'Imprimir o guardar PDF' }: { back?: string; hint?: string; label?: string }) {
   return (
     <div className="gprint-bar">
-      <Link href={back} className="btn btn-line sm">← Volver</Link>
+      {back ? <Link href={back} className="btn btn-line sm">← Volver</Link> : <span />}
       {hint && <span className="small muted">{hint}</span>}
-      <button type="button" className="btn btn-primary sm" onClick={() => window.print()}>Imprimir o guardar PDF</button>
+      <button type="button" className="btn btn-primary sm" onClick={() => window.print()}>{label}</button>
     </div>
   );
 }

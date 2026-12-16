@@ -63,8 +63,11 @@ export function PropertyCard({
   onOpen,
   selected,
   index = 0,
+  dist,
 }: {
   p: Prop;
+  /** "Más cerca mío": texto de la distancia ("a 1,2 km de vos"). */
+  dist?: string;
   cur?: Currency;
   onOpen?: (id: number) => void;
   selected?: boolean;
@@ -127,6 +130,7 @@ export function PropertyCard({
         <span className="small">
           {p.calle} · {p.barrio}, {zoneName(p.zona)}
         </span>
+        {dist && <span className="small card-dist"><IconPin /> {dist}</span>}
         {tipoDef(p.tipo).rooms ? (
           <span className="small">
             {p.m2} m² cub. · {p.amb} amb. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}
@@ -149,6 +153,10 @@ export function PropertyCard({
     </Link>
   );
 }
+
+const IconPin = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ verticalAlign: '-2px' }}><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
+);
 
 const IconPeople = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ verticalAlign: '-2px' }}><path fill="currentColor" d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 19c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2v-1Zm15.5 1v-1c0-1.9-.8-3.6-2.1-4.9.5-.1 1-.1 1.6-.1 3.3 0 6 2.2 6 5v1h-5.5Z" /></svg>
