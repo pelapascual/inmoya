@@ -20,7 +20,7 @@ import { useRealSpots } from '@/lib/places-client';
 import { PLACE_CATS } from '@/lib/places-cats';
 import { GROUPS, TIPOS, attrsFor, tipoDef, ATTRS } from '@/lib/tipos';
 import type { Tipo } from '@/lib/types';
-import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
+import { EXTRAS, ORIENTS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import { OP_TXT, addDays } from '@/lib/temporario';
 import type { Op, ZoneId } from '@/lib/types';
@@ -161,6 +161,7 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
   if (f.pmin != null) active.push({ label: 'Desde ' + fmtC(f.pmin, cur), remove: { pmin: null } });
   if (f.pmax != null) active.push({ label: 'Hasta ' + fmtC(f.pmax, cur), remove: { pmax: null } });
   f.extras.forEach((k) => active.push({ label: EXTRAS.find((e) => e[0] === k)![1], remove: { extras: f.extras.filter((x) => x !== k) } }));
+  f.orient.forEach((o) => active.push({ label: 'Orientación ' + o.toLowerCase(), remove: { orient: f.orient.filter((x) => x !== o) } }));
   if (f.q) active.push({ label: `“${f.q}”`, remove: { q: '' } });
   if (isT && f.llegada) active.push({ label: `Llegada ${f.llegada.split('-').reverse().slice(0, 2).join('/')}${f.noches ? ` · ${f.noches} noches` : ''}`, remove: { llegada: '', noches: 0 } });
   if (f.hues) active.push({ label: isT ? f.hues + ' personas' : `Somos ${f.hues}`, remove: { hues: 0 } });
@@ -179,6 +180,7 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
     f.dorm ? `${f.dorm}+ dormitorios` : '',
     f.pmax != null ? `hasta ${f.cur === 'USD' ? 'USD' : '$'} ${f.pmax.toLocaleString('es-AR')}` : '',
     ...f.extras.map((k) => EXTRAS.find((e) => e[0] === k)?.[1].toLowerCase() ?? ''),
+    f.orient.length ? 'orientación ' + f.orient.map((o) => o.toLowerCase()).join(' o ') : '',
   ].filter(Boolean).join(', ');
   const stats = RZ.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const maxV = stats[0]?.v ?? 1;
@@ -393,6 +395,17 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
                 return (
                   <button key={k} className="chip sq" aria-pressed={on} onClick={() => set({ extras: on ? f.extras.filter((x) => x !== k) : [...f.extras, k as Extra] })}>
                     {l}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="chips" style={{ alignItems: 'center' }}>
+              <span className="lbl" style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginRight: 4 }}>Orientación</span>
+              {ORIENTS.map((o) => {
+                const on = f.orient.includes(o);
+                return (
+                  <button key={o} className="chip sq" aria-pressed={on} onClick={() => set({ orient: on ? f.orient.filter((x) => x !== o) : [...f.orient, o] })}>
+                    {o}
                   </button>
                 );
               })}

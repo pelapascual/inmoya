@@ -5,9 +5,12 @@ import { PLACE_CATS } from './places-cats';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
 import { ATTRS, isTipo, tipoDef } from './tipos';
 import { isFree, opFrom, tempInfo } from './temporario';
+import { ORIENTS, normOrient, orientFromText, type Orient } from './orient';
 
 export type Extra = 'cochera' | 'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'priv' | 'drop';
 export type Sort = 'rel' | 'asc' | 'desc' | 'm2' | 'new';
+
+export { ORIENTS };
 
 export const EXTRAS: [Extra, string][] = [
   ['cochera', 'Cochera'],
@@ -32,6 +35,8 @@ export interface Filters {
   pmin: number | null;
   pmax: number | null;
   extras: Extra[];
+  /** Orientaciones aceptadas (cualquiera de ellas). Vacío = no importa. */
+  orient: Orient[];
   sort: Sort;
   q: string;
   /** Qué tiene que tener cerca (a menos de 1 km): súper, escuela, opciones sin TACC, etc. */
@@ -56,6 +61,7 @@ export const freshFilters = (op: Op = 'venta'): Filters => ({
   pmin: null,
   pmax: null,
   extras: [],
+  orient: [],
   sort: 'rel',
   q: '',
   near: [],
@@ -88,6 +94,8 @@ export function filtersFromParams(sp: SP): Filters {
   f.pmax = pmax ? Number(pmax) : null;
   const ex = sp.get('ex');
   if (ex) f.extras = ex.split(',').filter(Boolean) as Extra[];
+  const or = sp.get('orient');
+  if (or) f.orient = [...new Set(or.split(',').map(normOrient).filter((x): x is Orient => !!x))];
   const sort = sp.get('sort') as Sort | null;
   if (sort && ['rel', 'asc', 'desc', 'm2', 'new'].includes(sort)) f.sort = sort;
   f.q = sp.get('q') ?? '';
@@ -120,6 +128,7 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   if (f.pmin != null) p.set('pmin', String(f.pmin));
   if (f.pmax != null) p.set('pmax', String(f.pmax));
   if (f.extras?.length) p.set('ex', f.extras.join(','));
+  if (f.orient?.length) p.set('orient', f.orient.join(','));
   if (f.sort && f.sort !== 'rel') p.set('sort', f.sort);
   if (f.q) p.set('q', f.q);
   if (f.near?.length) p.set('cerca', f.near.join(','));
@@ -151,6 +160,7 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
   if (!opts.skipPrice && f.pmin != null && dp < f.pmin) return false;
   if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
+  if (f.orient?.length && !f.orient.includes(normOrient(p.orient) as Orient)) return false;
   if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
   // "Somos X": que entren (cálculo por dormitorios, m² y baños, o huéspedes en temporarios).
   if (f.hues && !fitsPeople(p, f.hues)) return false;
@@ -291,6 +301,11 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     ['credito', /credito|hipotec/],
     ['priv', /privado|cerrado|country/],
   ];
+  // "orientación norte", "que dé al norte", "frente al noreste"
+  {
+    const o = orientFromText(t);
+    if (o && !(next.orient ?? []).includes(o)) { next.orient = [...(next.orient ?? []), o]; got.push('orientación ' + o.toLowerCase()); }
+  }
   ex.forEach(([k, re]) => {
     if (re.test(t) && !next.extras.includes(k)) {
       next.extras = [...next.extras, k];
