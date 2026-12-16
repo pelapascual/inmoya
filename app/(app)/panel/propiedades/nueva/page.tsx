@@ -11,7 +11,7 @@ export default async function Nueva({ searchParams }: { searchParams: Promise<{ 
   const zones = parseJSON<string[]>(biz.zones, []);
   const init: ListingInit = {
     op, tipo: 'Casa', title: '', zona: zones[0] ?? '', barrio: '', calle: '', price: 0, currency: op === 'venta' ? 'USD' : 'ARS', exp: 0, m2: 0, m2t: 0, amb: 3,
-    dorms: 2, baths: 1, cochera: 0, antig: 0, piso: 0, calef: 'Gas natural', orient: 'Norte', description: '', feats: {}, photos: [], media: [], instagram: '',
+    dorms: 2, baths: 1, cochera: 0, antig: 0, piso: 0, calef: 'Gas natural', orient: '', description: '', feats: {}, photos: [], media: [], instagram: '',
   };
   const gv = geoNow();
   return (

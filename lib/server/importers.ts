@@ -4,6 +4,7 @@ import type { Op, Tipo } from '@/lib/types';
 import { TEMP_HOSTS } from '@/lib/temporario';
 import { ZONES } from '@/lib/data';
 import { DOLAR } from '@/lib/data';
+import { normOrient, orientFromText } from '@/lib/orient';
 
 // Lectores de avisos: planillas (CSV), feeds XML de sistemas de gestión, páginas de avisos propios y texto pegado.
 // Todo termina en un "borrador" que la inmobiliaria revisa antes de publicar.
@@ -11,6 +12,8 @@ import { DOLAR } from '@/lib/data';
 export interface Draft {
   external_id?: string; op: Op; tipo: Tipo; title?: string; zona: string; barrio?: string; calle?: string;
   price: number; exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number;
+  /** Norte, Noreste... ('' o ausente = sin dato). */
+  orient?: string;
   description?: string; feats: Record<string, boolean>; photoUrls: string[]; media: { url: string }[]; missing: string[];
   /** Página de donde salió el aviso (importar por link). */
   sourceUrl?: string;
@@ -79,6 +82,7 @@ export function fromText(text: string): Draft {
     op, tipo, zona: z.zona, barrio: z.barrio, price, exp: expM ? toNum(expM[1]) * (expM[2] ? 1000 : 1) : 0,
     m2: m2s.length ? Math.min(...m2s) : 0, m2t: m2s.length ? Math.max(...m2s) : 0, amb: amb ? Number(amb[1]) : dorms + 1, dorms,
     baths: bano ? Number(bano[1]) : 1, cochera: coch ? Number(coch[1]) : /cochera|garage|garaje/.test(t) ? 1 : 0, antig: /a estrenar|estrenar/.test(t) ? 0 : 0,
+    orient: orientFromText(text) || undefined,
     description: text.trim().slice(0, 5000), feats, photoUrls: [], media: [], missing: [],
   };
   if (op === 'temporario') {
@@ -214,6 +218,7 @@ const SYN: Record<string, string[]> = {
   banos: ['banos', 'bathroom_amount', 'bathrooms'],
   cocheras: ['cocheras', 'parking_lot_amount', 'garage', 'cochera'],
   antiguedad: ['antiguedad', 'age'],
+  orientacion: ['orientacion', 'orientation', 'orient', 'disposition', 'frente'],
   descripcion: ['descripcion', 'description', 'rich_description', 'detalle'],
   fotos: ['fotos', 'photos', 'imagenes', 'images', 'foto', 'pictures'],
   video: ['video', 'videos', 'youtube', 'tour', 'tour360'],
@@ -242,7 +247,7 @@ export function fromRecord(r: Record<string, string>, extraImages: string[] = []
     ...base, external_id: get(r, 'id') || undefined, op, tipo, title: get(r, 'titulo').slice(0, 90) || undefined, zona: z.zona || base.zona,
     barrio: get(r, 'barrio') || z.barrio || base.barrio, calle: get(r, 'calle') || undefined, price: price || base.price, exp: n('expensas') || base.exp,
     m2: n('m2') || base.m2, m2t: n('m2t') || n('m2') || base.m2t, amb: n('ambientes') || base.amb, dorms: n('dormitorios') || base.dorms,
-    baths: n('banos') || base.baths, cochera: n('cocheras') || base.cochera, antig: n('antiguedad'), description: get(r, 'descripcion') || undefined,
+    baths: n('banos') || base.baths, cochera: n('cocheras') || base.cochera, antig: n('antiguedad'), orient: normOrient(get(r, 'orientacion')) || base.orient, description: get(r, 'descripcion') || undefined,
     photoUrls: [...new Set(photos)].slice(0, 40), media,
   };
   if (!all.trim()) d.missing.push('todo');
@@ -269,9 +274,9 @@ export function parseXML(xml: string): { rec: Record<string, string>; images: st
 }
 
 export const CSV_TEMPLATE =
-  'codigo;operacion;tipo;zona;barrio;direccion;precio;moneda;expensas;m2_cubiertos;m2_totales;ambientes;dormitorios;banos;cocheras;antiguedad;descripcion;fotos;video\n' +
-  'A-101;venta;casa;Chacras de Coria;Chacras de Coria;Viamonte 4200;185000;USD;0;160;600;4;3;2;1;10;"Casa con pileta y vista a la precordillera";https://tusitio.com/foto1.jpg|https://tusitio.com/foto2.jpg;https://www.youtube.com/watch?v=xxxx\n' +
-  'A-102;alquiler;departamento;Ciudad;5ª Sección;Belgrano 1100;650000;ARS;85000;55;60;2;1;1;0;5;"Depto luminoso cerca del parque";;\n';
+  'codigo;operacion;tipo;zona;barrio;direccion;precio;moneda;expensas;m2_cubiertos;m2_totales;ambientes;dormitorios;banos;cocheras;antiguedad;orientacion;descripcion;fotos;video\n' +
+  'A-101;venta;casa;Chacras de Coria;Chacras de Coria;Viamonte 4200;185000;USD;0;160;600;4;3;2;1;10;Norte;"Casa con pileta y vista a la precordillera";https://tusitio.com/foto1.jpg|https://tusitio.com/foto2.jpg;https://www.youtube.com/watch?v=xxxx\n' +
+  'A-102;alquiler;departamento;Ciudad;5ª Sección;Belgrano 1100;650000;ARS;85000;55;60;2;1;1;0;5;Noreste;"Depto luminoso cerca del parque";;\n';
 
 // ---------- Galería: juntar TODAS las fotos del aviso ----------
 const IMG_RE = /https?:\/\/[^\s"'<>()\\,]+?\.(?:jpe?g|png|webp|avif)(?:\?[^\s"'<>()\\]*)?/gi;

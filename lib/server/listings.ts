@@ -8,6 +8,7 @@ import { ZONES, avgM2 } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
 import { isTipo, type Attrs } from '@/lib/tipos';
 import { opFrom } from '@/lib/temporario';
+import { normOrient } from '@/lib/orient';
 
 /** Las propiedades reales usan ids desde 10000 en el sitio público, así no chocan con las de ejemplo. */
 export const PUBLIC_OFFSET = 10000;
@@ -82,7 +83,7 @@ export function toProp(r: Row): Prop {
     barrio: r.barrio || z.barrios[0], calle: r.calle || '', price: r.price, exp: r.exp, m2: r.m2 || 1, m2t: r.m2t || r.m2 || 1,
     amb: r.amb, dorms: r.dorms, baths: r.baths, cochera: r.cochera, patio: !!f.patio, pileta: !!f.pileta, parrilla: !!f.parrilla,
     pets: !!f.pets, credito: !!f.credito, amob: !!f.amob, aire: !!f.aire, calef: r.calef || 'Gas natural', antig: r.antig,
-    orient: r.orient || 'Norte', piso: r.piso, priv: !!f.priv, inmos: [r.b_name],
+    orient: normOrient(r.orient), piso: r.piso, priv: !!f.priv, inmos: [r.b_name],
     days: Math.max(0, Math.floor((now() - (r.published_at || r.created_at)) / 864e5)),
     drop: r.prev_price && r.prev_price > r.price ? r.prev_price - r.price : 0,
     country: regionBySlug(z.region)?.country.code ?? 'ar', province: regionBySlug(z.region)?.province.slug ?? 'mendoza', region: z.region, src: 1,

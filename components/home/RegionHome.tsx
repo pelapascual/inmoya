@@ -20,6 +20,8 @@ import { geoNow } from '@/lib/server/geo-state';
 import { homeOrder } from '@/lib/home-content';
 import { kindLabel } from '@/lib/plans';
 import type { Prop } from '@/lib/types';
+import { siteReviews, siteReviewStats } from '@/lib/server/opiniones';
+import { OpinionCard, StarsLine } from '@/components/opiniones/OpinionCard';
 
 export async function RegionHome({ regionName, countryName, region = 'gran-mendoza' }: { regionName: string; countryName: string; region?: string }) {
   await connection();
@@ -88,7 +90,7 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
       const rows = db().prepare("SELECT prop_id, COUNT(*) n FROM events WHERE type = 'ficha_view' AND ts > ? AND prop_id IS NOT NULL GROUP BY prop_id").all(now() - 30 * 864e5) as { prop_id: number; n: number }[];
       const views = new Map(rows.map((r) => [r.prop_id, r.n]));
       const list = all.filter((p) => views.has(p.id)).sort((a, b) => views.get(b.id)! - views.get(a.id)!);
-      return list.length >= 4 && <NewsTabs id="mas-vistos" eyebrow="Lo que más miran" title={h.vistos.title} note="Las fichas más abiertas en los últimos 30 días." list={shelfPick(list)} sort="" />;
+      return list.length >= 4 && <NewsTabs id="mas-vistos" eyebrow="Lo que más miran" title={h.vistos.title} note="Las fichas más abiertas en los últimos 30 días." list={shelfPick(list)} sort="vistas" />;
     },
     // Todavía no hay reseñas de propiedades: la fila aparece sola cuando las haya.
     puntuados: () => {
@@ -96,7 +98,7 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
       if (!h.puntuados.show) return null;
       const rated = live.filter((p) => p.rating).sort((a, b) => b.rating!.avg - a.rating!.avg || b.rating!.n - a.rating!.n);
       if (rated.length < 3) return null;
-      return <NewsTabs id="puntuados" eyebrow="Con opiniones" title={h.puntuados.title} note="Las mejor puntuadas por quienes las visitaron o se alojaron." list={shelfPick(rated)} sort="" />;
+      return <NewsTabs id="puntuados" eyebrow="Con opiniones" title={h.puntuados.title} note="Las mejor puntuadas por quienes las visitaron o se alojaron." list={shelfPick(rated)} sort="puntaje" />;
     },
     descubri: () => {
       if (!h.descubri.show) return null;
@@ -164,6 +166,7 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
       </section>
     ),
     negocios: () => h.negocios.show && <Negocios title={h.negocios.title} />,
+    opiniones: () => h.opiniones.show && <Opiniones title={h.opiniones.title} />,
     // Todos los temporarios juntos, con pestañas por zona. De fábrica va al final de la portada.
     temporarios: () => h.temporarios.show && temps.length > 0 && (
       <NewsTabs id="temporarios" className="temp-band" by="zona" base="op=temporario" eyebrow={h.temporarios.eyebrow} title={h.temporarios.title}
@@ -228,6 +231,38 @@ function Negocios({ title }: { title: string }) {
           </div>
         </Link>
       </div>
+    </section>
+  );
+}
+
+/** Opiniones de inmoya ya aprobadas por el super admin. Sin ninguna, una invitación a dejar la primera (nunca inventadas). */
+function Opiniones({ title }: { title: string }) {
+  const st = siteReviewStats();
+  if (!st.n) return (
+    <section className="section reveal" aria-label={title}>
+      <div className="op-invite">
+        <div><strong>¿Usaste inmoya? Contanos cómo te fue.</strong><span className="small">Compraste, vendiste, alquilaste o publicaste: tu opinión ayuda a otros y nos ayuda a mejorar.</span></div>
+        <Link href="/opiniones#dejar" className="btn btn-primary" data-track="home_opinion" data-label="primera">Dejar la primera opinión</Link>
+      </div>
+    </section>
+  );
+  const list = siteReviews({ limit: 6 });
+  return (
+    <section className="section reveal op-home" aria-label={title}>
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">Opiniones</p>
+          <h2 className="h2">{title}</h2>
+          <p className="small" style={{ margin: '4px 0 0', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <StarsLine n={st.avg} size={15} /> <b>{st.avg.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> de 5 · {st.n} {st.n === 1 ? 'opinión' : 'opiniones'} de quienes compraron, vendieron, alquilaron o publicaron
+          </p>
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <Link href="/opiniones" className="btn btn-line" data-track="home_opinion" data-label="ver">Ver todas</Link>
+          <Link href="/opiniones#dejar" className="btn btn-primary" data-track="home_opinion" data-label="dejar">Dejar la mía</Link>
+        </div>
+      </div>
+      <div className="op-grid">{list.map((r) => <OpinionCard key={r.id} r={r} clamp />)}</div>
     </section>
   );
 }

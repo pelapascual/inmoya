@@ -224,6 +224,12 @@ const MIGRATIONS: string[] = [
      unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
      role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
    CREATE INDEX g_links_p ON g_links(person_id);`,
+  // Opiniones de inmoya (del sitio, no de una propiedad): las deja quien compró, vendió, alquiló, publicó…
+  // Entran pendientes y se publican cuando las aprueba el super admin. El contacto nunca se muestra.
+  `CREATE TABLE site_reviews (id INTEGER PRIMARY KEY, stars INTEGER NOT NULL, name TEXT NOT NULL, contact TEXT,
+     did TEXT NOT NULL, place TEXT, text TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL, published_at INTEGER);
+   CREATE INDEX site_reviews_s ON site_reviews(status, ts);`,
   // Importador: el super admin lo prende o apaga por negocio, y cada importación guarda la aceptación de responsabilidad.
   `ALTER TABLE businesses ADD COLUMN import_off INTEGER NOT NULL DEFAULT 0;
    CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
