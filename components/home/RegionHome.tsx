@@ -194,7 +194,7 @@ function Negocios({ title }: { title: string }) {
         <div>
           <p className="eyebrow">Para tu casa</p>
           <h2 className="h2">{title}</h2>
-          <p className="small" style={{ margin: '4px 0 0' }}>Mudanzas, escribanías, arquitectos, muebles, deco y más. Lo último que se sumó.</p>
+          <p className="small" style={{ margin: '4px 0 0' }}>Mudanzas, escribanías, arquitectos, muebles, deco y más. Lo último que se sumó. <Link href="/negocios" data-track="home_guia_negocios">Ver la guía por categoría y zona →</Link></p>
         </div>
         <ColsPicker />
       </div>

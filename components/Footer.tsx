@@ -31,6 +31,7 @@ export function Footer() {
           <Link href="/seguridad">Evitá estafas</Link>
           <a href="mailto:hola@inmoya.com.ar?subject=Denunciar%20un%20aviso">Denunciar un aviso</a>
           <Link href="/barrios">Guías de barrios</Link>
+          <Link href="/negocios">Guía de negocios</Link>
           <Link href="/calculadoras/alquiler">Calculadora de alquiler</Link>
           <Link href="/franquicias">Franquicias</Link>
           <Link href="/app" data-track="ftr_app">Bajá la app</Link>

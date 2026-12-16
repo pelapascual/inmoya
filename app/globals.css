@@ -3434,3 +3434,6 @@ input[type='range'] {
 .ficha-legal{font-size:12.5px;line-height:1.5;opacity:.75;margin:14px 0 0;border-top:1px solid rgba(0,0,0,.1);padding-top:10px}
 .ftr-legal{text-align:center;font-size:13px;opacity:.75;margin:10px auto 0;padding:0 16px;max-width:900px}
 .ya-ai-note{font-size:11.5px;opacity:.7;margin:0 0 8px;text-align:center}
+.chip[aria-current='page'] { background: var(--ink); border-color: var(--text); color: #fff; }
+.chip[aria-current='page'] .muted { color: rgba(255, 255, 255, 0.7); }
+.chips > a.chip { text-decoration: none; }
