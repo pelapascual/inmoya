@@ -3473,3 +3473,59 @@ input[type='range'] {
 .ficha-legal{font-size:12.5px;line-height:1.5;opacity:.75;margin:14px 0 0;border-top:1px solid rgba(0,0,0,.1);padding-top:10px}
 .ftr-legal{text-align:center;font-size:13px;opacity:.75;margin:10px auto 0;padding:0 16px;max-width:900px}
 .ya-ai-note{font-size:11.5px;opacity:.7;margin:0 0 8px;text-align:center}
+.chip[aria-current='page'] { background: var(--ink); border-color: var(--text); color: #fff; }
+.chip[aria-current='page'] .muted { color: rgba(255, 255, 255, 0.7); }
+.chips > a.chip { text-decoration: none; }
+/* Opiniones de inmoya (del sitio, no de una propiedad) */
+.op-page { padding-top: 28px; padding-bottom: 48px; }
+.op-page .lead { color: var(--muted); font-size: 17px; max-width: 680px; }
+.op-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 18px 0; }
+.op-sum { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; max-width: 640px; }
+.op-avg { display: grid; justify-items: center; gap: 2px; }
+.op-avg b { font-size: 44px; line-height: 1; font-family: var(--display); }
+.op-bars { display: grid; gap: 4px; }
+.op-bar { display: grid; grid-template-columns: 34px 1fr 28px; gap: 8px; align-items: center; }
+.op-bar i { height: 8px; border-radius: 99px; background: var(--line-2); overflow: hidden; }
+.op-bar em { display: block; height: 100%; background: #e0a100; border-radius: 99px; }
+.op-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.op-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-sm); }
+.op-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.op-did { font-size: 12px; font-weight: 600; background: var(--green-bg); color: var(--green-dd); border-radius: 99px; padding: 3px 10px; }
+.op-text { margin: 0; font-size: 15px; line-height: 1.5; white-space: pre-line; color: var(--text); flex: 1; }
+.op-text.clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.op-who { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.op-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-weight: 700; flex: none; }
+.op-ok { color: var(--green); font-size: 12px; font-weight: 600; }
+.op-reply { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--line-2); }
+.op-empty { margin: 16px 0; padding: 14px 16px; border-radius: 14px; background: var(--green-bg); color: var(--green-dd); max-width: 680px; }
+.op-leave { max-width: 760px; }
+.op-form { gap: 14px; }
+.op-fs { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.op-fs legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.op-fs .chips { flex-wrap: wrap; }
+.okmsg { background: var(--green-bg); color: var(--green-dd); padding: 12px 14px; border-radius: 12px; margin: 0; }
+.op-home .op-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.op-invite { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.op-invite strong { font-size: 18px; display: block; }
+@media (max-width: 560px) { .op-sum { grid-template-columns: 1fr; gap: 14px; } }
+:root[data-theme='dark'] .op-did, :root[data-theme='dark'] .op-empty, :root[data-theme='dark'] .okmsg { background: rgba(94, 224, 181, 0.14); color: var(--mint); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .op-did, :root:not([data-theme='light']) .op-empty, :root:not([data-theme='light']) .okmsg { background: rgba(94, 224, 181, 0.14); color: var(--mint); } }
+.op-invite .small { display: block; margin-top: 2px; }
+.op-page .chips a { text-decoration: none; }
+.op-page .chips a:not([aria-pressed="true"]) { color: var(--text); }
+.op-page .display { margin-bottom: 8px; }
+.op-page .lead { margin-top: 0; }
+
+/* ——— "Más cerca mío" en el buscador ——— */
+.near-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line-2); font-size: 14px; }
+.near-ic { width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center; background: var(--mint); color: #13212c; font-size: 16px; flex: none; }
+.near-msg { flex: 1 1 220px; min-width: 0; }
+.near-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.near-act .btn { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.near-act .select { min-height: 38px; }
+.card-dist { color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.card-dist svg { flex: none; }
+
+/* La región en la barra oscura del buscador: mismo estilo que el tipo (antes salía letra blanca sobre blanco en el celular). */
+.sbar-region { background: var(--ink-2); color: #fff; border-color: var(--ink-3); font-weight: 600; }
+.sbar-region option { color: var(--text); background: var(--card); }

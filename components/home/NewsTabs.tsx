@@ -29,9 +29,9 @@ export function NewsTabs({ id = 'novedades', eyebrow, title, list, sort = 'new',
     }
     if (extras) {
       const bajas = list.filter((p) => p.drop > 0).sort((a, b) => b.drop / b.price - a.drop / a.price);
-      if (bajas.length) out.push({ id: 'bajas', label: 'Bajaron de precio', list: bajas, href: '/buscar?tipo=all' });
+      if (bajas.length) out.push({ id: 'bajas', label: 'Bajaron de precio', list: bajas, href: '/buscar?tipo=all&ex=drop&sort=baja' });
       const cred = list.filter((p) => p.credito && p.op === 'venta');
-      if (cred.length) out.push({ id: 'credito', label: 'Apto crédito', list: cred, href: '/buscar?tipo=all' });
+      if (cred.length) out.push({ id: 'credito', label: 'Apto crédito', list: cred, href: '/buscar?tipo=all&ex=credito' });
     }
     return out;
   }, [list, sort, extras, allLabel, by, base]);
