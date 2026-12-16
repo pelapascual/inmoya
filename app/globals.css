@@ -3242,6 +3242,27 @@ input[type='range'] {
 .ig-posts iframe { width: 100%; height: 480px; border: 0; border-radius: 16px; background: var(--card); }
 .ftr-ig { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
 
+/* ——— Portada: fila de alquileres temporarios con fondo propio (atardecer suave), para que se note que es otra cosa ———
+   Usa las variables de color, así en modo oscuro toma los tonos oscuros solo. */
+.temp-band {
+  position: relative;
+  padding: 32px 28px 28px;
+  border-radius: 28px;
+  background:
+    radial-gradient(700px 300px at 100% 0%, color-mix(in srgb, var(--gold) 28%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--sun-bg) 0%, var(--malbec-bg) 100%);
+  border: 1px solid color-mix(in srgb, var(--sun) 22%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+.temp-band .eyebrow::before { content: '☀️ '; }
+.temp-band .chip { background: var(--card); }
+.temp-band .chip[aria-pressed='true'] { background: var(--ink); }
+:root[data-theme='dark'] .temp-band .chip[aria-pressed='true'] { background: var(--mint); color: #13212c; border-color: var(--mint); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .temp-band .chip[aria-pressed='true'] { background: var(--mint); color: #13212c; border-color: var(--mint); } }
+@media (max-width: 700px) {
+  .temp-band { padding: 22px 14px 18px; border-radius: 22px; margin-left: -6px; margin-right: -6px; }
+}
+
 /* ——— Guías de barrios ——— */
 .guia { padding-top: 16px; padding-bottom: 40px; }
 .guia-card { text-decoration: none; color: inherit; }
