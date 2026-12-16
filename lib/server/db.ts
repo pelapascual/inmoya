@@ -224,6 +224,19 @@ const MIGRATIONS: string[] = [
      unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
      role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
    CREATE INDEX g_links_p ON g_links(person_id);`,
+  // Opiniones de inmoya (del sitio, no de una propiedad): las deja quien compró, vendió, alquiló, publicó…
+  // Entran pendientes y se publican cuando las aprueba el super admin. El contacto nunca se muestra.
+  `CREATE TABLE site_reviews (id INTEGER PRIMARY KEY, stars INTEGER NOT NULL, name TEXT NOT NULL, contact TEXT,
+     did TEXT NOT NULL, place TEXT, text TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL, published_at INTEGER);
+   CREATE INDEX site_reviews_s ON site_reviews(status, ts);`,
+  // Importador: el super admin lo prende o apaga por negocio, y cada importación guarda la aceptación de responsabilidad.
+  `ALTER TABLE businesses ADD COLUMN import_off INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL, method TEXT NOT NULL, version TEXT NOT NULL, text TEXT NOT NULL, ip TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX import_consents_b ON import_consents(business_id, ts);`,
+  // Fotos importadas de portales que ponen su marca de agua: quedan en pausa (no se publican) hasta que la inmobiliaria decida.
+  `ALTER TABLE listings ADD COLUMN photos_held TEXT NOT NULL DEFAULT '[]';`,
   // Datos de cada foto: portada y, más adelante, el espacio (living, cocina…). Clave = la foto.
   `ALTER TABLE listings ADD COLUMN photo_meta TEXT;`,
 ];

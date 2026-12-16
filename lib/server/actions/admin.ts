@@ -35,6 +35,8 @@ export async function updateBusiness(fd: FormData) {
     if (value === '1') db().prepare("UPDATE listings SET status = 'activa', published_at = COALESCE(published_at, ?) WHERE business_id = ? AND status = 'revision'").run(now(), id);
   }
   if (field === 'status' && ['activo', 'suspendido'].includes(value)) db().prepare('UPDATE businesses SET status = ? WHERE id = ?').run(value, id);
+  // Importador por negocio: prendido (0) o apagado (1). Apagado también frena la sincronización diaria del feed.
+  if (field === 'import') db().prepare('UPDATE businesses SET import_off = ? WHERE id = ?').run(value === 'off' ? 1 : 0, id);
   revalidatePath('/admin/negocios');
 }
 

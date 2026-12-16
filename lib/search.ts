@@ -2,12 +2,31 @@ import { fitsPeople } from './capacity';
 import { ZONES, allProps, conv, freshDays, native, avgM2 } from './data';
 import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
+import { fromMap, meters } from './geo-map';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
 import { ATTRS, isTipo, tipoDef } from './tipos';
 import { isFree, opFrom, tempInfo } from './temporario';
+import { ORIENTS, normOrient, orientFromText, type Orient } from './orient';
 
 export type Extra = 'cochera' | 'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'priv' | 'drop';
-export type Sort = 'rel' | 'asc' | 'desc' | 'm2' | 'new';
+export type Sort = 'rel' | 'cerca' | 'new' | 'asc' | 'desc' | 'm2' | 'sup' | 'baja' | 'vistas' | 'puntaje';
+export const SORTS: Sort[] = ['rel', 'cerca', 'new', 'asc', 'desc', 'm2', 'sup', 'baja', 'vistas', 'puntaje'];
+
+/** Punto desde donde medir "Más cerca mío": la ubicación del celular o una zona elegida a mano. */
+export interface Origin {
+  lat: number;
+  lon: number;
+  /** De dónde salió: 'gps' (el navegador) o el id de la zona elegida. */
+  from: 'gps' | ZoneId;
+}
+
+/** Datos para ordenar que no van en la URL: el punto de partida (privado) y las vistas de los últimos 30 días. */
+export interface SortCtx {
+  origin?: Origin | null;
+  views?: Record<number, number>;
+}
+
+export { ORIENTS };
 
 export const EXTRAS: [Extra, string][] = [
   ['cochera', 'Cochera'],
@@ -32,6 +51,8 @@ export interface Filters {
   pmin: number | null;
   pmax: number | null;
   extras: Extra[];
+  /** Orientaciones aceptadas (cualquiera de ellas). Vacío = no importa. */
+  orient: Orient[];
   sort: Sort;
   q: string;
   /** Qué tiene que tener cerca (a menos de 1 km): súper, escuela, opciones sin TACC, etc. */
@@ -56,6 +77,7 @@ export const freshFilters = (op: Op = 'venta'): Filters => ({
   pmin: null,
   pmax: null,
   extras: [],
+  orient: [],
   sort: 'rel',
   q: '',
   near: [],
@@ -88,8 +110,10 @@ export function filtersFromParams(sp: SP): Filters {
   f.pmax = pmax ? Number(pmax) : null;
   const ex = sp.get('ex');
   if (ex) f.extras = ex.split(',').filter(Boolean) as Extra[];
+  const or = sp.get('orient');
+  if (or) f.orient = [...new Set(or.split(',').map(normOrient).filter((x): x is Orient => !!x))];
   const sort = sp.get('sort') as Sort | null;
-  if (sort && ['rel', 'asc', 'desc', 'm2', 'new'].includes(sort)) f.sort = sort;
+  if (sort && SORTS.includes(sort)) f.sort = sort;
   f.q = sp.get('q') ?? '';
   const ce = sp.get('cerca');
   if (ce) f.near = ce.split(',').filter((c) => PLACE_CATS.some((x) => x.id === c));
@@ -120,6 +144,7 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   if (f.pmin != null) p.set('pmin', String(f.pmin));
   if (f.pmax != null) p.set('pmax', String(f.pmax));
   if (f.extras?.length) p.set('ex', f.extras.join(','));
+  if (f.orient?.length) p.set('orient', f.orient.join(','));
   if (f.sort && f.sort !== 'rel') p.set('sort', f.sort);
   if (f.q) p.set('q', f.q);
   if (f.near?.length) p.set('cerca', f.near.join(','));
@@ -151,6 +176,7 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
   if (!opts.skipPrice && f.pmin != null && dp < f.pmin) return false;
   if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
+  if (f.orient?.length && !f.orient.includes(normOrient(p.orient) as Orient)) return false;
   if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
   // "Somos X": que entren (cálculo por dormitorios, m² y baños, o huéspedes en temporarios).
   if (f.hues && !fitsPeople(p, f.hues)) return false;
@@ -172,7 +198,23 @@ export const nearKm = (p: Prop, cat: string) => spotsOf(cat).reduce((m, o) => Ma
 
 const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - freshDays(p) / 20 + (p.credito ? 0.5 : 0);
 
-export function search(f: Filters): Prop[] {
+/** Coordenadas de una propiedad: las reales si se ubicó la dirección; si no, las aproximadas del dibujo (solo Gran Mendoza). */
+export function propCoords(p: Prop): { lat: number; lon: number } | null {
+  if (p.lat && p.lon) return { lat: p.lat, lon: p.lon };
+  if ((p.region || 'gran-mendoza') === 'gran-mendoza') return fromMap(p.x, p.y);
+  return null;
+}
+
+/** Distancia en km desde el punto de partida (99999 si no se puede saber: van al final). */
+export function distFrom(p: Prop, o: Origin): number {
+  const c = propCoords(p);
+  return c ? meters(o, c) / 1000 : 99999;
+}
+
+/** Superficie para comparar: la más grande entre cubierta, terreno y hectáreas. */
+export const surface = (p: Prop) => Math.max(p.m2 || 0, p.m2t || 0, Number(p.attrs?.ha ?? 0) * 10000);
+
+export function search(f: Filters, ctx: SortCtx = {}): Prop[] {
   const list = allProps().filter((p) => passes(p, f));
   const dp = (p: Prop) => displayPrice(p, f.cur);
   const m2r = (p: Prop) => (p.m2 ? p.price / p.m2 / (avgM2(p.op, p.zona) || 1) : 9);
@@ -182,6 +224,13 @@ export function search(f: Filters): Prop[] {
     desc: (a, b) => dp(b) - dp(a),
     m2: (a, b) => m2r(a) - m2r(b),
     new: (a, b) => freshDays(a) - freshDays(b),
+    // Sin punto de partida todavía (esperando el permiso), queda como relevancia.
+    cerca: ctx.origin ? (a, b) => distFrom(a, ctx.origin!) - distFrom(b, ctx.origin!) : (a, b) => relevance(b) - relevance(a),
+    sup: (a, b) => surface(b) - surface(a),
+    // Las que más bajaron (en %) primero; las que no bajaron siguen por relevancia.
+    baja: (a, b) => b.drop / (b.price + b.drop || 1) - a.drop / (a.price + a.drop || 1) || relevance(b) - relevance(a),
+    vistas: (a, b) => (ctx.views?.[b.id] ?? 0) - (ctx.views?.[a.id] ?? 0) || relevance(b) - relevance(a),
+    puntaje: (a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (b.rating?.n ?? 0) - (a.rating?.n ?? 0) || relevance(b) - relevance(a),
   };
   return list.sort(sorters[f.sort]);
 }
@@ -291,6 +340,11 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     ['credito', /credito|hipotec/],
     ['priv', /privado|cerrado|country/],
   ];
+  // "orientación norte", "que dé al norte", "frente al noreste"
+  {
+    const o = orientFromText(t);
+    if (o && !(next.orient ?? []).includes(o)) { next.orient = [...(next.orient ?? []), o]; got.push('orientación ' + o.toLowerCase()); }
+  }
   ex.forEach(([k, re]) => {
     if (re.test(t) && !next.extras.includes(k)) {
       next.extras = [...next.extras, k];

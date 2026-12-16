@@ -9,6 +9,7 @@ import { GROUPS, TIPOS, attrsFor, tipoDef, type Attrs } from '@/lib/tipos';
 import { TempCalendar, daysToRanges } from '../TempCalendar';
 import { addDays, busyToStr, parseBusy } from '@/lib/temporario';
 import { MAX_PORTADA, coversFirst, type PhotoMeta } from '@/lib/gallery';
+import { ORIENTS, normOrient } from '@/lib/orient';
 
 export type ListingInit = {
   id?: number; op: string; tipo: string; title: string; zona: string; barrio: string; calle: string; price: number; currency: string;
@@ -244,7 +245,7 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
                 </div>
               )}
               <label className="fld"><span>Orientación</span>
-                <select className="inp" name="orient" defaultValue={init.orient || 'Norte'}>{['Norte', 'Sur', 'Este', 'Oeste', 'Noreste', 'Noroeste', 'Sureste', 'Suroeste'].map((x) => <option key={x}>{x}</option>)}</select>
+                <select className="inp" name="orient" defaultValue={normOrient(init.orient)}><option value="">Sin dato</option>{ORIENTS.map((x) => <option key={x}>{x}</option>)}</select>
               </label>
             </div>
             <div className="chips">

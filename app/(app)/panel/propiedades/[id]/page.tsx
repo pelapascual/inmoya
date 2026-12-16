@@ -10,14 +10,25 @@ import { parseJSON, qualityTips, type ListingRow } from '@/lib/server/listings';
 import { STATUS_LABEL } from '@/lib/plans';
 import type { MediaLink } from '@/lib/types';
 import type { PhotoMeta } from '@/lib/gallery';
+import { heldPhoto } from '@/lib/server/actions/importar';
 
-export default async function Editar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ importada?: string; ok?: string }> }) {
+const FOTO_MSG: Record<string, string> = {
+  cambiar: 'Listo: subimos tu foto original y la sumamos al aviso.',
+  borrar: 'Listo: borramos esa foto.',
+  usar: 'Listo: la foto pasó al aviso.',
+  falta: 'Elegí la foto original antes de tocar "Subir original".',
+  pesada: 'La foto pesa más de 20 MB.',
+  mala: 'No pudimos leer esa imagen. Probá con otra (JPG, PNG o WebP).',
+};
+
+export default async function Editar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ importada?: string; ok?: string; foto?: string }> }) {
   const sp0 = await searchParams;
   const imp = sp0.importada;
   const { biz } = await requireBusiness();
   const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(Number((await params).id), biz.id) as ListingRow | undefined;
   if (!l) notFound();
   const tips = qualityTips(l);
+  const held = parseJSON<{ u: string; from: string }[]>(l.photos_held ?? '[]', []);
   const gv = geoNow();
   return (
     <>
@@ -35,12 +46,39 @@ export default async function Editar({ params, searchParams }: { params: Promise
         </div>
       </div>
       {sp0.ok === 'gratis' && <div className="okmsg" role="status">¡Listo! Tu primer aviso es gratis y ya quedó {l.status === 'activa' ? 'publicado' : 'enviado a revisión'}.</div>}
-      {imp && parseJSON<string[]>(l.photos, []).length > 0 && (
+      {sp0.foto && FOTO_MSG[sp0.foto] && <div className={['falta', 'pesada', 'mala'].includes(sp0.foto) ? 'err' : 'okmsg'} role="status">{FOTO_MSG[sp0.foto]}</div>}
+      {held.length > 0 && (
+        <section className="card held" aria-labelledby="held-t">
+          <h2 id="held-t">{held.length === 1 ? '1 foto en pausa' : `${held.length} fotos en pausa`}: pueden tener la marca de agua de otro portal</h2>
+          <p className="small" style={{ margin: 0 }}>
+            Estas fotos las trajimos de <b>{[...new Set(held.map((h) => h.from))].join(', ')}</b>, que les pone su marca de agua. Por eso <b>no se publican</b> hasta que decidas qué hacer con cada una:
+            subí tu foto original en su lugar o borrala. Si la revisaste y no tiene ninguna marca, podés usarla (es tu responsabilidad).
+          </p>
+          <div className="held-grid">
+            {held.map((h, i) => (
+              <div className="held-ph" key={h.u}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={h.u + '-800.webp'} alt={`Foto en pausa ${i + 1}`} />
+                <form action={heldPhoto} className="held-up">
+                  <input type="hidden" name="id" value={l.id} /><input type="hidden" name="u" value={h.u} /><input type="hidden" name="do" value="cambiar" />
+                  <input type="file" name="file" accept="image/*" aria-label={`Foto original para reemplazar la ${i + 1}`} className="small" />
+                  <button className="btn sm btn-primary">Subir original</button>
+                </form>
+                <div className="row" style={{ gap: 6 }}>
+                  <form action={heldPhoto}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="u" value={h.u} /><input type="hidden" name="do" value="borrar" /><button className="btn sm btn-line">Borrar</button></form>
+                  <form action={heldPhoto}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="u" value={h.u} /><input type="hidden" name="do" value="usar" /><button className="btn sm btn-line" title="Solo si la revisaste y no tiene ninguna marca de otro portal">No tiene marca, usarla</button></form>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {imp && !held.length && parseJSON<string[]>(l.photos, []).length > 0 && (
         <div className="notice wm-notice" role="status">
           <b>Revisá las fotos:</b> las que vienen de otros portales a veces traen la marca de agua de ese portal (su logo encima). No la sacamos, porque es de ellos, y lo que publicás es responsabilidad de tu negocio. Si alguna la tiene, cambiala por tu foto original. Y si querés proteger las tuyas, prendé tu propia marca en <Link href="/panel/negocio">Mi negocio</Link>.
         </div>
       )}
-      <ListingForm offZones={gv.offZones} offBarrios={gv.offBarrios} regions={gv.regions.map((r) => r.slug)}
+      <ListingForm key={l.photos} offZones={gv.offZones} offBarrios={gv.offBarrios} regions={gv.regions.map((r) => r.slug)}
         bizInstagram={biz.instagram}
         bizName={biz.name}
         init={{

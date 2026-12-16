@@ -20,6 +20,7 @@ import type { FormState } from './auth';
 import { opFrom, parseBusy, busyToStr } from '@/lib/temporario';
 import { syncListingIcal } from '../ical';
 import { cleanPhotoMeta, coversFirst } from '@/lib/gallery';
+import { normOrient } from '@/lib/orient';
 
 const num = (v: FormDataEntryValue | null, max = 1e12) => {
   const n = Number(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
@@ -114,7 +115,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     op, tipo, zona, title: txt(fd.get('title'), 90), barrio: txt(fd.get('barrio'), 60), calle: txt(fd.get('calle'), 90), price, currency: native,
     exp: num(fd.get('exp')), m2: num(fd.get('m2'), 1e6), m2t: num(fd.get('m2t'), 1e7), amb: num(fd.get('amb'), 50), dorms: num(fd.get('dorms'), 50),
     baths: num(fd.get('baths'), 50), cochera: num(fd.get('cochera'), 50), antig: num(fd.get('antig'), 300), piso: num(fd.get('piso'), 200),
-    calef: txt(fd.get('calef'), 40), orient: txt(fd.get('orient'), 20), description: txt(fd.get('description'), 5000),
+    calef: txt(fd.get('calef'), 40), orient: normOrient(fd.get('orient')) || null, description: txt(fd.get('description'), 5000),
     feats: JSON.stringify(feats), photos: JSON.stringify(photos), media: JSON.stringify(media),
     instagram: ig && /^https:\/\/(www\.)?instagram\.com\//.test(ig) ? ig : null,
     attrs: JSON.stringify(attrs),
@@ -173,7 +174,7 @@ export async function setStatus(fd: FormData) {
   if (!l) return;
   if (to === 'borrar') {
     db().prepare('DELETE FROM listings WHERE id = ?').run(id);
-    await deletePhotos(parseJSON<string[]>(l.photos, []));
+    await deletePhotos([...parseJSON<string[]>(l.photos, []), ...parseJSON<{ u: string }[]>(l.photos_held ?? '[]', []).map((h) => h.u)]);
   } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
     if (to === 'activa' && l.status === 'pausada' && (l as { paused_by?: string | null }).paused_by === 'impago') redirect('/panel?ok=impago');
     if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
