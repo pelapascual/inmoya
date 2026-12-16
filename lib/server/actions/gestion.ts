@@ -113,8 +113,51 @@ export async function deleteUnit(fd: FormData) {
   redirect('/gestion/propiedades?ok=borrado');
 }
 
+// ——— Vínculos persona ↔ propiedad ———
+/** Vincula una persona (existente o nueva) con una propiedad. Si es propietario y la propiedad no tiene dueño, pasa a ser el dueño principal. */
+export async function linkPerson(fd: FormData) {
+  const { biz } = await requireGestion();
+  const unit = db().prepare('SELECT id, owner_id FROM g_units WHERE id = ? AND business_id = ?').get(Number(fd.get('unit')), biz.id) as { id: number; owner_id: number | null } | undefined;
+  const role = pick(ROLES, t(fd, 'role'), 'contacto');
+  const to = back(fd, unit ? `/gestion/propiedades/${unit.id}` : '/gestion/propiedades');
+  if (!unit) redirect(withOk(to, 'elegi-propiedad'));
+  let pid = Number(fd.get('person')) || 0;
+  if (pid && !db().prepare('SELECT 1 FROM g_people WHERE id = ? AND business_id = ?').get(pid, biz.id)) pid = 0;
+  const newName = t(fd, 'new_name', 120);
+  if (!pid && newName) {
+    pid = Number(db().prepare('INSERT INTO g_people (role, name, whatsapp, business_id, created_at) VALUES (?,?,?,?,?)').run(role, newName, opt(fd, 'new_whatsapp', 30), biz.id, now()).lastInsertRowid);
+  }
+  if (!pid) redirect(withOk(to, 'elegi-persona'));
+  const note = opt(fd, 'note', 120);
+  if (role === 'propietario' && !unit.owner_id) {
+    db().prepare('UPDATE g_units SET owner_id = ? WHERE id = ?').run(pid, unit.id);
+  } else if (!(role === 'propietario' && unit.owner_id === pid)) {
+    db().prepare('INSERT INTO g_links (business_id, unit_id, person_id, role, note, created_at) VALUES (?,?,?,?,?,?) ON CONFLICT (unit_id, person_id, role) DO UPDATE SET note = excluded.note')
+      .run(biz.id, unit.id, pid, role, note, now());
+  }
+  revalidatePath('/gestion', 'layout');
+  redirect(withOk(to, 'vinculado'));
+}
+
+/** Saca un vínculo a mano, o deja la propiedad sin dueño principal. */
+export async function unlinkPerson(fd: FormData) {
+  const { biz } = await requireGestion();
+  const to = back(fd, '/gestion/propiedades');
+  const link = Number(fd.get('link')) || 0;
+  if (link) db().prepare('DELETE FROM g_links WHERE id = ? AND business_id = ?').run(link, biz.id);
+  else {
+    const unit = Number(fd.get('owner_of')) || 0;
+    // Si había copropietarios, el primero pasa a ser el dueño principal.
+    const next = db().prepare("SELECT id, person_id FROM g_links WHERE unit_id = ? AND business_id = ? AND role = 'propietario' ORDER BY id LIMIT 1").get(unit, biz.id) as { id: number; person_id: number } | undefined;
+    db().prepare('UPDATE g_units SET owner_id = ? WHERE id = ? AND business_id = ?').run(next?.person_id ?? null, unit, biz.id);
+    if (next) db().prepare('DELETE FROM g_links WHERE id = ?').run(next.id);
+  }
+  revalidatePath('/gestion', 'layout');
+  redirect(withOk(to, 'desvinculado'));
+}
+
 // ——— Contratos ———
-const LISTING_TIPO: Record<string, string> = { Casa: 'Casa', Depto: 'Depto', PH: 'PH', Oficina: 'Oficina', Local: 'Local', Consultorio: 'Consultorio', Cochera: 'Cochera', Galpon: 'Galpon', Quinta: 'Quinta', Hotel: 'Cabaña', Terreno: 'Terreno' };
+const LISTING_TIPO: Record<string, string> = { Casa: 'Casa', Depto: 'Depto', PH: 'PH', Oficina: 'Oficina', Local: 'Local', Consultorio: 'Consultorio', Cochera: 'Cochera', Galpon: 'Galpon', Quinta: 'Quinta', Hotel: 'Cabaña', Terreno: 'Terreno', Fondo: 'Fondo', Finca: 'Finca', Estancia: 'Finca' };
 
 /** Crea (o reusa) la propiedad administrada a partir de un aviso del negocio. */
 function unitFromListing(bizId: number, listingId: number) {
@@ -125,7 +168,7 @@ function unitFromListing(bizId: number, listingId: number) {
   const tipo = LISTING_TIPO[l.tipo] ?? 'Otro';
   const name = (l.title || `${tipo === 'Depto' ? 'Depto' : tipo} ${l.calle || l.barrio || ''}`).trim().slice(0, 120);
   return Number(db().prepare('INSERT INTO g_units (business_id, listing_id, name, tipo, modalidad, address, zona, created_at) VALUES (?,?,?,?,?,?,?,?)').run(
-    bizId, l.id, name, tipo, ['Oficina', 'Local', 'Consultorio', 'Galpon'].includes(tipo) ? 'comercial' : 'mensual', l.calle, l.barrio, now(),
+    bizId, l.id, name, tipo, ['Oficina', 'Local', 'Consultorio', 'Galpon', 'Fondo'].includes(tipo) ? 'comercial' : 'mensual', l.calle, l.barrio, now(),
   ).lastInsertRowid);
 }
 

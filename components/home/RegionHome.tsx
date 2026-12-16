@@ -30,10 +30,15 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
   const dest = homeFeatured(h.destacados.items).filter((f) => regZones.has(f.zone));
   // Cada región muestra solo lo suyo.
   const inReg = (p: Prop) => (p.region || 'gran-mendoza') === region && geoShows(gv, p);
-  const live = publicProps().filter(inReg);
-  const demo = PROPS.filter(inReg);
+  // Los temporarios van aparte, en su propia fila; las demás filas muestran solo venta y alquiler.
+  const isTemp = (p: Prop) => p.op === 'temporario';
+  const liveAll = publicProps().filter(inReg);
+  const demoAll = PROPS.filter(inReg);
+  const live = liveAll.filter((p) => !isTemp(p));
+  const demo = demoAll.filter((p) => !isTemp(p));
   const all: Prop[] = [...live, ...demo];
   const byNew = (a: Prop, b: Prop) => freshDays(a) - freshDays(b);
+  const temps: Prop[] = [...liveAll.filter(isTemp).sort(byNew), ...demoAll.filter(isTemp).sort(byNew)];
 
   const sections: Record<string, () => React.ReactNode> = {
     destacados: () => h.destacados.show && dest.length > 0 && (
@@ -159,6 +164,12 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
       </section>
     ),
     negocios: () => h.negocios.show && <Negocios title={h.negocios.title} />,
+    // Todos los temporarios juntos, con pestañas por zona. De fábrica va al final de la portada.
+    temporarios: () => h.temporarios.show && temps.length > 0 && (
+      <NewsTabs id="temporarios" className="temp-band" by="zona" base="op=temporario" eyebrow={h.temporarios.eyebrow} title={h.temporarios.title}
+        note="Para vacaciones, trabajo o una estadía corta: por noche, semana o mes." allLabel="Todas las zonas" sort=""
+        list={shelfPick(temps, false, 10, 'zona')} />
+    ),
   };
   const order = homeOrder(h.orden.ids);
 
