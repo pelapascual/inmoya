@@ -219,7 +219,7 @@ export function statementText(biz: { id: number; name: string }, site = process.
     `Después subí el comprobante en ${site.replace(/\/$/, '')}/panel/pagos y listo.`,
     '¡Gracias!',
     '',
-    `Tip: instalá inmoya Negocios en tu celu y enterate de cada consulta al instante: ${site.replace(/\/$/, '')}/panel?instalar=1`,
+    `Tip: instalá la app de inmoya en tu celu y enterate de cada consulta al instante: ${site.replace(/\/$/, '')}/panel?instalar=1`,
   ].filter((l, i, a) => l || a[i - 1]).join('\n');
 }
 

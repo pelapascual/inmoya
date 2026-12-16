@@ -53,18 +53,19 @@ const TEXT = {
     body: 'Se abre al toque, te avisa cuando aparece algo que te sirve y no ocupa casi nada.',
   },
   gestion: {
-    title: 'Instalá inmoya Gestión',
-    body: 'Tus alquileres en el celu: quién pagó, qué vence y los mensajes a cada inquilino en un toque.',
+    title: 'Instalá la app de inmoya',
+    body: 'Tus alquileres en el celu: quién pagó, qué vence y los mensajes a cada inquilino. Y cuando quieras, pasás a Buscar o Publicar.',
   },
   negocio: {
-    title: 'Instalá inmoya Negocios',
-    body: 'Tu panel en la pantalla del celu: cargá propiedades con fotos desde la cámara y enterate de cada consulta al instante.',
+    title: 'Instalá la app de inmoya',
+    body: 'Tu panel en el celu: cargá propiedades con fotos desde la cámara y enterate de cada consulta. Y cuando quieras, pasás a Buscar.',
   },
 };
 
 export type AppKind = 'cliente' | 'negocio' | 'gestion';
-const ICON: Record<AppKind, string> = { cliente: '/icons/app-192.png', negocio: '/icons/neg-192.png', gestion: '/icons/ges-192.png' };
-const NAME: Record<AppKind, string> = { cliente: 'inmoya', negocio: 'inmoya Negocios', gestion: 'inmoya Gestión' };
+// La app es una sola (con modos Buscar, Publicar y Gestión); el tipo solo cambia el texto del aviso y cómo se mide.
+const ICON: Record<AppKind, string> = { cliente: '/icons/app-192.png', negocio: '/icons/app-192.png', gestion: '/icons/app-192.png' };
+const NAME: Record<AppKind, string> = { cliente: 'inmoya', negocio: 'inmoya', gestion: 'inmoya' };
 
 export function InstallApp({ kind }: { kind: AppKind }) {
   const prompt = usePrompt();
