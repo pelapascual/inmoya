@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, getSetting, now, tx } from '../db';
 import { requireBusiness } from '../auth';
+import { freeCap } from '../launch';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
 import { geocodeListing } from '../geocode';
@@ -29,10 +30,11 @@ export async function plansNow(): Promise<Plan[]> {
   return getSetting<Plan[]>('plans', DEFAULT_PLANS);
 }
 
-function limits(biz: { plan: string; verified: number }) {
+function limits(biz: { plan: string; verified: number; kind?: string }) {
   const plan = getSetting<Plan[]>('plans', DEFAULT_PLANS).find((p) => p.id === biz.plan) ?? DEFAULT_PLANS[0];
   const unverifiedCap = getSetting<number>('unverified_cap', 5);
-  const cap = plan.limit == null ? Infinity : plan.limit;
+  // Plan gratis de lanzamiento: las inmobiliarias sin plan pueden tener algunos avisos publicados sin pagar.
+  const cap = plan.limit == null ? Infinity : Math.max(plan.limit, plan.price ? 0 : freeCap(biz.kind ?? ''));
   return { plan, cap: biz.verified ? cap : Math.min(cap, unverifiedCap) };
 }
 

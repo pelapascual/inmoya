@@ -1,7 +1,7 @@
 import 'server-only';
 import { regionBySlug } from '@/lib/geo';
 import { geoShows } from '@/lib/geo-state';
-import { publicPhoto, wmOf } from './watermark';
+import { publicPhoto, wmEffective } from './watermark';
 import { geoNow } from './geo-state';
 import { db, now } from './db';
 import { ZONES, avgM2 } from '@/lib/data';
@@ -64,7 +64,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-type Row = ListingRow & { b_name: string; b_slug: string; b_whatsapp: string | null; b_instagram: string | null; b_verified: number; b_settings?: string | null; r_avg?: number | null; r_n?: number | null };
+type Row = ListingRow & { b_name: string; b_slug: string; b_whatsapp: string | null; b_instagram: string | null; b_verified: number; b_matricula?: string | null; b_kind?: string; b_settings?: string | null; r_avg?: number | null; r_n?: number | null };
 
 export function toProp(r: Row): Prop {
   const z = ZONES.find((x) => x.id === r.zona) ?? ZONES[0];
@@ -88,8 +88,8 @@ export function toProp(r: Row): Prop {
     sch: Math.round((0.45 + hash(id) * 0.5) * 100) / 100, park: Math.round((0.45 + hash(id + 99) * 0.5) * 100) / 100,
     pi: Math.max(0, Math.min(1, 0.5 + (1 - ratio) * 1.2)),
     media: parseJSON<MediaLink[]>(r.media, []), instagram: r.instagram || undefined,
-    photos: ((wm) => parseJSON<string[]>(r.photos, []).map((u) => publicPhoto(u, wm)))(wmOf(r.b_settings)), title: r.title || undefined, description: r.description || undefined,
-    business: { name: r.b_name, slug: r.b_slug, whatsapp: r.b_whatsapp, instagram: r.b_instagram, verified: !!r.b_verified },
+    photos: ((wm) => parseJSON<string[]>(r.photos, []).map((u) => publicPhoto(u, wm)))(wmEffective(r.b_settings)), title: r.title || undefined, description: r.description || undefined,
+    business: { name: r.b_name, slug: r.b_slug, whatsapp: r.b_whatsapp, instagram: r.b_instagram, verified: !!r.b_verified, matricula: r.b_matricula ?? null, kind: r.b_kind },
     featured: !!(r.featured_until && r.featured_until > now()),
     attrs: parseJSON<Attrs>(r.attrs, {}),
     ...(r.bumped_at && r.bumped_at > (r.published_at || r.created_at) ? { fresh: Math.max(0, Math.floor((now() - r.bumped_at) / 864e5)) } : {}),
@@ -98,7 +98,7 @@ export function toProp(r: Row): Prop {
   };
 }
 
-const SELECT = `SELECT l.*, b.name b_name, b.slug b_slug, b.whatsapp b_whatsapp, b.instagram b_instagram, b.verified b_verified, b.settings b_settings,
+const SELECT = `SELECT l.*, b.name b_name, b.slug b_slug, b.whatsapp b_whatsapp, b.instagram b_instagram, b.verified b_verified, b.matricula b_matricula, b.kind b_kind, b.settings b_settings,
   (SELECT AVG(stars) FROM reviews WHERE listing_id = l.id AND status = 'publicada') r_avg,
   (SELECT COUNT(*) FROM reviews WHERE listing_id = l.id AND status = 'publicada') r_n
   FROM listings l JOIN businesses b ON b.id = l.business_id`;

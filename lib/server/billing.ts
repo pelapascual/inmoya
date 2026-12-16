@@ -6,6 +6,7 @@ import { DATA_DIR, db, getSetting, now, tx } from './db';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { activateBanner } from './banners';
 import { logFeatured } from './featured';
+import { planCost } from './launch';
 
 // Cobros de inmoya. Hoy: transferencia a un alias (Lemon) con comprobante y aprobación manual.
 // Mercado Pago queda armado (lib/server/mp.ts) y se prende desde el super admin cuando haya credenciales.
@@ -73,7 +74,8 @@ function applyEffect(c: Charge) {
   if ((c.kind === 'aviso' || c.kind === 'aviso_dest' || c.kind === 'renov') && c.listing_id) {
     const l = db().prepare('SELECT l.status, l.paid_until, b.verified FROM listings l JOIN businesses b ON b.id = l.business_id WHERE l.id = ?').get(c.listing_id) as { status: string; paid_until: number | null; verified: number } | undefined;
     if (!l) return;
-    const until = Math.max(t, l.paid_until ?? 0) + MONTH;
+    const days = (c.meta ? (JSON.parse(c.meta) as { days?: number }).days : 0) || 30;
+    const until = Math.max(t, l.paid_until ?? 0) + days * DAY;
     const live = ['activa', 'reservada'].includes(l.status);
     const status = live ? l.status : l.verified ? 'activa' : 'revision';
     db().prepare('UPDATE listings SET paid_until = ?, status = ?, published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ?').run(until, status, t, t, c.listing_id);
@@ -153,7 +155,19 @@ export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)
     if (!p || !p.price || free.includes(p.id)) continue;
     const sub = (() => { try { return (JSON.parse(b.settings || '{}') as { mp_sub?: { status?: string } }).mp_sub; } catch { return undefined; } })();
     if (sub?.status === 'authorized') continue; // la cuota la genera el débito automático cuando entra
-    if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}`, amount: p.price, period, meta: { plan: p.id } })) n++;
+    const c = planCost(b.settings, p.id, p.price, new Date(y, m - 1, 1).getTime());
+    if (!c.cash) {
+      // Fundador en su período gratis, 100% bonificado o canje: no se cobra en plata, se anota y el plan sigue vivo.
+      if (c.why !== 'socio fundador' && !db().prepare('SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ?').get(b.id, period)) {
+        db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, p.id, p.price, 0, c.canje, c.why, now());
+        const pu = (db().prepare('SELECT plan_until FROM businesses WHERE id = ?').get(b.id) as { plan_until: number | null }).plan_until;
+        db().prepare('UPDATE businesses SET plan_until = ? WHERE id = ?').run(Math.max(now(), pu ?? 0) + MONTH, b.id);
+      }
+      continue;
+    }
+    if (c.cash < p.price && c.why && !db().prepare('SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ?').get(b.id, period))
+      db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, p.id, p.price, c.cash, 0, c.why, now());
+    if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}${c.why ? ` (${c.why})` : ''}`, amount: c.cash, period, meta: { plan: p.id } })) n++;
   }
   // inmoya Gestión: abono aparte para los que lo contrataron (la prueba gratis no genera cuota).
   const gpr = gestionPrice();

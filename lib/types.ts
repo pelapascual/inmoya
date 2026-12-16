@@ -68,7 +68,7 @@ export interface Prop extends RawProp {
   /** Ubicación real (si la dirección se pudo ubicar en el mapa). */
   lat?: number;
   lon?: number;
-  business?: { name: string; slug: string; whatsapp?: string | null; instagram?: string | null; verified?: boolean };
+  business?: { name: string; slug: string; whatsapp?: string | null; instagram?: string | null; verified?: boolean; matricula?: string | null; kind?: string };
   featured?: boolean;
   /** Días desde el último refresh ("subir al principio"); solo si se subió después de publicarse. Ordena "Más nuevas". */
   fresh?: number;

@@ -5,6 +5,7 @@ import { db, setSetting } from '../db';
 import { requireAdmin, requireBusiness } from '../auth';
 import { approveCharge, createCharge, monthlyPlanCharges, prices, refreshPacks, type Charge, type ChargeKind, type PayInfo, type Prices } from '../billing';
 import { mpCheckoutUrl, mpEnabled } from '../mp';
+import { launch, ownerFreeAvailable } from '../launch';
 import { mailRejected } from '../notify';
 import { onPaid } from '../afterpay';
 
@@ -23,6 +24,13 @@ export async function buyForListing(fd: FormData) {
   const p = prices() as Prices;
   const amount = p[kind as keyof Prices];
   const name = l.title || `${l.tipo}${l.barrio ? ' en ' + l.barrio : ''}`;
+  // Lanzamiento: el primer aviso de cada dueño es gratis (sale publicado al instante, sin pasar por Pagos).
+  if (kind === 'aviso' && !open && ownerFreeAvailable(biz.id, biz.kind)) {
+    const days = launch().owner_free_days;
+    const cid = createCharge({ bizId: biz.id, kind: 'aviso', concept: `Primer aviso gratis ${days} días · ${name}`, amount: 0, listingId: id, meta: { days }, dueDays: 0 });
+    if (cid) approveCharge(cid, 'gratis');
+    redirect(`/panel/propiedades/${id}?ok=gratis`);
+  }
   const cid = open?.id ?? createCharge({ bizId: biz.id, kind, concept: `${LABEL[kind]} · ${name}`, amount, listingId: id, dueDays: 3 });
   redirect(`/panel/pagos?c=${cid}`);
 }

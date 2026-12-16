@@ -6,6 +6,7 @@ import { db, getSetting, now, setSetting, slugify } from '../db';
 import { requireAdmin } from '../auth';
 import { PUBLIC_OFFSET } from '../listings';
 import { prices } from '../billing';
+import { logFeatured } from '../featured';
 import { DEFAULT_PLANS, PLAN_IDS, planRefresh, type Plan } from '@/lib/plans';
 import type { FormState } from './auth';
 import { geoMap } from '../geo-state';
@@ -182,6 +183,19 @@ export async function adminBulk(fd: FormData) {
       n += Number(db().prepare(`UPDATE listings SET status = ?, reject_reason = ?, published_at = CASE WHEN ? = 'activa' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ? WHERE id = ?`)
         .run(to, to === 'rechazada' ? 'La bajó el equipo de inmoya.' : null, to, t, t, id).changes);
       revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+    } else if (que === 'props' && to === 'mover') {
+      // Pasar la propiedad a otro negocio (si ese negocio ya tiene la misma importada, se saltea).
+      const dest = Number(fd.get('biz_to'));
+      if (!dest || !db().prepare('SELECT 1 FROM businesses WHERE id = ?').get(dest)) break;
+      try { n += Number(db().prepare('UPDATE listings SET business_id = ?, updated_at = ? WHERE id = ?').run(dest, t, id).changes); } catch {}
+      revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+    } else if (que === 'props' && to === 'destacar') {
+      const l = db().prepare("SELECT featured_until FROM listings WHERE id = ? AND status IN ('activa','reservada')").get(id) as { featured_until: number | null } | undefined;
+      if (!l) continue;
+      const until = Math.max(t, l.featured_until ?? 0) + 30 * 864e5;
+      db().prepare('UPDATE listings SET featured_until = ? WHERE id = ?').run(until, id);
+      logFeatured(id, (l.featured_until ?? 0) > t ? 'extension' : 'alta', 'admin', until);
+      n++;
     } else if (que === 'negocios' && ['activo', 'suspendido'].includes(to)) {
       n += Number(db().prepare('UPDATE businesses SET status = ? WHERE id = ?').run(to, id).changes);
     } else if (que === 'banners' && ['activo', 'pausado'].includes(to)) {
@@ -218,4 +232,54 @@ export async function saveGeo(fd: FormData) {
   }
   revalidatePath('/', 'layout');
   redirect('/admin/regiones?ok=geo');
+}
+
+/** El super admin importa avisos (link, texto o planilla) y los asigna al negocio que elija. */
+export async function adminImport(fd: FormData) {
+  await requireAdmin();
+  const bizId = Number(fd.get('biz'));
+  const how = String(fd.get('how'));
+  const publish = fd.get('publish') === 'on';
+  const fail = (m: string) => redirect(`/admin/publicado?ver=importar&err=${encodeURIComponent(m)}&biz=${bizId || ''}`);
+  if (!bizId || !db().prepare('SELECT 1 FROM businesses WHERE id = ?').get(bizId)) fail('Elegí a qué negocio van.');
+  const { fromPage, fromRecord, fromText, parseCSV } = await import('../importers');
+  const { upsertDraft, logImport } = await import('../importSync');
+  const { safeFetch } = await import('../fetch');
+  const drafts: Awaited<ReturnType<typeof fromText>>[] = [];
+  let src = 'admin';
+  if (how === 'link') {
+    const urls = String(fd.get('urls') || '').split(/\s+/).filter((u) => /^https?:\/\/\S+$/.test(u)).slice(0, 30);
+    if (!urls.length) fail('Pegá uno o más links completos (empiezan con https://), uno por línea.');
+    for (const u of urls) {
+      const r = await safeFetch(u, { maxBytes: 6e6 });
+      if (r) drafts.push(fromPage(r.body.toString('utf8'), r.url));
+    }
+    if (!drafts.length) fail('No pudimos abrir esos links. Algunos portales bloquean la lectura: probá con "Texto".');
+    src = 'link';
+  } else if (how === 'texto') {
+    const text = String(fd.get('text') || '').trim();
+    if (text.length < 20) fail('Pegá el texto completo del aviso.');
+    drafts.push(fromText(text.slice(0, 5000)));
+    src = 'texto';
+  } else {
+    const f = fd.get('file');
+    let text = String(fd.get('csv') || '');
+    if (f instanceof File && f.size) text = await f.text();
+    const rows = parseCSV(text).slice(0, 500);
+    if (!rows.length) fail('Subí la planilla (CSV) con los nombres de las columnas en la primera fila.');
+    for (const r of rows) { const d = fromRecord(r); if (d.price || d.title || d.description) drafts.push(d); }
+    src = 'planilla';
+  }
+  let n = 0, pub = 0;
+  for (const d of drafts) {
+    const res = await upsertDraft(bizId, d, src);
+    n++;
+    if (publish && res.created) {
+      const ok = db().prepare("UPDATE listings SET status = 'activa', published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ? AND status = 'borrador' AND price > 0 AND photos != '[]'").run(now(), now(), res.id).changes;
+      pub += Number(ok);
+    }
+  }
+  logImport(bizId, 'Super admin', `${n} cargadas por el equipo de inmoya${pub ? `, ${pub} publicadas` : ''}`);
+  revalidatePath('/', 'layout');
+  redirect(`/admin/publicado?ver=propiedades&biz=${bizId}&ok=importadas&n=${n}&pub=${pub}`);
 }

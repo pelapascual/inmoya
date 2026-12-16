@@ -199,6 +199,14 @@ const MIGRATIONS: string[] = [
      start TEXT NOT NULL, end TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'ARS', paid REAL NOT NULL DEFAULT 0,
      channel TEXT NOT NULL DEFAULT 'directo', status TEXT NOT NULL DEFAULT 'confirmada', notes TEXT, created_at INTEGER NOT NULL);
    CREATE INDEX g_bookings_u ON g_bookings(unit_id, start);`,
+  // Bonificaciones y canjes del canon: lo que no se cobró en plata, mes a mes.
+  `CREATE TABLE bonus_log (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL, period TEXT NOT NULL, plan TEXT, list_price INTEGER NOT NULL DEFAULT 0,
+     cash INTEGER NOT NULL DEFAULT 0, canje INTEGER NOT NULL DEFAULT 0, why TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX bonus_log_b ON bonus_log(business_id, period);`,
+  // Tasación online: pedidos de dueños que quieren que una inmobiliaria de la zona les tase.
+  `CREATE TABLE tasaciones (id INTEGER PRIMARY KEY, op TEXT NOT NULL, tipo TEXT NOT NULL, zona TEXT NOT NULL, barrio TEXT, m2 REAL, dorms INTEGER,
+     est_low REAL, est_high REAL, currency TEXT, name TEXT NOT NULL, contact TEXT NOT NULL, note TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX tasaciones_zona ON tasaciones(zona, ts);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

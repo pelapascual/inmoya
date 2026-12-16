@@ -214,8 +214,13 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               </circle>
               <circle cx={p.x} cy={p.y} r={8} fill="#17153B" stroke="#fff" strokeWidth={3} />
             </svg>
-            <span className="small">{p.calle}, {p.barrio}. La dirección exacta la pasa la inmobiliaria.</span>
+            <span className="small">{p.calle}, {p.barrio}. Ubicación aproximada: la dirección exacta la pasa el anunciante.</span>
           </div>
+          <p className="ficha-legal">
+            {p.business && <>Aviso publicado por <b>{p.business.name}</b>{p.business.matricula ? <> · Matrícula {p.business.matricula}</> : p.business.kind === 'particular' ? ' · Dueño directo' : ''}. </>}
+            Este aviso lo publica y gestiona el anunciante, que es responsable de la información, fotos y precio. inmoya es solo un medio de publicidad y visualización: no es dueño, no gestiona ni intermedia esta propiedad y no verifica los datos. Antes de pagar o firmar, visitá la propiedad y pedí la documentación.{' '}
+            <a href="/terminos">Términos</a> · <a href={`mailto:hola@inmoya.com.ar?subject=${encodeURIComponent('Denunciar aviso INY-' + (1000 + p.id))}`}>Denunciar aviso</a>
+          </p>
         </div>
       </div>
     </article>
@@ -252,6 +257,8 @@ function LeadForm({ p }: { p: Prop }) {
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} />
           <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? 'Enviando…' : 'Enviar consulta'}</button>
           {state === 'error' && <span className="tiny" style={{ color: 'var(--sun-d)' }}>No se pudo enviar. Probá de nuevo o escribí por WhatsApp.</span>}
+          <p className="lead-safe">Tus datos se envían solo a este anunciante para responder tu consulta. <a href="/privacidad">Privacidad</a></p>
+          <p className="lead-safe">🔒 Nunca pagues una seña sin ver la propiedad. <a href="/seguridad">Cómo evitar estafas</a></p>
         </>
       )}
     </form>
