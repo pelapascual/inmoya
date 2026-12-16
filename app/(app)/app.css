@@ -52,13 +52,23 @@
   .ap-side .nav-q-wrap { position: relative; top: 0; }
   .ap-shell:has(> .ap-side.big) { grid-template-columns: minmax(0, 1fr); }
   .ap-side .chip, .ap-side.big .chip { min-height: 34px; padding: 0 11px; font-size: 13.5px; }
-  .ap-side.big .nav-toggle { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 8px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700; }
-  .ap-side.big .nav-toggle:focus-visible { outline: 2px solid var(--mint); }
+  /* Celular: la barra del menú queda pegada arriba mientras bajás; al abrirla, las fichitas se ven en un panel con su propio desplazamiento. */
+  .ap-side.big { position: sticky; top: var(--ap-top-h, 52px); z-index: 15; padding: 6px; box-shadow: 0 6px 18px rgba(20, 18, 60, .18); }
+  .ap-side.big .nav-bar { display: flex; align-items: center; gap: 6px; }
+  .ap-side.big .nav-toggle { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700; }
+  .ap-side.big .nav-toggle:focus-visible, .ap-side.big .nav-find:focus-visible { outline: 2px solid var(--mint); }
   .ap-side.big .nav-toggle .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--soft); font-size: 14px; }
-  .ap-side.big .nav-toggle .where::before { content: '· '; }
   .ap-side.big .nav-toggle .t { flex: none; }
+  .ap-side.big .nav-find { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--ink-2); color: #fff; }
   .ap-side.big:not(.open) .nav-body { display: none; }
-  .ap-side.big.open .nav-body { padding: 4px 2px 4px; }
+  .ap-side.big.open .nav-body { padding: 6px 4px 8px; max-height: calc(100dvh - var(--ap-top-h, 52px) - 80px); overflow-y: auto; overscroll-behavior: contain; }
+  .ap-side.big .nav-q-wrap { position: sticky; top: -6px; }
+  /* Barra de arriba más prolija en el celular: sin el mail y en una sola línea. */
+  .ap-top-in { gap: 12px; padding: 8px 14px; min-height: 52px; }
+  .ap-top-in > .small { display: none; }
+  .ap-top-in a, .ap-top-in button.link { white-space: nowrap; font-size: 13px; }
+  .ap-top .logo { font-size: 21px; }
+  .ap-top-in > *:not(.logo) { flex-shrink: 0; }
 }
 .av { width: 40px; height: 40px; border-radius: 12px; background: var(--mint); color: var(--ink); display: grid; place-items: center; font-weight: 700; font-family: var(--display); flex: none; overflow: hidden; }
 .av img { width: 100%; height: 100%; object-fit: cover; }
@@ -190,6 +200,7 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .tree td.lvl2 { padding-left: 56px; }
 .ap .js-only { display: none; }
 .js .ap .js-only { display: initial; }
+@media (max-width: 430px) { .ap-top-in a[target="_blank"] { display: none; } }
 @media print { .ap-top, .ap-side { display: none; } .ap-shell { display: block; } }
 
 /* ——— Pagos ——— */

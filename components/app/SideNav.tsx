@@ -146,14 +146,29 @@ export function SideNav({
     <nav className={`ap-side${big ? ' big' : ''}${open ? ' open' : ''}`} aria-label={label}>
       {head}
       {big && (
-        <button type="button" className="nav-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            {open ? <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}
-          </svg>
-          <span className="t">{open ? 'Cerrar menú' : 'Menú'}</span>
-          {!open && current && <span className="where">{current.label}</span>}
-          {!open && pending > 0 && <span className="cnt">{pending}</span>}
-        </button>
+        <div className="nav-bar">
+          <button type="button" className="nav-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              {open ? <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}
+            </svg>
+            <span className="t">{open ? 'Cerrar' : 'Menú'}</span>
+            {!open && current && <span className="where">{current.icon ? current.icon + ' ' : ''}{current.label}</span>}
+            {!open && pending > 0 && <span className="cnt">{pending}</span>}
+          </button>
+          {showSearch && !open && (
+            <button
+              type="button"
+              className="nav-find"
+              aria-label="Buscar en el menú"
+              onClick={() => {
+                setOpen(true);
+                setTimeout(() => qRef.current?.focus(), 0);
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          )}
+        </div>
       )}
       <div className="nav-body">
         {showSearch && (
