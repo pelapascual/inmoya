@@ -115,3 +115,29 @@ export const contractsOf = (bizId: number, where = '1=1', ...args: (string | num
 export function logMsg(bizId: number, m: { person?: number | null; contract?: number | null; kind: string; text: string }) {
   db().prepare('INSERT INTO g_msgs (business_id, person_id, contract_id, kind, text, ts) VALUES (?,?,?,?,?,?)').run(bizId, m.person ?? null, m.contract ?? null, m.kind, m.text.slice(0, 2000), now());
 }
+
+/** Quién está vinculado a qué: dueño principal, inquilino y garantes del contrato vigente, y vínculos a mano. */
+export type GLink = { key: string; link_id: number | null; unit_id: number; unit: string; person_id: number; name: string; whatsapp: string | null; role: string; how: 'dueño' | 'contrato' | 'vinculo'; note: string | null; contract_id: number | null };
+
+export function linksOf(bizId: number, by: { unit?: number; person?: number }): GLink[] {
+  const w = by.unit ? 'u.id = ?' : 'p.id = ?';
+  const arg = by.unit ?? by.person ?? 0;
+  const rows = db().prepare(
+    `SELECT * FROM (
+       SELECT 'o' || u.id key, NULL link_id, u.id unit_id, u.name unit, p.id person_id, p.name, p.whatsapp, 'propietario' role, 'dueño' how, NULL note, NULL contract_id, 0 ord
+         FROM g_units u JOIN g_people p ON p.id = u.owner_id WHERE u.business_id = ? AND ${w}
+       UNION ALL
+       SELECT 'c' || c.id, NULL, u.id, u.name, p.id, p.name, p.whatsapp, 'inquilino', 'contrato', NULL, c.id, 1
+         FROM g_contracts c JOIN g_units u ON u.id = c.unit_id JOIN g_people p ON p.id = c.tenant_id
+         WHERE c.business_id = ? AND c.status = 'vigente' AND ${w}
+       UNION ALL
+       SELECT 'g' || c.id || '-' || p.id, NULL, u.id, u.name, p.id, p.name, p.whatsapp, 'garante', 'contrato', NULL, c.id, 2
+         FROM g_contracts c JOIN json_each(c.guarantors) j JOIN g_units u ON u.id = c.unit_id JOIN g_people p ON p.id = j.value
+         WHERE c.business_id = ? AND c.status = 'vigente' AND ${w}
+       UNION ALL
+       SELECT 'l' || l.id, l.id, u.id, u.name, p.id, p.name, p.whatsapp, l.role, 'vinculo', l.note, NULL, 3
+         FROM g_links l JOIN g_units u ON u.id = l.unit_id JOIN g_people p ON p.id = l.person_id WHERE l.business_id = ? AND ${w}
+     ) ORDER BY unit COLLATE NOCASE, CASE role WHEN 'propietario' THEN 0 WHEN 'inquilino' THEN 1 WHEN 'garante' THEN 2 ELSE 3 END, ord, name COLLATE NOCASE`,
+  ).all(bizId, arg, bizId, arg, bizId, arg, bizId, arg) as unknown as GLink[];
+  return rows;
+}
