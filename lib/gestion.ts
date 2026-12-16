@@ -43,17 +43,36 @@ export const indexShort = (i: string) => INDICES.find((x) => x.id === i)?.short 
 export const EVERY = [1, 2, 3, 4, 6, 12] as const;
 export const everyLabel = (n: number) => ({ 1: 'Todos los meses', 2: 'Cada 2 meses', 3: 'Cada 3 meses', 4: 'Cada 4 meses', 6: 'Cada 6 meses', 12: 'Una vez por año' } as Record<number, string>)[n] ?? `Cada ${n} meses`;
 
-export const BILLS = [
-  { id: 'municipal', label: 'Tasa municipal' },
-  { id: 'rentas', label: 'Impuesto inmobiliario (Rentas)' },
-  { id: 'agua', label: 'Agua' },
-  { id: 'luz', label: 'Luz' },
-  { id: 'gas', label: 'Gas' },
-  { id: 'expensas', label: 'Expensas' },
-  { id: 'internet', label: 'Internet o cable' },
-  { id: 'seguro', label: 'Seguro' },
-  { id: 'otro', label: 'Otro' },
+export const EXPENSE_CATS = [
+  { id: 'impuestos', label: 'Impuestos' },
+  { id: 'servicios', label: 'Servicios' },
+  { id: 'gastos', label: 'Gastos' },
+  { id: 'reparaciones', label: 'Reparaciones' },
+  { id: 'otros', label: 'Otros' },
 ] as const;
+export const catLabel = (c: string) => EXPENSE_CATS.find((x) => x.id === c)?.label ?? c;
+
+/** Cada gasto tiene un tipo, y cada tipo una categoría. */
+export const BILLS = [
+  { id: 'municipal', label: 'Tasa municipal', cat: 'impuestos' },
+  { id: 'rentas', label: 'Impuesto inmobiliario (Rentas)', cat: 'impuestos' },
+  { id: 'impuesto_otro', label: 'Otro impuesto', cat: 'impuestos' },
+  { id: 'agua', label: 'Agua', cat: 'servicios' },
+  { id: 'luz', label: 'Luz', cat: 'servicios' },
+  { id: 'gas', label: 'Gas', cat: 'servicios' },
+  { id: 'internet', label: 'Internet o cable', cat: 'servicios' },
+  { id: 'expensas', label: 'Expensas', cat: 'gastos' },
+  { id: 'seguro', label: 'Seguro', cat: 'gastos' },
+  { id: 'mantenimiento', label: 'Mantenimiento o limpieza', cat: 'gastos' },
+  { id: 'plomeria', label: 'Plomería', cat: 'reparaciones' },
+  { id: 'electricidad', label: 'Electricidad', cat: 'reparaciones' },
+  { id: 'gasista', label: 'Gas (gasista)', cat: 'reparaciones' },
+  { id: 'artefactos', label: 'Artefactos y electrodomésticos', cat: 'reparaciones' },
+  { id: 'albanileria', label: 'Albañilería, pintura o techos', cat: 'reparaciones' },
+  { id: 'reparacion', label: 'Otra reparación', cat: 'reparaciones' },
+  { id: 'otro', label: 'Otro', cat: 'otros' },
+] as const;
+export const catOf = (kind: string) => BILLS.find((x) => x.id === kind)?.cat ?? 'otros';
 export const billLabel = (k: string) => BILLS.find((x) => x.id === k)?.label ?? k;
 export const PAYERS = [
   { id: 'inquilino', label: 'Inquilino' },
@@ -117,4 +136,4 @@ export const TEMPLATES: { id: string; label: string; text: (c: MsgCtx) => string
   { id: 'fin', label: 'Fin de contrato', text: (c) => `¡Hola ${c.tenant}! Te recordamos que tu contrato de ${c.unit} termina el ${c.end}. ¿Querés que hablemos de la renovación? ${c.biz}` },
   { id: 'boleta', label: 'Impuesto o servicio a pagar', text: (c) => `¡Hola ${c.tenant}! Te recordamos que ${c.bill} de ${c.unit}${c.amount ? ` (${c.amount})` : ''} vence el ${c.due}. Cuando lo pagues, mandanos el comprobante. ¡Gracias! ${c.biz}` },
 ];
-export const templateLabel = (id: string) => TEMPLATES.find((t) => t.id === id)?.label ?? ({ libre: 'Mensaje', liquidacion: 'Liquidación', recibo: 'Recibo' } as Record<string, string>)[id] ?? id;
+export const templateLabel = (id: string) => TEMPLATES.find((t) => t.id === id)?.label ?? ({ libre: 'Mensaje', liquidacion: 'Liquidación', recibo: 'Recibo', reporte: 'Reporte del mes', gasto: 'Gasto', link: 'Link del inquilino', datos: 'Datos del inquilino', 'aviso-pago': 'Aviso de pago', 'pago-mp': 'Pago con Mercado Pago' } as Record<string, string>)[id] ?? id;

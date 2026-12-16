@@ -24,7 +24,7 @@ export default async function Alta() {
             <li>Inquilinos, dueños, garantes y el contrato firmado</li>
             <li>Quién pagó y quién debe, mes a mes</li>
             <li>Aumentos por IPC, ICL, CER, Casa Propia o % fijo</li>
-            <li>Impuestos y servicios con su comprobante</li>
+            <li>Gastos, impuestos y reparaciones con su comprobante</li>
             <li>Recordatorios por WhatsApp en un toque</li>
           </ul>
         </div>

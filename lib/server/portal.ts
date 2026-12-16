@@ -8,7 +8,7 @@ import { SITE_URL } from '@/lib/seo';
 import { parseJSON } from './listings';
 
 export type GPortal = { token: string; business_id: number; contract_id: number; person_id: number | null; created_at: number; filled_at: number | null; seen_at: number | null; own_guarantors: string };
-export type GConf = { alias?: string; cbu?: string; titular?: string; banco?: string; mp_token?: string; mp_on?: boolean };
+export type GConf = { alias?: string; cbu?: string; titular?: string; banco?: string; mp_token?: string; mp_on?: boolean; rep_auto?: boolean; rep_day?: number; rep_last?: string };
 
 export const gconf = (biz: Pick<Business, 'id'>) =>
   parseJSON<GConf>((db().prepare('SELECT gestion_conf FROM businesses WHERE id = ?').get(biz.id) as { gestion_conf: string } | undefined)?.gestion_conf ?? '{}', {});

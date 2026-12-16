@@ -9,9 +9,10 @@ import { BUILTIN } from '@/lib/gestion-templates';
 import { gconf, inviteText, portalFor, portalUrl } from '../portal';
 import { savePhoto } from '../photos';
 import { gmpWhoAmI } from '../gestion-mp';
+import { mailReport } from '../report-mail';
 import { sendLater } from '../mail';
-import { ensureRents, logMsg, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
-import { BILLS, CHANNELS, addDays, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, today } from '@/lib/gestion';
+import { type GPerson, ensureRents, logMsg, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
+import { BILLS, CHANNELS, catOf, addDays, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, today } from '@/lib/gestion';
 
 const t = (fd: FormData, k: string, max = 120) => String(fd.get(k) ?? '').trim().slice(0, max);
 const opt = (fd: FormData, k: string, max = 120) => t(fd, k, max) || null;
@@ -278,8 +279,9 @@ export async function saveBill(fd: FormData) {
   const due = isDate(t(fd, 'due', 10)) ? t(fd, 'due', 10) : null;
   const period = /^\d{4}-\d{2}$/.test(t(fd, 'period', 7)) ? t(fd, 'period', 7) : due?.slice(0, 7) ?? null;
   const paid = fd.get('paid') === 'on';
-  const r = db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, period, amount, due, payer, status, paid_at, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(
-    biz.id, unit, pick(BILLS, t(fd, 'kind'), 'otro'), period, Math.round(num(fd, 'amount')), due, pick(PAYERS, t(fd, 'payer'), 'inquilino'), paid ? 'pagado' : 'pendiente', paid ? now() : null, opt(fd, 'note', 300), now(),
+  const kind = pick(BILLS, t(fd, 'kind'), 'otro');
+  const r = db().prepare('INSERT INTO g_bills (category, business_id, unit_id, kind, period, amount, due, payer, status, paid_at, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    catOf(kind), biz.id, unit, kind, period, Math.round(num(fd, 'amount')), due, pick(PAYERS, t(fd, 'payer'), 'inquilino'), paid ? 'pagado' : 'pendiente', paid ? now() : null, opt(fd, 'note', 300), now(),
   );
   const file = fd.get('receipt');
   if (file instanceof File && file.size) {
@@ -324,14 +326,31 @@ export async function unpayBill(fd: FormData) {
 /** Copia la boleta para el mes siguiente (mismo impuesto, misma propiedad, vencimiento un mes después). */
 export async function repeatBill(fd: FormData) {
   const { biz } = await requireGestion();
-  const b = db().prepare('SELECT * FROM g_bills WHERE id = ? AND business_id = ?').get(Number(fd.get('id')), biz.id) as { unit_id: number; kind: string; period: string | null; amount: number; due: string | null; payer: string; note: string | null } | undefined;
+  const b = db().prepare('SELECT * FROM g_bills WHERE id = ? AND business_id = ?').get(Number(fd.get('id')), biz.id) as { unit_id: number; kind: string; category: string; period: string | null; amount: number; due: string | null; payer: string; note: string | null; contract_id: number | null } | undefined;
   if (b) {
     const due = b.due ? addMonths(b.due, 1) : null;
     const period = b.period ? addMonths(b.period + '-01', 1).slice(0, 7) : due?.slice(0, 7) ?? null;
-    db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, period, amount, due, payer, note, created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(biz.id, b.unit_id, b.kind, period, b.amount, due, b.payer, b.note, now());
+    db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, category, period, amount, due, payer, note, contract_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(biz.id, b.unit_id, b.kind, b.category, period, b.amount, due, b.payer, b.note, b.contract_id, now());
   }
   revalidatePath('/gestion', 'layout');
   redirect(withOk(back(fd, '/gestion/impuestos'), 'repetida'));
+}
+
+/** Gasto que cargó el inquilino: la inmobiliaria (o el super admin) lo aprueba o lo rechaza con un motivo. */
+export async function reviewBill(fd: FormData) {
+  const { biz } = await requireGestion();
+  const id = Number(fd.get('id'));
+  const ok = t(fd, 'decision', 10) === 'aprobar';
+  const b = db().prepare('SELECT b.id, b.kind, b.amount, b.contract_id, u.name unit FROM g_bills b JOIN g_units u ON u.id = b.unit_id WHERE b.id = ? AND b.business_id = ?').get(id, biz.id) as { id: number; kind: string; amount: number; contract_id: number | null; unit: string } | undefined;
+  if (b) {
+    // Al aprobar se puede corregir quién lo paga (por ejemplo, una reparación que corre por cuenta del dueño).
+    const payer = PAYERS.some((p) => p.id === t(fd, 'payer')) ? t(fd, 'payer') : null;
+    db().prepare('UPDATE g_bills SET approval = ?, review_note = ?, payer = COALESCE(?, payer) WHERE id = ?').run(ok ? 'aprobado' : 'rechazado', opt(fd, 'review_note', 300), ok ? payer : null, id);
+    const c = b.contract_id ? (db().prepare('SELECT tenant_id FROM g_contracts WHERE id = ? AND business_id = ?').get(b.contract_id, biz.id) as { tenant_id: number | null } | undefined) : undefined;
+    logMsg(biz.id, { person: c?.tenant_id ?? null, contract: b.contract_id, kind: 'gasto', text: `${ok ? 'Aprobado' : 'Rechazado'}: ${BILLS.find((x) => x.id === b.kind)?.label ?? b.kind} de ${b.unit}${b.amount ? ` por $ ${Math.round(b.amount).toLocaleString('es-AR')}` : ''}.${t(fd, 'review_note', 300) ? ` ${t(fd, 'review_note', 300)}` : ''}` });
+  }
+  revalidatePath('/gestion', 'layout');
+  redirect(withOk(back(fd, '/gestion/impuestos?f=aprobar'), ok ? 'aprobado' : 'rechazado'));
 }
 
 export async function deleteBill(fd: FormData) {
@@ -524,4 +543,21 @@ export async function deleteBooking(fd: FormData) {
   db().prepare('DELETE FROM g_bookings WHERE id = ? AND business_id = ?').run(Number(fd.get('id')), biz.id);
   revalidatePath('/gestion', 'layout');
   redirect(`/gestion/temporarios?mes=${t(fd, 'mes', 7)}&ok=borrada`);
+}
+
+// ——— Reportes del mes ———
+export async function sendReportMail(fd: FormData) {
+  const { biz } = await requireGestion();
+  const period = /^\d{4}-\d{2}$/.test(t(fd, 'mes', 7)) ? t(fd, 'mes', 7) : today().slice(0, 7);
+  const kind = t(fd, 'kind') === 'propietario' ? 'propietario' : 'inquilino';
+  const p = db().prepare('SELECT * FROM g_people WHERE id = ? AND business_id = ?').get(Number(fd.get('person')), biz.id) as GPerson | undefined;
+  const ok = p ? await mailReport(biz, kind, p, period) : false;
+  redirect(`/gestion/reportes?mes=${period}&ok=${ok ? 'mail' : 'mail-mal'}`);
+}
+
+export async function saveReportAuto(fd: FormData) {
+  const { biz } = await requireGestion();
+  const conf = gconf(biz);
+  db().prepare('UPDATE businesses SET gestion_conf = ? WHERE id = ?').run(JSON.stringify({ ...conf, rep_auto: !!fd.get('rep_auto'), rep_day: Math.max(1, Math.min(28, Number(fd.get('rep_day')) || 5)) }), biz.id);
+  redirect(`/gestion/reportes?mes=${t(fd, 'mes', 7)}&ok=auto`);
 }

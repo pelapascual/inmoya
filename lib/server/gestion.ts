@@ -79,10 +79,12 @@ export async function saveGFile(bizId: number, prefix: string, file: File) {
   fs.mkdirSync(dir, { recursive: true });
   const stamp = `${prefix}-${Date.now()}`;
   if (buf.subarray(0, 5).toString() === '%PDF-') {
+    if (buf.length > 8e6) throw new Error('pdf grande');
     fs.writeFileSync(path.join(dir, stamp + '.pdf'), buf);
     return `${bizId}/${stamp}.pdf`;
   }
-  await sharp(buf, { failOn: 'error' }).rotate().resize({ width: 2000, height: 2800, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(path.join(dir, stamp + '.webp'));
+  // Fotos de comprobantes livianas: se achican a lo que hace falta para leerlas (unos 150 a 300 KB).
+  await sharp(buf, { failOn: 'error', limitInputPixels: 60e6 }).rotate().resize({ width: 1600, height: 2200, fit: 'inside', withoutEnlargement: true }).webp({ quality: 68, effort: 5 }).toFile(path.join(dir, stamp + '.webp'));
   return `${bizId}/${stamp}.webp`;
 }
 
