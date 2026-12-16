@@ -15,12 +15,13 @@ import { DOLAR, ZONES, zonesOf, setGeoHide, barrioOn, allProps, avgM2, conv, fmt
 import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { AlertSheet } from './AlertSheet';
+import { NearBar, distLabel, useNearMe } from './NearMe';
 import { BannerSlot, BannerView, useBanners } from '../ads/Banner';
 import { useRealSpots } from '@/lib/places-client';
 import { PLACE_CATS } from '@/lib/places-cats';
 import { GROUPS, TIPOS, attrsFor, tipoDef, ATTRS } from '@/lib/tipos';
 import type { Tipo } from '@/lib/types';
-import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
+import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, distFrom, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import { OP_TXT, addDays } from '@/lib/temporario';
 import type { Op, ZoneId } from '@/lib/types';
@@ -47,7 +48,7 @@ function useAnimatedNumber(n: number) {
   return v;
 }
 
-export function SearchApp({ geo }: { geo?: GeoView }) {
+export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number, number> }) {
   // Zonas y barrios apagados desde el super admin: se esconden antes de calcular nada.
   if (geo) setGeoHide(geo.offZones, geo.offBarrios);
   const regions = geo?.regions ?? liveRegions().map((r) => ({ slug: r.region.slug, name: r.region.name }));
@@ -74,7 +75,10 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
   const live = useLive();
   const realSpots = useRealSpots(f.near.length > 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const list = useMemo(() => search(f), [f, live, realSpots]);
+  const near = useNearMe();
+  const origin = f.sort === 'cerca' ? near.origin : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(() => search(f, { origin, views }), [f, live, realSpots, origin, views]);
   const adCtx = useMemo(() => ({ zonas: f.zonas, op: f.op, tipo: f.tipo === 'all' ? undefined : f.tipo }), [f.zonas, f.op, f.tipo]);
   const inline = useBanners('buscar_lista', adCtx, 3);
   const count = useAnimatedNumber(list.length);
@@ -83,6 +87,14 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
   const opEn = OP_TXT[f.op].en;
   const cur = f.cur;
   const base = allProps().filter((p) => p.op === f.op && (p.region || 'gran-mendoza') === (f.region || 'gran-mendoza'));
+  const hasViews = !!views && Object.keys(views).length > 0;
+  const hasRatings = base.some((p) => p.rating);
+  const fromTxt = near.origin?.from === 'gps' ? 'de vos' : near.origin ? 'de ' + zoneName(near.origin.from as ZoneId) : '';
+  const pickSort = (sort: Filters['sort']) => {
+    set({ sort });
+    // Pedir permiso en el mismo toque (si no, el navegador puede no mostrar el cartel).
+    if (sort === 'cerca' && !near.origin) near.ask(base);
+  };
 
   // ——— Ficha (modal) ———
   const openFicha = (id: number) => {
@@ -432,18 +444,25 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
             </div>
             <div className="row" style={{ alignItems: 'center', gap: 10 }}>
               <label htmlFor="sort" className="small">Ordenar por</label>
-              <select id="sort" className="select" value={f.sort} onChange={(e) => set({ sort: e.target.value as Filters['sort'] })}>
+              <select id="sort" className="select" value={f.sort} onChange={(e) => pickSort(e.target.value as Filters['sort'])}>
                 <option value="rel">Relevancia (sin pagos)</option>
+                <option value="cerca">Más cerca mío</option>
+                <option value="new">Más nuevas</option>
                 <option value="asc">Menor precio</option>
                 <option value="desc">Mayor precio</option>
                 <option value="m2">Mejor precio por m²</option>
-                <option value="new">Más nuevas</option>
+                <option value="sup">Más grandes (m²)</option>
+                <option value="baja">Bajaron de precio</option>
+                {(hasViews || f.sort === 'vistas') && <option value="vistas">Más vistas</option>}
+                {(hasRatings || f.sort === 'puntaje') && <option value="puntaje">Mejor puntuadas</option>}
               </select>
               <button className="btn btn-primary" data-track="alerta_boton" onClick={() => setAlert('boton')}>Avisame cuando entre algo</button>
               <ColsPicker />
               <ShareButton path={'/buscar?' + filtersToQuery(f)} title={`${list.length} ${tipoTxt} ${opEn} en ${where} · inmoya`} text={`Mirá estas ${tipoTxt} ${opEn} en ${where} que encontré en inmoya`} campaign="busqueda" />
             </div>
           </div>
+
+          {f.sort === 'cerca' && <NearBar near={near} region={f.region} base={base} />}
 
           <BannerSlot slot="buscar_top" ctx={adCtx} />
 
@@ -472,7 +491,7 @@ export function SearchApp({ geo }: { geo?: GeoView }) {
                 const ad = (i + 1) % 9 === 0 && i + 1 < list.length ? inline[((i + 1) / 9 - 1) % Math.max(1, inline.length)] : undefined;
                 return (
                   <Fragment key={p.id}>
-                    <PropertyCard p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} />
+                    <PropertyCard p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} dist={origin ? (distLabel(distFrom(p, origin)) && distLabel(distFrom(p, origin)) + ' ' + fromTxt) || undefined : undefined} />
                     {ad && <BannerView b={ad} slot="buscar_lista" shape="card" />}
                   </Fragment>
                 );
