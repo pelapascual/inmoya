@@ -57,6 +57,7 @@ export async function saveHome(fd: FormData) {
     zonas2: { show: on(fd, 'zz_show'), title: or(t(fd, 'zz_title', 80), d.zonas2.title) },
     inmos2: { show: on(fd, 'ii_show'), title: or(t(fd, 'ii_title', 80), d.inmos2.title) },
     negocios: { show: on(fd, 'b_show'), title: or(t(fd, 'b_title', 80), d.negocios.title) },
+    temporarios: { show: on(fd, 'tp_show'), eyebrow: t(fd, 'tp_eyebrow', 40), title: or(t(fd, 'tp_title', 80), d.temporarios.title) },
     // Orden: cada fila trae su número de posición; se ordena por ese número.
     orden: { ids: homeOrder(HOME_SECTIONS.map((x, i) => ({ id: x.id, n: Number(fd.get('o_' + x.id)) || 100 + i })).sort((a, b) => a.n - b.n).map((x) => x.id)) },
     inmos: { show: on(fd, 'i_show'), eyebrow: t(fd, 'i_eyebrow', 40), title: or(t(fd, 'i_title', 120), d.inmos.title), text: t(fd, 'i_text', 500), cta: or(t(fd, 'i_cta', 40), d.inmos.cta) },

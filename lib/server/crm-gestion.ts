@@ -11,6 +11,7 @@ export const G_ROLES: [string, string, string][] = [
   ['inquilino', 'Inquilino', 'Inquilinos'],
   ['propietario', 'Propietario', 'Propietarios'],
   ['garante', 'Garante', 'Garantes'],
+  ['contacto', 'Otro contacto', 'Otros contactos'],
 ];
 export const gRoleLabel = (r: string) => G_ROLES.find(([k]) => k === r)?.[1] ?? r;
 

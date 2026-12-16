@@ -19,6 +19,8 @@ export type HomeContent = {
   franquicia: { show: boolean; title: string; text: string };
   sumate: { show: boolean; title: string; text: string; inmoTitle: string; inmoText: string };
   inmos2: { show: boolean; title: string };
+  /** Fila aparte con los alquileres temporarios: las demás filas no los muestran. */
+  temporarios: { show: boolean; eyebrow: string; title: string };
   /** Orden de las filas de la portada (ids de HOME_SECTIONS). */
   orden: { ids: string[] };
   servicios: { show: boolean; eyebrow: string; title: string; sub: string; items: Service[] };
@@ -53,8 +55,9 @@ export const HOME_DEFAULT: HomeContent = {
   social: { instagram: 'inmoya.arg', show: true, posts: [] },
   franquicia: { show: true, title: 'Llevá InmoYa a tu zona', text: 'Buscamos socios en cada ciudad y provincia. Te contamos las condiciones.' },
   inmos2: { show: true, title: 'Por inmobiliaria' },
+  temporarios: { show: true, eyebrow: 'Por días o semanas', title: 'Alquileres temporarios' },
   sumate: { show: true, title: 'Sumá tu propiedad, tu negocio o tu servicio. Ya.', text: 'Publicás en minutos y te ve toda la gente que está buscando casa.', inmoTitle: '¿Tenés inmo? ¿Gestionás propiedades?', inmoText: 'Traé todas tus propiedades de tu sistema o de otros portales en un toque, y elegí el plan que te sirva.' },
-  orden: { ids: ['destacados', 'nuevos', 'sumate', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'instagram', 'franquicia'] },
+  orden: { ids: ['destacados', 'nuevos', 'sumate', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'instagram', 'franquicia', 'temporarios'] },
   servicios: {
     show: true,
     eyebrow: 'Después de encontrar casa',
@@ -79,7 +82,7 @@ export const HOME_DEFAULT: HomeContent = {
 };
 
 /** Filas de la portada que se pueden ordenar desde Portada y textos. */
-export const HOME_SECTIONS: { id: string; label: string }[] = [
+export const HOME_SECTIONS: { id: string; label: string; last?: boolean }[] = [
   { id: 'destacados', label: 'Destacados' },
   { id: 'nuevos', label: 'Lo nuevo (incluye las que usaron refresh)' },
   { id: 'sumate', label: 'Banner Sumá lo tuyo (casa, negocio, servicio)' },
@@ -91,6 +94,7 @@ export const HOME_SECTIONS: { id: string; label: string }[] = [
   { id: 'negocios', label: 'Servicios y comercios (lo último sumado)' },
   { id: 'instagram', label: 'Instagram de InmoYa' },
   { id: 'franquicia', label: 'Banner Franquiciá InmoYa' },
+  { id: 'temporarios', label: 'Alquileres temporarios (aparte, las demás filas no los muestran)', last: true },
 ];
 
 /** Orden válido: lo guardado primero y, al final, cualquier fila nueva que no estuviera. */
@@ -98,8 +102,10 @@ export const homeOrder = (ids: string[] | undefined) => {
   const ok = HOME_SECTIONS.map((x) => x.id);
   const out = (ids ?? []).filter((x, i, a) => ok.includes(x) && a.indexOf(x) === i);
   // Una fila nueva que no estaba en lo guardado entra después de la que la precede de fábrica.
+  // Las marcadas last (temporarios) entran al final de todo.
   for (const x of ok) {
     if (out.includes(x)) continue;
+    if (HOME_SECTIONS.find((s) => s.id === x)?.last) { out.push(x); continue; }
     const prev = ok.slice(0, ok.indexOf(x)).reverse().find((y) => out.includes(y));
     out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, x);
   }

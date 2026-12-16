@@ -207,6 +207,23 @@ const MIGRATIONS: string[] = [
   `CREATE TABLE tasaciones (id INTEGER PRIMARY KEY, op TEXT NOT NULL, tipo TEXT NOT NULL, zona TEXT NOT NULL, barrio TEXT, m2 REAL, dorms INTEGER,
      est_low REAL, est_high REAL, currency TEXT, name TEXT NOT NULL, contact TEXT NOT NULL, note TEXT, ts INTEGER NOT NULL);
    CREATE INDEX tasaciones_zona ON tasaciones(zona, ts);`,
+  // Gestión: gastos por categoría, también cargados por el inquilino (quedan para aprobar).
+  `ALTER TABLE g_bills ADD COLUMN category TEXT NOT NULL DEFAULT 'otros';
+   ALTER TABLE g_bills ADD COLUMN source TEXT NOT NULL DEFAULT 'admin';
+   ALTER TABLE g_bills ADD COLUMN approval TEXT NOT NULL DEFAULT 'aprobado';
+   ALTER TABLE g_bills ADD COLUMN contract_id INTEGER;
+   ALTER TABLE g_bills ADD COLUMN review_note TEXT;
+   UPDATE g_bills SET category = CASE WHEN kind IN ('municipal','rentas') THEN 'impuestos' WHEN kind IN ('agua','luz','gas','internet') THEN 'servicios'
+     WHEN kind IN ('expensas','seguro') THEN 'gastos' ELSE 'otros' END;
+   CREATE INDEX g_bills_ap ON g_bills(business_id, approval);
+   CREATE TABLE g_reports (token TEXT PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL, person_id INTEGER NOT NULL, period TEXT NOT NULL, created_at INTEGER NOT NULL, sent_at INTEGER, seen_at INTEGER,
+     UNIQUE (business_id, kind, person_id, period));`,
+  // Gestión: vincular personas (copropietarios, inquilinos, garantes, encargados, etc.) con propiedades.
+  `CREATE TABLE g_links (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
+     role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
+   CREATE INDEX g_links_p ON g_links(person_id);`,
   // Importador: el super admin lo prende o apaga por negocio, y cada importación guarda la aceptación de responsabilidad.
   `ALTER TABLE businesses ADD COLUMN import_off INTEGER NOT NULL DEFAULT 0;
    CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,

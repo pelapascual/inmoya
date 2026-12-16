@@ -1,5 +1,6 @@
 import 'server-only';
 import { db } from './db';
+import type { NavItem } from '@/components/app/SideNav';
 
 /** Menú del super admin (columna izquierda). También alimenta los widgets de acceso del tablero. */
 export function adminMenu() {
@@ -13,35 +14,45 @@ export function adminMenu() {
             (SELECT COUNT(*) FROM reviews WHERE status = 'pendiente') rv`,
   ).get(Date.now()) as { mod: number; ver: number; pay: number; al: number; we: number; dv: number; rv: number };
   // Para sumar un botón: agregalo con el `group` (sección) que le toque; si el grupo no existe, se crea solo.
-  const C = 'Contenido', N = 'Negocios y cobros', A = 'Avisos a usuarios', S = 'SEO y estadísticas', J = 'Ajustes';
-  const items = [
-    { href: '/admin', label: 'Inicio · tablero' },
-    { href: '/admin/publicado', label: 'Todo lo publicado', group: C },
-    { href: '/admin/moderacion', label: 'Moderación', count: c.mod + c.ver, group: C },
-    { href: '/admin/resenas', label: 'Reseñas', count: c.rv, group: C },
-    { href: '/admin/destacados', label: 'Destacados', count: c.dv, group: C },
-    { href: '/admin/portada', label: 'Portada y textos', group: C },
-    { href: '/admin/contenido', label: 'Contenido (placas y guías)', group: C },
-    { href: '/admin/banners', label: 'Banners y publicidad', group: C },
-    { href: '/admin/temporadas', label: 'Temporadas', group: C },
-    { href: '/admin/moya', label: 'Entrenar a Moya', group: C },
-    { href: '/admin/crm', label: 'CRM', group: N },
-    { href: '/admin/negocios', label: 'Negocios', group: N },
-    { href: '/admin/cobros', label: 'Cobros', count: c.pay, group: N },
-    { href: '/admin/cobro-automatico', label: 'Mercado Pago y factura', group: N },
-    { href: '/admin/planes', label: 'Planes y precios', group: N },
-    { href: '/admin/bonificaciones', label: 'Bonificaciones y canjes', group: N },
-    { href: '/admin/indices', label: 'Índices de alquiler', group: N },
-    { href: '/admin/alertas', label: 'Alertas y favoritos', count: c.al + c.we, group: A },
-    { href: '/admin/push', label: 'Notificaciones push', group: A },
-    { href: '/admin/mails', label: 'Mails', group: A },
-    { href: '/admin/semanal', label: 'Resumen semanal', group: A },
-    { href: '/admin/analitica', label: 'Analítica del sitio', group: S },
-    { href: '/admin/google', label: 'Google', group: S },
-    { href: '/admin/seo', label: 'SEO', group: S },
-    { href: '/admin/regiones', label: 'Países y zonas', group: J },
-    { href: '/admin/lugares', label: 'Lugares del mapa', group: J },
-    { href: '/admin/actualizar', label: 'Actualizar sitio', group: J },
+  // `subs` son las pestañas de adentro de cada página y `keys` palabras con las que alguien lo buscaría:
+  // las dos alimentan el buscador del menú, así se encuentra también lo que está "adentro" de cada sección.
+  const P = 'Propiedades', N = 'Clientes y plata', W = 'El sitio', A = 'Avisos y mensajes', S = 'Números y Google';
+  const sub = (href: string, ...l: [string, string][]) => l.map(([q, label]) => ({ label, href: href + q }));
+  const items: NavItem[] = [
+    { href: '/admin', label: 'Inicio', icon: '🏠', keys: 'tablero widgets resumen métricas' },
+    { href: '/admin/publicado', label: 'Todo lo publicado', icon: '📋', group: P, keys: 'avisos fichas buscar propiedad sello marca de agua',
+      subs: sub('/admin/publicado?ver=', ['ultimo', 'Lo último cargado'], ['propiedades', 'Propiedades'], ['negocios', 'Negocios y servicios'], ['banners', 'Banners'], ['destacadas', 'Destacadas'], ['refresh', 'Refresh y vencimientos'], ['estadisticas', 'Estadísticas de propiedades'], ['importar', 'Importar a un negocio (link, texto o planilla)']) },
+    { href: '/admin/moderacion', label: 'Moderación', icon: '🛡️', count: c.mod + c.ver, group: P, keys: 'revisar aprobar rechazar verificación cuit' },
+    { href: '/admin/resenas', label: 'Reseñas', icon: '⭐', count: c.rv, group: P, keys: 'opiniones comentarios',
+      subs: sub('/admin/resenas?v=', ['pendiente', 'Reseñas para revisar'], ['publicada', 'Reseñas publicadas'], ['oculta', 'Reseñas ocultas']) },
+    { href: '/admin/destacados', label: 'Destacados', icon: '🌟', count: c.dv, group: P, keys: 'destacar vencen' },
+    { href: '/admin/crm', label: 'CRM', icon: '👥', group: N, keys: 'contactos clientes inquilinos propietarios garantes cumpleaños seguimiento gestión' },
+    { href: '/admin/negocios', label: 'Negocios', icon: '🏢', group: N, keys: 'inmobiliarias cuentas entrar como' },
+    { href: '/admin/cobros', label: 'Cobros', icon: '💵', count: c.pay, group: N, keys: 'pagos transferencias comprobantes deudas cuotas',
+      subs: sub('/admin/cobros?tab=', ['revisar', 'Comprobantes por revisar'], ['deudas', 'Estado de cuenta'], ['todos', 'Todos los cobros'], ['ajustes', 'Alias y precios']) },
+    { href: '/admin/cobro-automatico', label: 'Mercado Pago y factura', icon: '💳', group: N, keys: 'mp arca afip certificado suscripciones cobro automático',
+      subs: sub('/admin/cobro-automatico?tab=', ['mp', 'Mercado Pago'], ['arca', 'Factura ARCA'], ['facturas', 'Facturas emitidas'], ['guia', 'Guía paso a paso']) },
+    { href: '/admin/planes', label: 'Planes y precios', icon: '🏷️', group: N, keys: 'abono lanzamiento descuento' },
+    { href: '/admin/bonificaciones', label: 'Bonificaciones y canjes', icon: '🎁', group: N, keys: 'regalo gratis canje' },
+    { href: '/admin/indices', label: 'Índices de alquiler', icon: '📈', group: N, keys: 'ipc icl cer casa propia aumentos' },
+    { href: '/admin/portada', label: 'Portada y textos', icon: '🖼️', group: W, keys: 'home inicio del sitio mapa textos filas' },
+    { href: '/admin/banners', label: 'Banners y publicidad', icon: '📣', group: W, keys: 'anuncios campañas espacios',
+      subs: sub('/admin/banners?tab=', ['campanas', 'Campañas'], ['nuevo', 'Nuevo banner'], ['espacios', 'Espacios y precios'], ['rendimiento', 'Rendimiento de banners']) },
+    { href: '/admin/contenido', label: 'Placas y guías', icon: '📝', group: W, keys: 'contenido instagram barrios',
+      subs: [{ label: 'Placas para Instagram', href: '/admin/contenido' }, { label: 'Guías de barrios', href: '/admin/contenido?ver=guias' }] },
+    { href: '/admin/temporadas', label: 'Temporadas', icon: '🍂', group: W, keys: 'vendimia verano invierno estación' },
+    { href: '/admin/regiones', label: 'Países y zonas', icon: '🌎', group: W, keys: 'provincias regiones responsables' },
+    { href: '/admin/lugares', label: 'Lugares del mapa', icon: '📍', group: W, keys: 'rubros puntos' },
+    { href: '/admin/actualizar', label: 'Actualizar sitio', icon: '🔄', group: W, keys: 'versión deploy subir zip' },
+    { href: '/admin/alertas', label: 'Alertas y favoritos', icon: '🔔', count: c.al + c.we, group: A, keys: 'búsquedas guardadas demanda',
+      subs: sub('/admin/alertas?tab=', ['avisar', 'Alertas para avisar'], ['demanda', 'Demanda sin cubrir'], ['todas', 'Todas las alertas']) },
+    { href: '/admin/push', label: 'Notificaciones push', icon: '📲', group: A, keys: 'notificación celular' },
+    { href: '/admin/mails', label: 'Mails', icon: '✉️', group: A, keys: 'correo email' },
+    { href: '/admin/semanal', label: 'Resumen semanal', icon: '🗓️', group: A, keys: 'whatsapp lunes' },
+    { href: '/admin/moya', label: 'Entrenar a Moya', icon: '🤖', group: A, keys: 'asistente chat preguntas frecuentes ia' },
+    { href: '/admin/analitica', label: 'Analítica del sitio', icon: '📊', group: S, keys: 'visitas estadísticas en vivo' },
+    { href: '/admin/google', label: 'Google', icon: '🔍', group: S, keys: 'search console búsquedas mapa del sitio' },
+    { href: '/admin/seo', label: 'SEO', icon: '🧭', group: S, keys: 'posicionamiento texto de zona' },
   ];
   return items;
 }

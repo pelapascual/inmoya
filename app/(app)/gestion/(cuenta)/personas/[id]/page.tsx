@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/server/db';
-import { requireGestion, type GMsg, type GPerson } from '@/lib/server/gestion';
+import { linksOf, requireGestion, type GMsg, type GPerson } from '@/lib/server/gestion';
+import { LinksCard } from '@/components/gestion/Links';
 import { deletePerson } from '@/lib/server/actions/gestion';
 import { PersonForm } from '@/components/gestion/Forms';
 import { WaButton } from '@/components/gestion/Wa';
@@ -20,7 +21,8 @@ export default async function Persona({ params, searchParams }: { params: Promis
      FROM g_contracts c JOIN g_units u ON u.id = c.unit_id
      WHERE c.business_id = ? AND (c.tenant_id = ? OR EXISTS (SELECT 1 FROM json_each(c.guarantors) WHERE value = ?)) ORDER BY c.start DESC`,
   ).all(p.id, biz.id, p.id, p.id) as { id: number; start: string; end: string; rent: number; currency: string; status: string; unit: string; how: string }[];
-  const units = db().prepare('SELECT id, name FROM g_units WHERE owner_id = ? ORDER BY name').all(p.id) as { id: number; name: string }[];
+  const links = linksOf(biz.id, { person: p.id });
+  const units = db().prepare('SELECT id, name FROM g_units WHERE business_id = ? ORDER BY name COLLATE NOCASE').all(biz.id) as { id: number; name: string }[];
   const msgs = db().prepare('SELECT * FROM g_msgs WHERE person_id = ? ORDER BY ts DESC LIMIT 30').all(p.id) as unknown as GMsg[];
   const back = `/gestion/personas/${p.id}`;
   return (
@@ -30,17 +32,16 @@ export default async function Persona({ params, searchParams }: { params: Promis
         <div className="row"><WaButton person={p.id} phone={p.whatsapp} kind="libre" back={back} text={`¡Hola ${p.name.split(' ')[0]}! `} label="Escribir por WhatsApp" small={false} /></div>
       </div>
       {sp.ok === 'guardado' && <div className="okmsg" role="status">Guardado.</div>}
+      {sp.ok === 'vinculado' && <div className="okmsg" role="status">Listo, quedó vinculado.</div>}
+      {sp.ok === 'desvinculado' && <div className="okmsg" role="status">Listo, lo desvinculamos.</div>}
       {sp.ok === 'sin-whatsapp' && <div className="err" role="alert">Cargale el WhatsApp para poder escribirle.</div>}
       <div className="two">
         <section className="card">
-          <h2>Contratos y propiedades</h2>
-          {!contracts.length && !units.length && <p className="small muted" style={{ margin: 0 }}>Todavía no está en ningún contrato.</p>}
+          <h2>Contratos</h2>
+          {!contracts.length && <p className="small muted" style={{ margin: 0 }}>Todavía no está en ningún contrato.</p>}
           <div className="gtodo">
             {contracts.map((c) => (
               <div key={c.id}><div className="what"><div><b>{c.unit}</b><span>Como {c.how} · {fmtDate(c.start)} al {fmtDate(c.end)} · {money(c.rent, c.currency)}{c.status !== 'vigente' ? ' · terminado' : ''}</span></div></div><Link className="btn btn-line sm" href={`/gestion/contratos/${c.id}`}>Ver</Link></div>
-            ))}
-            {units.map((u) => (
-              <div key={'u' + u.id}><div className="what"><div><b>{u.name}</b><span>Es el propietario</span></div></div><Link className="btn btn-line sm" href={`/gestion/propiedades/${u.id}`}>Ver</Link></div>
             ))}
           </div>
         </section>
@@ -52,6 +53,7 @@ export default async function Persona({ params, searchParams }: { params: Promis
           ))}
         </section>
       </div>
+      <LinksCard links={links} mode="person" back={back} person={p.id} units={units} role={p.role} />
       <details className="card gmore" open={!p.whatsapp}>
         <summary>Datos</summary>
         <PersonForm p={p} />

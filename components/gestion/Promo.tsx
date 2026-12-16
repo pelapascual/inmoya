@@ -12,7 +12,7 @@ export function GestionPromo({ price, iva, trial }: { price: { list: number; off
         <ul>
           <li>Quién pagó y quién debe, de un vistazo</li>
           <li>Te avisa cuándo toca cada aumento y te hace la cuenta</li>
-          <li>Impuestos y servicios con su comprobante</li>
+          <li>Gastos, impuestos y reparaciones con su comprobante</li>
           <li>Si alquilás un aviso de inmoya, pasa a Gestión en un toque</li>
         </ul>
       </div>

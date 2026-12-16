@@ -2008,6 +2008,15 @@ input[type='range'] {
 .ya-hello {
   flex: 1 1 200px;
 }
+/* Moya en modo Temporario: el mismo tono de atardecer que la fila de temporarios, para que no se confunda con Alquilar. */
+.ya-composer.is-temp {
+  background: linear-gradient(135deg, var(--sun-bg), var(--malbec-bg));
+  border-color: color-mix(in srgb, var(--sun) 35%, transparent);
+}
+.ya-composer.is-temp .ya-hello::before { content: '☀️ '; }
+.ya-composer.is-temp .seg .pill { background: linear-gradient(90deg, var(--gold), var(--sun)); }
+.ya-composer.is-temp .seg button[aria-pressed='true'] { color: #17153b; }
+.ya-composer.is-temp .btn-primary { background: var(--sun); border-color: var(--sun); color: #fff; }
 .ya-composer-row input {
   flex: 1 1 220px;
   min-width: 0;
@@ -2608,6 +2617,12 @@ input[type='range'] {
     padding: 0 6px;
     font-size: 12.5px;
   }
+  /* Seis opciones no entran en una fila: van en dos (buscar arriba, publicar abajo) y la elegida se pinta sin la pastilla deslizante. */
+  .ya-composer-top .seg { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); row-gap: 4px; }
+  .ya-composer-top .seg .pill { display: none; }
+  .ya-composer-top .seg button { line-height: 1.15; }
+  .ya-composer-top .seg button[aria-pressed='true'] { background: var(--mint); }
+  .ya-composer.is-temp .seg button[aria-pressed='true'] { background: linear-gradient(90deg, var(--gold), var(--sun)); }
   .owner-cta .btn {
     flex: 1 1 100%;
   }
@@ -3123,6 +3138,9 @@ input[type='range'] {
 .oc-blue { --oc-bg: color-mix(in srgb, #34508a 13%, var(--card)); --oc-fg: color-mix(in srgb, #34508a 75%, var(--text)); }
 :root[data-theme='dark'] .oc-blue { --oc-fg: #a9bdf0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-blue { --oc-fg: #a9bdf0; } }
+.oc-sun { --oc-bg: var(--sun-bg); --oc-fg: color-mix(in srgb, var(--sun) 78%, var(--text)); background: linear-gradient(135deg, var(--sun-bg), var(--malbec-bg)); }
+:root[data-theme='dark'] .oc-sun { --oc-fg: #ffb48a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-sun { --oc-fg: #ffb48a; } }
 
 /* ——— Propiedades por fila (elegido por la persona: 3, 4 o 5) ———
    Pide N columnas, pero nunca más angostas que --cmin: en pantallas chicas entran las que quepan
@@ -3241,6 +3259,27 @@ input[type='range'] {
 .ig-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .ig-posts iframe { width: 100%; height: 480px; border: 0; border-radius: 16px; background: var(--card); }
 .ftr-ig { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
+
+/* ——— Portada: fila de alquileres temporarios con fondo propio (atardecer suave), para que se note que es otra cosa ———
+   Usa las variables de color, así en modo oscuro toma los tonos oscuros solo. */
+.temp-band {
+  position: relative;
+  padding: 32px 28px 28px;
+  border-radius: 28px;
+  background:
+    radial-gradient(700px 300px at 100% 0%, color-mix(in srgb, var(--gold) 28%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--sun-bg) 0%, var(--malbec-bg) 100%);
+  border: 1px solid color-mix(in srgb, var(--sun) 22%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+.temp-band .eyebrow::before { content: '☀️ '; }
+.temp-band .chip { background: var(--card); }
+.temp-band .chip[aria-pressed='true'] { background: var(--ink); }
+:root[data-theme='dark'] .temp-band .chip[aria-pressed='true'] { background: var(--mint); color: #13212c; border-color: var(--mint); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .temp-band .chip[aria-pressed='true'] { background: var(--mint); color: #13212c; border-color: var(--mint); } }
+@media (max-width: 700px) {
+  .temp-band { padding: 22px 14px 18px; border-radius: 22px; margin-left: -6px; margin-right: -6px; }
+}
 
 /* ——— Guías de barrios ——— */
 .guia { padding-top: 16px; padding-bottom: 40px; }
@@ -3378,6 +3417,38 @@ input[type='range'] {
 .ges-match li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:12px;padding:8px 12px}
 .ges-match li form{margin:0}
 .ges-match > a{justify-self:start}
+.rcalc{display:grid;gap:14px}
+.rcalc-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.rcalc-res{display:grid;gap:12px}
+.rcalc-big{display:flex;flex-direction:column;gap:2px;background:#17153b;color:#fff;border-radius:18px;padding:18px 20px}
+.rcalc-big span{color:#c9c6e8;font-size:14px}
+.rcalc-big b{font-size:clamp(32px,5vw,44px);line-height:1.1;color:#ffc65c}
+.rcalc-all{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.rcalc-all > div{border:1px solid var(--line,#eceaf3);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rcalc-all > div.on{border-color:#17153b;box-shadow:inset 0 0 0 1px #17153b}
+.rcalc-all span{font-size:13px;color:var(--muted)}
+.rcalc-all b{font-size:20px}
+.rcalc-all small{color:var(--muted)}
+.rcalc-page h1{margin:0 0 6px}
+.rcalc-page .lead{margin:0 0 16px;color:var(--muted);font-size:17px}
+.rcalc-faq{border-bottom:1px solid var(--line,#eceaf3);padding:10px 0}
+.rcalc-faq summary{font-weight:700;cursor:pointer}
+.rcalc-faq p{margin:8px 0 0;color:var(--muted)}
+/* La calculadora en el sitio público (fuera del panel, que trae estos estilos en app.css) */
+.rcalc-page .card{background:#fff;border:1px solid #eceaf3;border-radius:18px;padding:20px}
+.rcalc-page .rcalc-res{display:grid;gap:12px}
+.rcalc-page .fld{display:flex;flex-direction:column;gap:5px}
+.rcalc-page .fld>span{font-size:13px;font-weight:600}
+.rcalc-page .inp{width:100%;min-height:44px;border:1px solid #e2dfee;border-radius:12px;padding:9px 12px;background:#fff;font:inherit;font-size:16px;color:inherit}
+.rcalc-page .inp:focus{outline:3px solid rgba(94,224,181,.55);border-color:#2fd39b}
+.rcalc-page .err{background:#fff1e6;color:#a4471c;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500}
+.rcalc-page .small{font-size:13px}.rcalc-page .muted{color:var(--muted,#6b6a85)}
+.rcalc-page .tbl-wrap{overflow-x:auto}
+.rcalc-page table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.rcalc-page .tbl th{text-align:left;font-size:12px;color:var(--muted,#6b6a85);font-weight:600;padding:8px 10px;border-bottom:1px solid #eceaf3}
+.rcalc-page .tbl td{padding:9px 10px;border-bottom:1px solid #f3f1f8}
+.rcalc-page .tbl .num{text-align:right;white-space:nowrap}
+.rcalc-page .ges-promo-box small{color:#17153b}
 /* Socio fundador */
 .founder-card { border: 2px solid var(--mint, #5EE0B5); }
 .founder-banner { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; background: #13212C; color: #fff; border-radius: 16px; padding: 14px 18px; }
