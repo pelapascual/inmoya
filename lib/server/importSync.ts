@@ -31,10 +31,10 @@ export async function upsertDraft(bizId: number, d: Draft, source: string, opts:
   let photos = prev ? parseJSON<string[]>(prev.photos, []) : [];
   if (!prev || (prev.ext_photos !== extKey && d.photoUrls.length)) photos = await downloadPhotos(bizId, d.photoUrls);
   const vals = [d.op, d.tipo, d.zona || 'ciudad', d.title ?? null, d.barrio ?? null, d.calle ?? null, d.price, d.op === 'venta' ? 'USD' : 'ARS', d.exp, d.m2, d.m2t || d.m2,
-    d.amb, d.dorms, d.baths, d.cochera, d.antig, d.description ?? null, JSON.stringify(d.feats), JSON.stringify(photos), JSON.stringify(d.media), extKey];
+    d.amb, d.dorms, d.baths, d.cochera, d.antig, d.orient || null, d.description ?? null, JSON.stringify(d.feats), JSON.stringify(photos), JSON.stringify(d.media), extKey];
   if (prev) {
     db().prepare(
-      `UPDATE listings SET op=?, tipo=?, zona=?, title=?, barrio=?, calle=?, price=?, currency=?, exp=?, m2=?, m2t=?, amb=?, dorms=?, baths=?, cochera=?, antig=?,
+      `UPDATE listings SET op=?, tipo=?, zona=?, title=?, barrio=?, calle=?, price=?, currency=?, exp=?, m2=?, m2t=?, amb=?, dorms=?, baths=?, cochera=?, antig=?, orient=COALESCE(?, orient),
        description=?, feats=?, photos=?, media=?, ext_photos=?, prev_price = CASE WHEN ? < price THEN price ELSE prev_price END,
        status = CASE WHEN status = 'pausada' AND source = ? THEN 'activa' ELSE status END, updated_at=? WHERE id=?`,
     ).run(...vals, d.price, source, t, prev.id);
@@ -42,8 +42,8 @@ export async function upsertDraft(bizId: number, d: Draft, source: string, opts:
   }
   const status = opts.autoPublish && d.price && photos.length && d.zona ? 'activa' : 'borrador';
   const id = Number(db().prepare(
-    `INSERT INTO listings (op, tipo, zona, title, barrio, calle, price, currency, exp, m2, m2t, amb, dorms, baths, cochera, antig, description, feats, photos, media, ext_photos,
-     business_id, status, source, external_id, created_at, updated_at, published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO listings (op, tipo, zona, title, barrio, calle, price, currency, exp, m2, m2t, amb, dorms, baths, cochera, antig, orient, description, feats, photos, media, ext_photos,
+     business_id, status, source, external_id, created_at, updated_at, published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(...vals, bizId, status, source, d.external_id ?? null, t, t, status === 'activa' ? t : null).lastInsertRowid);
   if (d.attrs && Object.keys(d.attrs).length) db().prepare('UPDATE listings SET attrs = ? WHERE id = ?').run(JSON.stringify(d.attrs), id);
   return { id, created: true, priceChanged: false };
