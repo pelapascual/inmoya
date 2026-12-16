@@ -55,7 +55,7 @@ export function touchContact(c: { kind?: 'cliente' | 'negocio'; name?: string | 
 
 /** Primera vez: arma el CRM con todo lo que ya había (negocios, consultas y alertas). */
 export function backfill() {
-  if (getSetting<number>('crm_backfill', 0) >= 1) return;
+  if (getSetting<number>('crm_backfill', 0) >= 1) return backfillUsers();
   tx(() => {
     for (const b of db().prepare('SELECT b.id, b.name, b.whatsapp, b.created_at, u.email FROM businesses b JOIN users u ON u.id = b.owner_id').all() as { id: number; name: string; whatsapp: string | null; created_at: number; email: string }[])
       touchContact({ kind: 'negocio', name: b.name, whatsapp: b.whatsapp, email: b.email, source: 'alta', businessId: b.id, at: b.created_at, consent: true });
@@ -65,6 +65,28 @@ export function backfill() {
       touchContact({ name: a.name, whatsapp: a.whatsapp, email: a.email, city: a.city, source: 'alerta', consent: true, at: a.created_at });
   });
   setSetting('crm_backfill', 1);
+  backfillUsers();
+}
+
+/** Segunda pasada: suma a quienes se registraron en el sitio (con Google o mail) y todavía no tienen ficha. */
+function backfillUsers() {
+  if (getSetting<number>('crm_backfill', 0) >= 2) return;
+  tx(() => {
+    for (const u of db().prepare("SELECT u.email, u.name, u.created_at FROM users u WHERE u.role != 'admin' AND NOT EXISTS (SELECT 1 FROM businesses b WHERE b.owner_id = u.id) AND NOT EXISTS (SELECT 1 FROM business_admins a WHERE a.user_id = u.id)").all() as { email: string; name: string | null; created_at: number }[])
+      touchContact({ name: u.name, email: u.email, source: 'registro', at: u.created_at });
+  });
+  setSetting('crm_backfill', 2);
+}
+
+/** Qué es cada ficha, para mostrarla bien diferenciada. */
+export type Segment = 'negocio' | 'busca' | 'registrado';
+export const SEGMENTS: [Segment, string][] = [['negocio', 'Negocio'], ['busca', 'Busca propiedad'], ['registrado', 'Registrado']];
+const SEARCH_SOURCES = ['consulta', 'alerta', 'favorito'];
+export function segmentOf(c: Pick<Contact, 'kind' | 'sources'>): Segment {
+  if (c.kind === 'negocio') return 'negocio';
+  const s: string[] = JSON.parse(c.sources);
+  if (s.includes('registro') && !s.some((x) => SEARCH_SOURCES.includes(x))) return 'registrado';
+  return 'busca';
 }
 
 export type TimelineItem = { ts: number; kind: string; text: string; href?: string };

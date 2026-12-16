@@ -1,7 +1,7 @@
 import 'server-only';
 import { db, now } from './db';
 import { adminInbox, SITE, sendLater, sendMail } from './mail';
-import { money, type Charge } from './billing';
+import { money, payPath, type Charge } from './billing';
 import { pendingHits, markSent } from './alerts';
 import { pendingWatchEvents, markWatchSent } from './watches';
 import { kindLabel } from '@/lib/plans';
@@ -46,7 +46,7 @@ export function mailReceipt(chargeId: number) {
   sendLater(bizMail(b), `Recibimos tu comprobante: ${c.concept}`, {
     title: 'Recibimos tu comprobante',
     intro: `${c.concept}\nMonto: ${money(c.amount)}\n\nLo revisamos y te avisamos apenas quede aprobado.`,
-    button: { label: 'Ver mis pagos', url: `${SITE()}/panel/pagos` },
+    button: { label: 'Ver mis pagos', url: `${SITE()}${payPath(c.kind)}` },
     audience: 'negocio',
   }, 'pago_recibido', `${chargeId}-${c.informed_at ?? ''}`);
   sendLater(adminInbox(), `Pago para revisar: ${b.name} · ${money(c.amount)}`, {
@@ -64,7 +64,7 @@ export function mailApproved(chargeId: number) {
   sendLater(bizMail(b), `Pago aprobado: ${c.concept}`, {
     title: '¡Pago aprobado! ✓',
     intro: `${c.concept}\nMonto: ${money(c.amount)}\n\nYa quedó activo. ¡Gracias!`,
-    button: { label: 'Ir a mi panel', url: `${SITE()}/panel` },
+    button: { label: 'Ir a mi panel', url: `${SITE()}${c.kind === 'gestion' ? '/gestion' : '/panel'}` },
     audience: 'negocio',
   }, 'pago_aprobado', String(chargeId));
 }
@@ -76,7 +76,7 @@ export function mailRejected(chargeId: number) {
   sendLater(bizMail(b), `Revisá tu pago: ${c.concept}`, {
     title: 'No pudimos confirmar tu pago',
     intro: `${c.concept}\nMonto: ${money(c.amount)}\nMotivo: ${c.reject_reason || 'No encontramos la transferencia.'}\n\nPodés volver a subir el comprobante desde tu panel.`,
-    button: { label: 'Ver mis pagos', url: `${SITE()}/panel/pagos` },
+    button: { label: 'Ver mis pagos', url: `${SITE()}${payPath(c.kind)}` },
     audience: 'negocio',
   }, 'pago_rechazado', `${chargeId}-${now()}`);
 }
@@ -95,7 +95,7 @@ export async function dailyMails() {
     if (await sendMail(bizMail(b), vencido ? `Pago vencido: ${c.concept}` : `Vence pronto: ${c.concept}`, {
       title: vencido ? 'Tenés un pago vencido' : 'Tenés un pago por vencer',
       intro: `${c.concept}\nMonto: ${money(c.amount)}\n${vencido ? 'Venció' : 'Vence'} el ${fecha(c.due_at!)}.\n\nPodés pagar por transferencia y subir el comprobante desde tu panel.`,
-      button: { label: 'Pagar ahora', url: `${site}/panel/pagos?c=${c.id}` },
+      button: { label: 'Pagar ahora', url: `${site}${payPath(c.kind)}?c=${c.id}` },
       audience: 'negocio',
     }, 'vencimiento', `${c.id}-${vencido ? 'vencido' : 'pronto'}`)) n++;
   }
@@ -141,4 +141,16 @@ export async function dailyMails() {
     if (ok) { markWatchSent(e.id); n++; }
   }
   return n;
+}
+
+/** Se pausaron los avisos de un negocio porque no entró el pago del plan. */
+export function mailPausedUnpaid(bizId: number) {
+  const b = bizOf(bizId);
+  if (!b) return;
+  sendLater(bizMail(b), 'Pausamos tus avisos de inmoya', {
+    title: 'Tus avisos quedaron en pausa',
+    intro: 'No nos entró el pago de tu plan, así que pausamos los avisos que dependen de él. No se borró nada.\n\nApenas se acredite el pago, vuelven a publicarse solos.',
+    button: { label: 'Pagar ahora', url: `${SITE()}/panel/pagos` },
+    audience: 'negocio',
+  }, 'plan_impago', `${bizId}-${new Date().toISOString().slice(0, 10)}`);
 }

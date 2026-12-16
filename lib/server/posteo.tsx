@@ -46,6 +46,9 @@ async function photoData(url: string | undefined, w: number, h: number) {
 }
 
 async function logoData(url: string | null | undefined) {
+  if (url === 'brand:iso') {
+    try { return 'data:image/svg+xml;base64,' + (await fs.promises.readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), 'public', 'brand', 'isotipo.svg'))).toString('base64'); } catch { return null; }
+  }
   const f = mediaFile(url, '800');
   if (!f) return null;
   try {
@@ -54,6 +57,18 @@ async function logoData(url: string | null | undefined) {
   } catch {
     return null;
   }
+}
+
+// Logo real de inmoya (el mismo del sitio), en versión para fondo claro u oscuro.
+const brandCache = new Map<string, string>();
+export function brandLogo(dark: boolean) {
+  const k = dark ? 'logo-fondo-oscuro.svg' : 'logo-fondo-claro.svg';
+  if (!brandCache.has(k)) {
+    try {
+      brandCache.set(k, 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), 'public', 'brand', k)).toString('base64'));
+    } catch { return null; }
+  }
+  return brandCache.get(k)!;
 }
 
 const money = (v: number, cur: string) => (cur === 'USD' ? 'USD ' : '$ ') + Math.round(v).toLocaleString('es-AR');
@@ -77,7 +92,7 @@ export function postData(l: ListingRow, biz: Business): PostData {
     l.cochera ? (l.cochera > 1 ? `${l.cochera} cocheras` : 'Cochera') : '',
   ].filter(Boolean);
   return {
-    op: l.op === 'alquiler' ? 'alquiler' : 'venta',
+    op: l.op === 'alquiler' ? 'alquiler' : l.op === 'temporario' ? 'temporario' : 'venta',
     tipo: l.tipo,
     title: l.title?.trim() || title,
     barrio: l.barrio || '',
@@ -102,8 +117,11 @@ export async function postImage(o: { fmt: PostFmt; d: PostData; photo?: string; 
   const initials = o.d.bizName.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
   const where = placeLine(o.d.barrio, o.d.zona);
   const handle = o.d.bizInstagram ? `@${o.d.bizInstagram}` : o.d.bizName;
-  const opLabel = o.d.op === 'venta' ? 'EN VENTA' : 'EN ALQUILER';
+  const opLabel = o.d.op === 'venta' ? 'EN VENTA' : o.d.op === 'temporario' ? 'TEMPORARIO' : 'EN ALQUILER';
   const facts = o.d.facts.slice(0, 4);
+  // El logo real va siempre abajo a la derecha (pedido de Pela).
+  const blogo = brandLogo(ink === '#ffffff');
+  const mark = (h: number) => blogo ? <img src={blogo} height={h} width={Math.round(h * 607 / 147)} alt="" /> : <b style={{ fontFamily: 'Space Grotesk', fontWeight: 700 }}>inmoya</b>;
 
   const chip = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 18, background: bg, color: ink, borderRadius: 999, padding: logo ? '12px 34px 12px 12px' : '12px 34px 12px 12px', boxShadow: '0 6px 24px rgba(0,0,0,.25)' }}>
@@ -153,7 +171,7 @@ export async function postImage(o: { fmt: PostFmt; d: PostData; photo?: string; 
         {factsRow(ink)}
         <div style={{ display: 'flex', marginTop: 'auto', justifyContent: 'space-between', alignItems: 'center', fontSize: 26, opacity: 0.75 }}>
           <span>{handle} · Más info en el link de la bio</span>
-          {o.brand && <span style={{ display: 'flex' }}>en&nbsp;<b style={{ fontFamily: 'Space Grotesk', fontWeight: 700 }}>inmoya</b></span>}
+          <span style={{ display: 'flex', alignItems: 'center', opacity: 1 }}>{mark(46)}</span>
         </div>
       </div>
     </div>
@@ -176,7 +194,7 @@ export async function postImage(o: { fmt: PostFmt; d: PostData; photo?: string; 
         {factsRow(ink)}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 30, opacity: 0.8, marginTop: 10 }}>
           <span>{handle} · Escribinos por mensaje</span>
-          {o.brand && <span style={{ display: 'flex' }}>en&nbsp;<b style={{ fontFamily: 'Space Grotesk', fontWeight: 700 }}>inmoya</b></span>}
+          <span style={{ display: 'flex', alignItems: 'center' }}>{mark(56)}</span>
         </div>
       </div>
     </div>

@@ -15,8 +15,14 @@ export async function POST(req: NextRequest) {
     const as = Number((await cookies()).get('iy_as')?.value);
     if (as && db().prepare('SELECT 1 FROM businesses WHERE id = ?').get(as)) bizId = as;
   }
-  if (!bizId) return new Response('Sin negocio', { status: 403 });
   const fd = await req.formData().catch(() => null);
+  // El super admin editando una propiedad desde su panel: la foto va a la carpeta del negocio dueño de esa propiedad.
+  const lid = Number(fd?.get('listing'));
+  if (u.role === 'admin' && lid) {
+    const l = db().prepare('SELECT business_id FROM listings WHERE id = ?').get(lid) as { business_id: number } | undefined;
+    if (l) bizId = l.business_id;
+  }
+  if (!bizId) return new Response('Sin negocio', { status: 403 });
   const file = fd?.get('file');
   if (!(file instanceof File)) return new Response('Falta la foto', { status: 400 });
   if (file.size > 20e6) return new Response('La foto pesa más de 20 MB', { status: 413 });

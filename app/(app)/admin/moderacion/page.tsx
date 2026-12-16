@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { db } from '@/lib/server/db';
 import { parseJSON, quality, type ListingRow } from '@/lib/server/listings';
 import { moderate, updateBusiness } from '@/lib/server/actions/admin';
@@ -55,6 +56,7 @@ export default async function Moderacion() {
                 <button className="btn sm btn-primary" name="ok" value="1">Aprobar</button>
                 <input className="inp" name="reason" placeholder="Motivo si la rechazás" style={{ minHeight: 36, width: 200, fontSize: 13 }} />
                 <button className="btn sm btn-line" name="ok" value="0">Rechazar</button>
+                <Link className="btn sm btn-line" href={`/admin/propiedades/${l.id}`} title="Corregirla antes de aprobarla">✏️ Editar</Link>
               </form>
             </div>
           );

@@ -6,6 +6,7 @@ import { clicks, daily, devices, heat, kpis, places, sources } from '@/lib/serve
 import { Cols, Funnel, HBars, Heat, Kpi, delta, mins } from '@/components/app/Charts';
 import { PropPicker } from '@/components/app/PropPicker';
 import { demand, demandLabel } from '@/lib/server/alerts';
+import { GoogleBiz } from '@/components/app/GoogleBiz';
 
 export default async function Estadisticas({ searchParams }: { searchParams: Promise<{ p?: string; d?: string }> }) {
   const sp = await searchParams;
@@ -63,6 +64,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
           <p className="tiny muted" style={{ margin: 0 }}>Datos agregados y anónimos, nunca por persona. No guardamos IP ni usamos cookies de seguimiento.</p>
         </section>
       </div>
+      <GoogleBiz slug={pid ? '' : biz.slug} ids={(pid ? mine.filter((m) => m.id === pid) : mine).map((m) => PUBLIC_OFFSET + m.id)} days={days} />
       {(() => {
         const zs: string[] = JSON.parse(biz.zones || '[]');
         const rows = demand({ zonas: zs, onlyUnmet: true }).slice(0, 10);

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getHomeContent } from '@/lib/server/home-content';
 import { resetHome, saveHome } from '@/lib/server/actions/portada';
 import { ZONES } from '@/lib/data';
+import { HOME_SECTIONS, homeOrder } from '@/lib/home-content';
 
 export const metadata: Metadata = { title: 'Portada y textos' };
 
@@ -48,7 +49,7 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         <section className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2>Destacados</h2><Show n="d_show" v={h.destacados.show} l="Mostrar" /></div>
           <div className="halves"><F n="d_title" l="Título" v={h.destacados.title} max={60} /><F n="d_note" l="Aclaración" v={h.destacados.note} max={160} /></div>
-          <p className="small muted" style={{ margin: 0 }}>Hasta 6. Para sacar uno, borrale el título.</p>
+          <p className="small muted" style={{ margin: 0 }}>Las propiedades destacadas de verdad salen primero y se manejan en <a href="/admin/destacados">Destacados</a>. Estas tarjetas a mano completan los lugares libres (hasta 6), por ejemplo para un desarrollo que no está cargado como propiedad. Para sacar una, borrale el título.</p>
           <div className="pt-items">
             {dest.map((f, i) => (
               <fieldset key={i} className="pt-item">
@@ -69,6 +70,53 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
         <section className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2>Lo nuevo de esta semana</h2><Show n="n_show" v={h.novedades.show} l="Mostrar" /></div>
           <div className="halves"><F n="n_eyebrow" l="Volanta" v={h.novedades.eyebrow} max={40} /><F n="n_title" l="Título" v={h.novedades.title} max={80} /></div>
+        </section>
+
+        <section className="card">
+          <h2>Más filas de propiedades y negocios</h2>
+          <div className="halves"><F n="v_title" l="Título de Lo más visto" v={h.vistos.title} max={80} /><Show n="v_show" v={h.vistos.show} l="Mostrar" /></div>
+          <div className="halves"><F n="p_title" l="Título de Mejor puntuadas" v={h.puntuados.title} max={80} /><Show n="p_show" v={h.puntuados.show} l="Mostrar" /></div>
+          <div className="halves"><F n="op_title" l="Título de Opiniones de inmoya" v={h.opiniones.title} max={80} /><Show n="op_show" v={h.opiniones.show} l="Mostrar" /></div>
+          <div className="halves"><F n="r_title" l="Título de Descubrí (al azar)" v={h.descubri.title} max={80} /><Show n="r_show" v={h.descubri.show} l="Mostrar" /></div>
+          <div className="halves"><F n="zz_title" l="Título de Por zona" v={h.zonas2.title} max={80} /><Show n="zz_show" v={h.zonas2.show} l="Mostrar" /></div>
+          <div className="halves"><F n="ii_title" l="Título de Por inmobiliaria" v={h.inmos2.title} max={80} /><Show n="ii_show" v={h.inmos2.show} l="Mostrar" /></div>
+          <div className="halves"><F n="b_title" l="Título de Servicios y comercios" v={h.negocios.title} max={80} /><Show n="b_show" v={h.negocios.show} l="Mostrar" /></div>
+          <div className="halves"><F n="tp_eyebrow" l="Volanta de Alquileres temporarios" v={h.temporarios.eyebrow} max={40} /><F n="tp_title" l="Título de Alquileres temporarios" v={h.temporarios.title} max={80} /></div>
+          <div className="halves"><span /><Show n="tp_show" v={h.temporarios.show} l="Mostrar temporarios" /></div>
+          <p className="small muted" style={{ margin: 0 }}>Los temporarios van solo en su fila (por defecto, al final de la portada): las demás filas no los muestran.</p>
+          <p className="small muted" style={{ margin: 0 }}>Lo más visto aparece cuando hay al menos 4 fichas vistas en los últimos 30 días. Mejor puntuadas aparece cuando haya reseñas. Opiniones de inmoya muestra las que aprobaste en <a href="/admin/opiniones">Opiniones de inmoya</a>; si todavía no hay ninguna, sale una invitación a dejar la primera.</p>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Instagram de InmoYa</h2><Show n="ig_show" v={h.social.show} l="Mostrar franja en la portada" /></div>
+          <F n="ig_user" l="Usuario (sale en el pie, en los mails y en la portada)" v={'@' + h.social.instagram} max={60} ph="@inmoya.arg" />
+          <F n="ig_posts" l="Posteos para mostrar (opcional: pegá hasta 6 links de posteos o reels, uno por línea)" v={h.social.posts.join('\n')} area max={1000} ph="https://www.instagram.com/p/…" />
+          <p className="small muted" style={{ margin: 0 }}>Los posteos se muestran con el visor de Instagram (no ocupan espacio en el sitio). Si no pegás ninguno, sale una franja con el botón para seguirlos.</p>
+        </section>
+
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Banner Sumá lo tuyo</h2><Show n="sm_show" v={h.sumate.show} l="Mostrar" /></div>
+          <div className="halves"><F n="sm_title" l="Título" v={h.sumate.title} max={90} /><F n="sm_text" l="Texto" v={h.sumate.text} max={200} /></div>
+          <div className="halves"><F n="sm_ititle" l="Título 2 (inmobiliarias)" v={h.sumate.inmoTitle} max={90} /><F n="sm_itext" l="Texto 2" v={h.sumate.inmoText} max={200} /></div>
+          <p className="small muted" style={{ margin: 0 }}>Los dos mensajes se van turnando solos cada 7 segundos. Botones: Tu casa (Publicá tu casa), Tu inmobiliaria, Tu comercio y Tu servicio; en el mensaje 2: Sumá tu inmobiliaria e Importar y ver planes.</p>
+        </section>
+        <section className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2>Banner Franquiciá InmoYa</h2><Show n="fq_show" v={h.franquicia.show} l="Mostrar" /></div>
+          <div className="halves"><F n="fq_title" l="Título" v={h.franquicia.title} max={80} /><F n="fq_text" l="Texto" v={h.franquicia.text} max={200} /></div>
+          <p className="small muted" style={{ margin: 0 }}>Lleva a la página /franquicias. Los interesados quedan en el CRM con la etiqueta &quot;franquicia&quot; y te llega un mail.</p>
+        </section>
+
+        <section className="card">
+          <h2>Orden de la portada</h2>
+          <p className="small muted" style={{ margin: 0 }}>Poné el número de lugar de cada fila (1 arriba de todo). El banner principal va después de la primera fila y el del medio después de la tercera.</p>
+          <div className="pt-order">
+            {homeOrder(h.orden.ids).map((id, i) => (
+              <label key={id} className="row" style={{ gap: 10 }}>
+                <input className="inp" type="number" min={1} max={9} name={`o_${id}`} defaultValue={i + 1} style={{ width: 70 }} />
+                <span>{HOME_SECTIONS.find((x) => x.id === id)?.label}</span>
+              </label>
+            ))}
+          </div>
         </section>
 
         <section className="card">

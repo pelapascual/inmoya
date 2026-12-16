@@ -1,7 +1,7 @@
 'use client';
 import { useActionState } from 'react';
 import { addRegion, savePlans } from '@/lib/server/actions/admin';
-import type { Plan } from '@/lib/plans';
+import { planRefresh, type Plan } from '@/lib/plans';
 
 export function AddRegionForm({ parents }: { parents: { id: number; label: string }[] }) {
   const [s, a, p] = useActionState(addRegion, undefined);
@@ -27,7 +27,7 @@ export function PlansForm({ plans, promo, cap }: { plans: Plan[]; promo: string;
   return (
     <form action={a} className="card">
       <div className="tbl-wrap"><table className="tbl">
-        <thead><tr><th>Plan</th><th>Precio / mes (ARS)</th><th>Propiedades (vacío = ilimitadas)</th><th>Destacados / mes</th></tr></thead>
+        <thead><tr><th>Plan</th><th>Precio / mes (ARS)</th><th>Propiedades (vacío = ilimitadas)</th><th>Destacados / mes</th><th>Refresh / mes</th></tr></thead>
         <tbody>
           {plans.map((x) => (
             <tr key={x.id}>
@@ -35,6 +35,7 @@ export function PlansForm({ plans, promo, cap }: { plans: Plan[]; promo: string;
               <td><input className="inp" name={`${x.id}_price`} defaultValue={x.price} inputMode="numeric" style={{ maxWidth: 140 }} /></td>
               <td><input className="inp" name={`${x.id}_limit`} defaultValue={x.limit ?? ''} inputMode="numeric" style={{ maxWidth: 120 }} /></td>
               <td><input className="inp" name={`${x.id}_featured`} defaultValue={x.featured} inputMode="numeric" style={{ maxWidth: 100 }} /></td>
+              <td><input className="inp" name={`${x.id}_refresh`} defaultValue={planRefresh(x)} inputMode="numeric" style={{ maxWidth: 100 }} /></td>
             </tr>
           ))}
         </tbody>

@@ -1,4 +1,6 @@
 'use client';
+import { LangPicker } from './LangRuntime';
+import { LangBadge } from './LangBadge';
 // Botón chico, siempre a mano: tamaño de letra (A-, A, A+) y modo claro, oscuro o el del teléfono. Se recuerda en el dispositivo.
 import { useEffect, useRef, useState } from 'react';
 
@@ -43,7 +45,7 @@ export function A11yPrefs() {
   return (
     <div className="a11y" ref={box}>
       {open && (
-        <div className="a11y-pop" role="dialog" aria-label="Letra, modo y propiedades por fila">
+        <div className="a11y-pop" role="dialog" aria-label="Letra, modo, idioma y propiedades por fila">
           <b>Tamaño de letra</b>
           <div className="a11y-row">
             {([['s', 'A-', 'Letra chica'], ['m', 'A', 'Letra normal'], ['l', 'A+', 'Letra grande']] as const).map(([v, l, a]) => (
@@ -56,11 +58,13 @@ export function A11yPrefs() {
               <button key={v} type="button" aria-pressed={th === v} onClick={() => pickTh(v)} title={v === 'auto' ? 'Igual que tu teléfono o compu' : undefined}>{l}</button>
             ))}
           </div>
+          <b>Idioma · Language</b>
+          <LangPicker className="a11y-row" />
           <b>Propiedades por fila</b>
           <ColsPicker className="in-a11y" />
         </div>
       )}
-      <button type="button" className="a11y-btn" aria-expanded={open} aria-label="Tamaño de letra y modo claro u oscuro" onClick={() => setOpen((o) => !o)}>Aa</button>
+      <button type="button" className="a11y-btn" aria-expanded={open} aria-label="Tamaño de letra, modo claro u oscuro e idioma" onClick={() => setOpen((o) => !o)}>Aa<LangBadge /></button>
     </div>
   );
 }

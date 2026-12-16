@@ -1,4 +1,6 @@
-// Las dos apps instalables: una para la gente que busca y otra para los negocios.
+// La app de inmoya es una sola, con tres modos (Buscar, Publicar y Gestión): ver lib/modos.ts.
+// Abre en /abrir, que lleva al último modo usado. Los manifiestos de Negocios y Gestión quedan solo para
+// quienes ya instalaron esas apps antes de la unificación: siguen andando igual, pero ya no se ofrecen.
 type Manifest = Record<string, unknown>;
 
 const base = {
@@ -15,10 +17,10 @@ const base = {
 export const clientManifest: Manifest = {
   ...base,
   id: '/',
-  name: 'inmoya · Propiedades de Gran Mendoza',
+  name: 'inmoya',
   short_name: 'inmoya',
-  description: 'Todas las propiedades y servicios de tu zona en un solo lugar.',
-  start_url: '/?app=1',
+  description: 'Buscá propiedades y servicios de tu zona. Si tenés negocio, publicá tus avisos y administrá tus alquileres desde la misma app.',
+  start_url: '/abrir?app=1',
   scope: '/',
   icons: [
     { src: '/icons/app-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -52,5 +54,28 @@ export const businessManifest: Manifest = {
     { name: 'Cargar propiedad', url: '/panel/propiedades/nueva?app=1', icons: [{ src: '/icons/neg-96.png', sizes: '96x96' }] },
     { name: 'Consultas', url: '/panel/consultas?app=1', icons: [{ src: '/icons/neg-96.png', sizes: '96x96' }] },
     { name: 'Estadísticas', url: '/panel/estadisticas?app=1', icons: [{ src: '/icons/neg-96.png', sizes: '96x96' }] },
+  ],
+};
+
+export const gestionManifest: Manifest = {
+  ...base,
+  background_color: '#ffc65c',
+  id: '/gestion',
+  name: 'inmoya Gestión',
+  short_name: 'inmoya Gestión',
+  description: 'Administrá tus alquileres: inquilinos, contratos, cobros, impuestos y mensajes.',
+  start_url: '/gestion?app=1',
+  scope: '/',
+  categories: ['business', 'finance'],
+  icons: [
+    { src: '/icons/ges-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icons/ges-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/icons/ges-mask-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+    { src: '/icons/ges-mask-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+  shortcuts: [
+    { name: 'Cobros del mes', url: '/gestion/cobros?app=1', icons: [{ src: '/icons/ges-96.png', sizes: '96x96' }] },
+    { name: 'Impuestos y servicios', url: '/gestion/impuestos?app=1', icons: [{ src: '/icons/ges-96.png', sizes: '96x96' }] },
+    { name: 'Contratos', url: '/gestion/contratos?app=1', icons: [{ src: '/icons/ges-96.png', sizes: '96x96' }] },
   ],
 };
