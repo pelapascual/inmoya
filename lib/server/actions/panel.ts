@@ -170,7 +170,7 @@ export async function setStatus(fd: FormData) {
   if (!l) return;
   if (to === 'borrar') {
     db().prepare('DELETE FROM listings WHERE id = ?').run(id);
-    await deletePhotos(parseJSON<string[]>(l.photos, []));
+    await deletePhotos([...parseJSON<string[]>(l.photos, []), ...parseJSON<{ u: string }[]>(l.photos_held ?? '[]', []).map((h) => h.u)]);
   } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
     if (to === 'activa' && l.status === 'pausada' && (l as { paused_by?: string | null }).paused_by === 'impago') redirect('/panel?ok=impago');
     if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');

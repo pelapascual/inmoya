@@ -475,3 +475,17 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .board-hint{text-align:right;margin:-6px 0 8px}
 .board-tray summary{cursor:pointer}
 .tbl tr.tbl-group th { background: var(--bg-soft, rgba(0,0,0,.04)); text-align: left; font-size: 14px; padding-top: 10px; padding-bottom: 10px; }
+/* Importador: casilla de responsabilidad (obligatoria antes de importar). */
+.imp-consent { display: flex; gap: 10px; align-items: flex-start; background: #fff6e0; color: #6a4b00; border: 1px solid #f0d58c; border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.45; cursor: pointer; }
+.imp-consent input[type='checkbox'] { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--green); flex: none; }
+.imp-consent b { color: #4a3400; }
+/* Fotos importadas en pausa (posible marca de agua de otro portal). */
+.held { border: 1px solid #f0d58c; background: #fffaf0; }
+.held h2 { color: #6a4b00; }
+.held-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 12px; }
+.held-ph { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; background: #fff; border: 1px solid var(--line-2); border-radius: 12px; padding: 8px; }
+.held-ph img { display: block; max-width: 100%; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.held-up { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.held-up input[type='file'] { max-width: 100%; font-size: 12px; }
+.held-ph .btn { white-space: normal; }
+.held-ph .row { flex-wrap: wrap; }

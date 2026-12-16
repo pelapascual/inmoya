@@ -25,7 +25,7 @@ export const maxDuration = 300;
 export async function GET(req: NextRequest) {
   const key = process.env.CRON_KEY;
   if (!key || req.nextUrl.searchParams.get('key') !== key) return new Response('No autorizado', { status: 401 });
-  const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND settings LIKE '%feedUrl%'").all() as { id: number }[];
+  const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND import_off = 0 AND settings LIKE '%feedUrl%'").all() as { id: number }[];
   const out: string[] = [`Avisos vencidos: ${expireListings()}`, `Coincidencias de alertas: ${matchNew()}`];
   expireBanners();
   out.push(`Favoritos con novedades: ${checkWatches()}`);

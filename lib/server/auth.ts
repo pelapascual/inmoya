@@ -9,6 +9,7 @@ export interface Business {
   id: number; owner_id: number; name: string; slug: string; kind: string; country: string; province: string; region: string;
   zones: string; whatsapp: string | null; email: string | null; instagram: string | null; website: string | null; about: string | null;
   logo: string | null; cuit: string | null; matricula: string | null; plan: string; verified: number; status: string; settings: string; created_at: number;
+  import_off?: number;
 }
 
 const COOKIE = 'iy_s';

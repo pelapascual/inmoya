@@ -230,6 +230,13 @@ const MIGRATIONS: string[] = [
      did TEXT NOT NULL, place TEXT, text TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
      status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL, published_at INTEGER);
    CREATE INDEX site_reviews_s ON site_reviews(status, ts);`,
+  // Importador: el super admin lo prende o apaga por negocio, y cada importación guarda la aceptación de responsabilidad.
+  `ALTER TABLE businesses ADD COLUMN import_off INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL, method TEXT NOT NULL, version TEXT NOT NULL, text TEXT NOT NULL, ip TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX import_consents_b ON import_consents(business_id, ts);`,
+  // Fotos importadas de portales que ponen su marca de agua: quedan en pausa (no se publican) hasta que la inmobiliaria decida.
+  `ALTER TABLE listings ADD COLUMN photos_held TEXT NOT NULL DEFAULT '[]';`,
 ];
 
 function seedRegions(db: DatabaseSync) {
