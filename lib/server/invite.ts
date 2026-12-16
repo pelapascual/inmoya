@@ -62,6 +62,29 @@ export async function sendInvite(bizId: number): Promise<InviteResult> {
   return mailReady() ? 'error' : 'sin-mail';
 }
 
+/**
+ * Mail a quien sumaron como administrador de un negocio. Si todavía no tiene contraseña, el botón lleva a elegirla
+ * (vale 7 días); si ya tiene cuenta, lleva a Ingresar.
+ */
+export async function sendAdminInvite(bizId: number, userId: number, by: string): Promise<InviteResult> {
+  const b = db().prepare('SELECT name, kind FROM businesses WHERE id = ?').get(bizId) as { name: string; kind: string } | undefined;
+  const u = db().prepare('SELECT email, pass, google_sub FROM users WHERE id = ?').get(userId) as { email: string; pass: string | null; google_sub: string | null } | undefined;
+  if (!b || !u) return 'error';
+  const nueva = !u.pass && !u.google_sub;
+  const url = nueva ? passLink(userId, INVITE_DAYS) : `${SITE()}/entrar`;
+  if (!url) return 'error';
+  const que = b.kind === 'gestion' ? 'administrar sus alquileres' : 'cargar propiedades, responder consultas y ver las estadísticas';
+  const ok = await sendMail(u.email, `Te sumaron como administrador de ${b.name} en inmoya`, {
+    title: `Ya podés administrar ${b.name}`,
+    intro: `¡Hola! ${by} te sumó como administrador de ${b.name} en inmoya. Desde ahora podés ${que}, con tu propio usuario.\n\nTu usuario es este mismo mail: ${u.email}`,
+    button: nueva ? { label: 'Elegir mi contraseña', url } : { label: 'Entrar a inmoya', url },
+    extra: nueva ? `El link vale por ${INVITE_DAYS} días y sirve una sola vez. Si vence, pedile que te lo reenvíe.` : 'Entrás con tu mail y la contraseña que ya usás en inmoya.',
+    audience: 'negocio',
+  }, 'invitacion-admin', `${bizId}:${userId}:${now()}`);
+  if (ok) return 'enviado';
+  return mailReady() ? 'error' : 'sin-mail';
+}
+
 /** Mail "Elegí una contraseña nueva" para quien se la olvidó. No dice si el mail existe o no. */
 export async function sendPassReset(email: string) {
   const u = db().prepare('SELECT id FROM users WHERE email = ?').get(email) as { id: number } | undefined;

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db, now, slugify, tx } from '../db';
-import { hashPassword, isAdminEmail, requireAdmin, startSession, tooManyTries } from '../auth';
+import { businessOf, hashPassword, isAdminEmail, requireAdmin, startSession, tooManyTries } from '../auth';
 import { KINDS, PLAN_IDS } from '@/lib/plans';
 import { ZONES } from '@/lib/data';
 import { touchContact } from '../crm';
@@ -94,7 +94,7 @@ export async function choosePassword(_: FormState, fd: FormData): Promise<FormSt
   // Cierra las sesiones que hubiera (por si alguien más tenía la cuenta abierta) y abre una nueva.
   db().prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
   await startSession(u.id);
-  const b = db().prepare('SELECT kind FROM businesses WHERE owner_id = ? ORDER BY id LIMIT 1').get(u.id) as { kind: string } | undefined;
+  const b = businessOf(u.id);
   redirect(b?.kind === 'gestion' ? '/gestion?ok=bienvenida' : b ? '/panel?bienvenida=1' : '/');
 }
 

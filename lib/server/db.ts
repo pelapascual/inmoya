@@ -252,6 +252,11 @@ const MIGRATIONS: string[] = [
   `CREATE TABLE listing_edits (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE, business_id INTEGER,
      user_id INTEGER, author TEXT, by_admin INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL DEFAULT '[]', ts INTEGER NOT NULL);
    CREATE INDEX listing_edits_l ON listing_edits(listing_id, ts);`,
+  // Varios administradores por negocio: además del dueño de la cuenta, otras personas entran con su mail y su contraseña.
+  `CREATE TABLE business_admins (business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, added_by INTEGER, created_at INTEGER NOT NULL,
+     PRIMARY KEY (business_id, user_id));
+   CREATE INDEX business_admins_u ON business_admins(user_id);`,
 ];
 
 function seedRegions(db: DatabaseSync) {
