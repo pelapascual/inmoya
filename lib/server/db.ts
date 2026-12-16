@@ -207,6 +207,11 @@ const MIGRATIONS: string[] = [
   `CREATE TABLE tasaciones (id INTEGER PRIMARY KEY, op TEXT NOT NULL, tipo TEXT NOT NULL, zona TEXT NOT NULL, barrio TEXT, m2 REAL, dorms INTEGER,
      est_low REAL, est_high REAL, currency TEXT, name TEXT NOT NULL, contact TEXT NOT NULL, note TEXT, ts INTEGER NOT NULL);
    CREATE INDEX tasaciones_zona ON tasaciones(zona, ts);`,
+  // Importador: el super admin lo prende o apaga por negocio, y cada importación guarda la aceptación de responsabilidad.
+  `ALTER TABLE businesses ADD COLUMN import_off INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL, method TEXT NOT NULL, version TEXT NOT NULL, text TEXT NOT NULL, ip TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX import_consents_b ON import_consents(business_id, ts);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

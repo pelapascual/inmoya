@@ -51,9 +51,10 @@ export async function upsertDraft(bizId: number, d: Draft, source: string, opts:
 
 /** Sincroniza el feed (XML o CSV) configurado por un negocio. Lo usa el botón y la tarea diaria. */
 export async function syncFeed(bizId: number) {
-  const b = db().prepare('SELECT settings, verified FROM businesses WHERE id = ?').get(bizId) as { settings: string; verified: number } | undefined;
+  const b = db().prepare('SELECT settings, verified, import_off FROM businesses WHERE id = ?').get(bizId) as { settings: string; verified: number; import_off: number } | undefined;
   const s = parseJSON<{ feedUrl?: string }>(b?.settings, {});
   if (!b || !s.feedUrl) return 'Sin feed configurado';
+  if (b.import_off) return 'Importador apagado por el super admin';
   const r = await safeFetch(s.feedUrl, { maxBytes: 30e6, timeoutMs: 60000 });
   if (!r) {
     logImport(bizId, 'Feed', 'No se pudo leer el feed. Revisá la dirección.');

@@ -63,7 +63,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
     { done: all.length > 0, t: 'Cargá tu primera propiedad', d: 'Con fotos y precio. Tarda 2 minutos.', href: '/panel/propiedades/nueva' },
     { done: !!biz.whatsapp, t: 'Poné tu WhatsApp', d: 'Ahí te escriben los interesados.', href: '/panel/negocio' },
     { done: !!biz.cuit, t: 'Verificá tu negocio', d: 'CUIT y matrícula: te da el sello y saca el límite de 5 avisos.', href: '/panel/negocio' },
-    { done: all.some((l) => l.source !== 'manual'), t: 'Traé tus propiedades', d: 'Desde una planilla, tu sistema o el link de otro portal.', href: '/panel/importar' },
+    ...(biz.import_off ? [] : [{ done: all.some((l) => l.source !== 'manual'), t: 'Traé tus propiedades', d: 'Desde una planilla, tu sistema o el link de otro portal.', href: '/panel/importar' }]),
     { done: !!biz.instagram, t: 'Vinculá Instagram', d: 'Aparece en tus fichas y suma visitas.', href: '/panel/redes' },
   ];
   const doneN = todo.filter((t) => t.done).length;
@@ -147,10 +147,10 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
         {list.length === 0 ? (
           <div className="empty">
             <strong>{all.length ? 'Nada por acá' : 'Todavía no cargaste propiedades'}</strong>
-            <span>Cargala a mano o traelas todas juntas desde una planilla o tu sistema.</span>
+            <span>{biz.import_off ? 'Cargala a mano: tarda 2 minutos.' : 'Cargala a mano o traelas todas juntas desde una planilla o tu sistema.'}</span>
             <div className="row" style={{ justifyContent: 'center' }}>
               <Link href="/panel/propiedades/nueva" className="btn btn-primary">Cargar propiedad</Link>
-              <Link href="/panel/importar" className="btn btn-line">Importar</Link>
+              {!biz.import_off && <Link href="/panel/importar" className="btn btn-line">Importar</Link>}
             </div>
           </div>
         ) : (
