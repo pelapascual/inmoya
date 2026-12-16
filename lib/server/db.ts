@@ -219,6 +219,11 @@ const MIGRATIONS: string[] = [
    CREATE TABLE g_reports (token TEXT PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
      kind TEXT NOT NULL, person_id INTEGER NOT NULL, period TEXT NOT NULL, created_at INTEGER NOT NULL, sent_at INTEGER, seen_at INTEGER,
      UNIQUE (business_id, kind, person_id, period));`,
+  // Gestión: vincular personas (copropietarios, inquilinos, garantes, encargados, etc.) con propiedades.
+  `CREATE TABLE g_links (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
+     role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
+   CREATE INDEX g_links_p ON g_links(person_id);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

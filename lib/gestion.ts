@@ -4,6 +4,7 @@ export const ROLES = [
   { id: 'inquilino', label: 'Inquilino', plural: 'Inquilinos' },
   { id: 'propietario', label: 'Propietario', plural: 'Propietarios' },
   { id: 'garante', label: 'Garante', plural: 'Garantes' },
+  { id: 'contacto', label: 'Otro contacto', plural: 'Otros contactos' },
 ] as const;
 export type Role = (typeof ROLES)[number]['id'];
 export const roleLabel = (r: string) => ROLES.find((x) => x.id === r)?.label ?? r;

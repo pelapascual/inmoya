@@ -16,7 +16,9 @@ export default async function Personas({ searchParams }: { searchParams: Promise
   const rows = db().prepare(
     `SELECT p.id, p.role, p.name, p.whatsapp, p.email, p.doc,
        COALESCE((SELECT group_concat(u.name, ', ') FROM g_contracts c JOIN g_units u ON u.id = c.unit_id WHERE c.tenant_id = p.id AND c.status = 'vigente'),
-                (SELECT group_concat(u.name, ', ') FROM g_units u WHERE u.owner_id = p.id)) units
+                (SELECT group_concat(u.name, ', ') FROM g_units u WHERE u.owner_id = p.id),
+                (SELECT group_concat(u.name, ', ') FROM g_contracts c JOIN json_each(c.guarantors) j JOIN g_units u ON u.id = c.unit_id WHERE j.value = p.id AND c.status = 'vigente'),
+                (SELECT group_concat(DISTINCT u.name) FROM g_links l JOIN g_units u ON u.id = l.unit_id WHERE l.person_id = p.id)) units
      FROM g_people p WHERE p.business_id = ? AND (? = '' OR p.role = ?) AND (? = '' OR p.name LIKE ? OR p.doc LIKE ? OR p.whatsapp LIKE ?)
      ORDER BY p.name COLLATE NOCASE LIMIT 500`,
   ).all(biz.id, role, role, q, `%${q}%`, `%${q}%`, `%${q}%`) as unknown as Row[];
@@ -24,7 +26,7 @@ export default async function Personas({ searchParams }: { searchParams: Promise
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
     <>
-      <div className="ap-head"><div><h1>Inquilinos y dueños</h1><p>Inquilinos, propietarios y garantes con sus datos de contacto.</p></div></div>
+      <div className="ap-head"><div><h1>Inquilinos y dueños</h1><p>Inquilinos, propietarios, garantes y otros contactos, con sus datos y sus propiedades.</p></div></div>
       {sp.ok === 'borrado' && <div className="okmsg" role="status">Listo, lo borramos.</div>}
       <div className="row sb">
         <nav className="gtabs" aria-label="Filtrar">
