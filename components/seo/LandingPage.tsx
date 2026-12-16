@@ -8,6 +8,7 @@ import { geoShows } from '@/lib/geo-state';
 import { geoNow } from '@/lib/server/geo-state';
 import { ColsPicker } from '../ColsPicker';
 import { PropertyCard } from '@/components/PropertyCard';
+import { SortLinks } from '@/components/search/SortLinks';
 import { ZONES, fmtC } from '@/lib/data';
 import { TIPOS, tipoDef } from '@/lib/tipos';
 import type { Op, Prop } from '@/lib/types';
@@ -158,7 +159,10 @@ export async function LandingPage({ op, params }: { op: Op; params: LandingParam
 
       {n > 0 && (
         <section className="section" aria-label="Avisos">
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}><ColsPicker /></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <SortLinks href={landingSearchHref(l)} />
+            <ColsPicker />
+          </div>
           <div className="grid-cards">
             {list.slice(0, 60).map((p, i) => (
               <PropertyCard key={p.id} p={p} index={i} />

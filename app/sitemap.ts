@@ -23,11 +23,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/app'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/barrios'), changeFrequency: 'weekly', priority: 0.7 },
+    { url: abs('/negocios'), changeFrequency: 'weekly', priority: 0.6 },
     ...['/tasacion', '/calculadoras', '/calculadoras/alquiler', '/calculadoras/escritura', '/seguridad'].map((p) => ({ url: abs(p), changeFrequency: 'monthly' as const, priority: 0.5 })),
     ...['/terminos', '/anunciantes', '/privacidad', '/cookies'].map((p) => ({ url: abs(p), changeFrequency: 'yearly' as const, priority: 0.1 })),
     ...ZONES.filter((z) => !off.includes(z.id)).map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),
     { url: abs('/semana'), changeFrequency: 'weekly', priority: 0.6 },
     { url: abs('/franquicias'), changeFrequency: 'monthly', priority: 0.3 },
+    { url: abs('/opiniones'), changeFrequency: 'weekly', priority: 0.4 },
   ];
   try {
     for (const l of landingSitemap()) out.push({ url: abs(l.path), lastModified: now, changeFrequency: 'daily', priority: l.path.split('/').length <= 3 ? 0.9 : 0.7 });

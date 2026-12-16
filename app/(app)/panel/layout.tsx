@@ -26,7 +26,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: '/panel/tasaciones', label: 'Pedidos de tasación' },
     { href: '/panel/estadisticas', label: 'Estadísticas' },
     ...(isInmo ? [{ href: '/panel/resenas', label: 'Opiniones' }] : []),
-    ...(biz.kind === 'inmobiliaria' ? [{ href: '/panel/importar', label: 'Importar propiedades' }] : []),
+    ...(biz.kind === 'inmobiliaria' && !biz.import_off ? [{ href: '/panel/importar', label: 'Importar propiedades' }] : []),
     { href: '/panel/redes', label: 'Instagram y videos' },
     { href: '/panel/negocio', label: 'Mi negocio' },
     { href: '/panel/publicitar', label: 'Publicitar' },

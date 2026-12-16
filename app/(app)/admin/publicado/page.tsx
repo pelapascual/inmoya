@@ -6,9 +6,9 @@ import { addFeatured, removeFeatured } from '@/lib/server/actions/destacados';
 import { DestacadosView } from '@/components/admin/DestacadosView';
 import { AnaliticaView } from '@/components/admin/AnaliticaView';
 import { RefreshView } from '@/components/admin/RefreshView';
+import { ZonaPick, zonasOf } from '@/components/admin/ZonaPick';
 import { Thumb } from '@/components/app/Thumb';
-import { ZONES, fmtC, zoneName } from '@/lib/data';
-import { regionName } from '@/lib/geo';
+import { fmtC, zoneName } from '@/lib/data';
 import { wmGlobal } from '@/lib/server/watermark';
 import { toggleWmGlobal } from '@/lib/server/actions/launch';
 import { KINDS, STATUS_LABEL, kindLabel } from '@/lib/plans';
@@ -217,26 +217,7 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
   );
 }
 
-const zonasOf = (v?: string) => (v ?? '').split(',').filter((z) => ZONES.some((x) => x.id === z));
 const idsOf = (v?: string) => (v ?? '').split(',').map(Number).filter((n) => n > 0);
-
-/** Zonas con tildes, agrupadas por región. Sin JS: <details> + checkboxes. */
-function ZonaPick({ sel }: { sel: string[] }) {
-  const regs = [...new Set(ZONES.map((z) => z.region))];
-  return (
-    <details className="pub-multi">
-      <summary className="inp">{sel.length ? (sel.length === 1 ? zoneName(sel[0] as ZoneId) : `${sel.length} zonas`) : 'Todas las zonas'}</summary>
-      <div className="pub-multi-box">
-        {regs.map((r) => (
-          <fieldset key={r}><legend>{regionName(r)}</legend>
-            {ZONES.filter((z) => z.region === r).map((z) => <label key={z.id}><input type="checkbox" name="zona" value={z.id} defaultChecked={sel.includes(z.id)} /> {z.name}</label>)}
-          </fieldset>
-        ))}
-        <p className="tiny muted">Tildá una, varias o ninguna (= todas) y tocá Filtrar.</p>
-      </div>
-    </details>
-  );
-}
 
 /** Negocios con tildes, agrupados por tipo y con sus zonas. Si hay zonas elegidas, muestra los que trabajan o publican ahí. */
 function BizPick({ sel, zonas, name = 'biz' }: { sel: number[]; zonas: string[]; name?: string }) {
