@@ -412,8 +412,15 @@ export async function sendWhatsApp(fd: FormData) {
   const text = t(fd, 'text', 2000);
   if (!p?.whatsapp || !text) redirect(withOk(back(fd, '/gestion/mensajes'), 'sin-whatsapp'));
   const contract = Number(fd.get('contract_id')) || null;
-  logMsg(biz.id, { person: p!.id, contract: contract && db().prepare('SELECT 1 FROM g_contracts WHERE id = ? AND business_id = ?').get(contract, biz.id) ? contract : null, kind: t(fd, 'kind', 30) || 'libre', text });
-  redirect(waLink(p!.whatsapp, text));
+  const own = contract && db().prepare('SELECT 1 FROM g_contracts WHERE id = ? AND business_id = ?').get(contract, biz.id) ? contract : null;
+  // Si el mensaje es sobre un contrato y no trae link, sumamos el del inquilino para que vea a qué se refiere.
+  let msg = text;
+  if (own && !/https?:\/\//.test(text)) {
+    const pt = portalFor(biz.id, own);
+    if (pt && pt.person_id === p!.id) msg += `\n${portalUrl(pt.token)}`;
+  }
+  logMsg(biz.id, { person: p!.id, contract: own, kind: t(fd, 'kind', 30) || 'libre', text: msg });
+  redirect(waLink(p!.whatsapp, msg));
 }
 
 // ——— Plantillas de contrato ———

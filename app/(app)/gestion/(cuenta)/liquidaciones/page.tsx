@@ -3,6 +3,7 @@ import { requireGestion } from '@/lib/server/gestion';
 import { settlementsFor } from '@/lib/server/gestion-docs';
 import { markSettlement, unmarkSettlement } from '@/lib/server/actions/gestion';
 import { WaButton } from '@/components/gestion/Wa';
+import { reportToken, reportUrl } from '@/lib/server/reports';
 import { addMonths, fmtPeriod, money, today } from '@/lib/gestion';
 
 export const metadata = { title: 'Liquidaciones a propietarios' };
@@ -38,7 +39,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
                   const m = (n: number) => money(n, s.currency);
                   const text = `Hola ${s.owner.name.split(' ')[0]}, te paso la liquidación de ${fmtPeriod(period).toLowerCase()}:\n` +
                     s.lines.map((l) => `• ${l.label}: ${l.kind === 'gasto' ? '− ' : ''}${m(l.amount)}`).join('\n') +
-                    (s.commission ? `\n• Comisión: − ${m(s.commission)}` : '') + `\nTotal a transferir: ${m(s.total)}.\n${biz.name}`;
+                    (s.commission ? `\n• Comisión: − ${m(s.commission)}` : '') + `\nTotal a transferir: ${m(s.total)}.\nEl detalle: ${reportUrl(reportToken(biz.id, 'propietario', s.owner.id, period))}\n${biz.name}`;
                   return (
                     <tr key={s.owner.id}>
                       <td><Link href={`/gestion/personas/${s.owner.id}`}><b>{s.owner.name}</b></Link><div className="small muted">{s.lines.filter((l) => l.kind === 'alquiler').length} cobro(s)</div></td>
