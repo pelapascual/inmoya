@@ -29,6 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...ZONES.filter((z) => !off.includes(z.id)).map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),
     { url: abs('/semana'), changeFrequency: 'weekly', priority: 0.6 },
     { url: abs('/franquicias'), changeFrequency: 'monthly', priority: 0.3 },
+    { url: abs('/opiniones'), changeFrequency: 'weekly', priority: 0.4 },
   ];
   try {
     for (const l of landingSitemap()) out.push({ url: abs(l.path), lastModified: now, changeFrequency: 'daily', priority: l.path.split('/').length <= 3 ? 0.9 : 0.7 });
