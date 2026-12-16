@@ -2,7 +2,7 @@
 .ges-tag { background: var(--gold); color: var(--ink); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 3px 11px; margin-left: -8px; }
 .ap-top a.ges-back { font-size: 13px; }
 @media (max-width: 700px) { .ap-top a.ges-back { display: none; } }
-.ges .ap-side a[aria-current='page'] { box-shadow: inset 3px 0 0 var(--gold); }
+.ges .ap-side .chip[aria-current='page'] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 .ges .ap-side .cnt { background: var(--gold); }
 .ges-av { background: var(--gold); padding: 0; }
 .ges-hero { background: var(--ink); color: #fff; border-radius: 22px; padding: 28px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center; }
