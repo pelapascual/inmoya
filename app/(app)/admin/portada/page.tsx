@@ -80,6 +80,9 @@ export default async function Portada({ searchParams }: { searchParams: Promise<
           <div className="halves"><F n="zz_title" l="Título de Por zona" v={h.zonas2.title} max={80} /><Show n="zz_show" v={h.zonas2.show} l="Mostrar" /></div>
           <div className="halves"><F n="ii_title" l="Título de Por inmobiliaria" v={h.inmos2.title} max={80} /><Show n="ii_show" v={h.inmos2.show} l="Mostrar" /></div>
           <div className="halves"><F n="b_title" l="Título de Servicios y comercios" v={h.negocios.title} max={80} /><Show n="b_show" v={h.negocios.show} l="Mostrar" /></div>
+          <div className="halves"><F n="tp_eyebrow" l="Volanta de Alquileres temporarios" v={h.temporarios.eyebrow} max={40} /><F n="tp_title" l="Título de Alquileres temporarios" v={h.temporarios.title} max={80} /></div>
+          <div className="halves"><span /><Show n="tp_show" v={h.temporarios.show} l="Mostrar temporarios" /></div>
+          <p className="small muted" style={{ margin: 0 }}>Los temporarios van solo en su fila (por defecto, al final de la portada): las demás filas no los muestran.</p>
           <p className="small muted" style={{ margin: 0 }}>Lo más visto aparece cuando hay al menos 4 fichas vistas en los últimos 30 días. Mejor puntuadas aparece cuando haya reseñas.</p>
         </section>
 

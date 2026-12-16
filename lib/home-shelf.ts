@@ -23,10 +23,10 @@ export type ShelfGroup = { id: string; label: string; test: (p: Prop) => boolean
 const inmoOf = (p: Prop) => p.business?.name ?? p.inmos[0] ?? '';
 
 /** Pestañas de una fila según cómo se agrupa: por tipo, por zona o por inmobiliaria. */
-export function shelfGroups(list: Prop[], by: ShelfBy, sort = ''): ShelfGroup[] {
+export function shelfGroups(list: Prop[], by: ShelfBy, sort = '', base = 'tipo=all'): ShelfGroup[] {
   const s = sort ? `&sort=${sort}` : '';
   if (by === 'zona') {
-    return ZONES.map((z) => ({ id: z.id, label: z.name, test: (p: Prop) => p.zona === z.id, href: `/buscar?tipo=all&zonas=${z.id}${s}` }));
+    return ZONES.map((z) => ({ id: z.id, label: z.name, test: (p: Prop) => p.zona === z.id, href: `/buscar?${base}&zonas=${z.id}${s}` }));
   }
   if (by === 'inmo') {
     const count = new Map<string, { n: number; slug?: string }>();
