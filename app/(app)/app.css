@@ -16,7 +16,7 @@
 .ap-side .nav-body { display: flex; flex-direction: column; gap: 10px; }
 .ap-side .grp { display: flex; flex-direction: column; gap: 6px; }
 .ap-side .grp-t { color: var(--soft); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 0 2px; opacity: .8; }
-.ap-side .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ap-side .nav-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .ap-side .chip { color: #fff; text-decoration: none; background: var(--ink-2); border: 1px solid var(--ink-3); min-height: 30px; padding: 0 10px; border-radius: 999px; font-size: 13px; line-height: 1.2; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, border-color .15s; }
 .ap-side .chip:hover { background: var(--ink-3); border-color: var(--soft); }
 .ap-side .chip:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; }
@@ -25,18 +25,31 @@
 .ap-side .chip.soon { opacity: .55; cursor: default; }
 .ap-side .soon-tag { background: transparent; border: 1px solid currentColor; color: inherit; font-size: 10px; }
 .ap-side .cnt { background: var(--mint); color: var(--ink); border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
-.ap-side .nav-q { width: 100%; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--ink-3); background: var(--ink-2); color: #fff; font: inherit; font-size: 13px; }
+.ap-side .nav-q-wrap { position: sticky; top: -12px; z-index: 2; margin: -2px -2px 0; padding: 2px; background: var(--ink); }
+.ap-side .nav-q { width: 100%; min-height: 38px; padding: 0 34px 0 34px; border-radius: 999px; border: 1px solid var(--ink-3); background: var(--ink-2); color: #fff; font: inherit; font-size: 13.5px; }
 .ap-side .nav-q::placeholder { color: var(--soft); }
 .ap-side .nav-q:focus { outline: 2px solid var(--mint); outline-offset: 1px; }
+.ap-side .nav-q-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--soft); pointer-events: none; }
+.ap-side .nav-q-kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 600 11px/1 var(--body, inherit); color: var(--soft); border: 1px solid var(--ink-3); border-radius: 5px; padding: 3px 6px; pointer-events: none; }
+.ap-side .nav-hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ap-side .nav-hits a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; color: #fff; text-decoration: none; }
+.ap-side .nav-hits [aria-selected='true'] a { background: var(--ink-3); box-shadow: inset 3px 0 0 var(--mint); }
+.ap-side .nav-hits .hl { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ap-side .nav-hits .hl b { font-size: 13.5px; font-weight: 600; }
+.ap-side .nav-hits .hl small { font-size: 11.5px; color: var(--soft); }
+.ap-side .nav-ico { font-size: 13px; line-height: 1; }
+.ap-side .nav-hits .nav-ico { font-size: 16px; width: 20px; text-align: center; }
 .ap-side .nav-none { color: var(--soft); font-size: 12.5px; padding: 2px 4px; }
 .ap-side .nav-toggle { display: none; }
 .ap-shell:has(> .ap-side.big) { grid-template-columns: 300px minmax(0, 1fr); }
 .ap-side.big .chip { min-height: 28px; padding: 0 9px; font-size: 12.5px; }
-.ap-side.big .chips { gap: 4px; }
+.ap-side.big .nav-chips { gap: 4px; }
 .ap-side.big .nav-body { gap: 8px; }
 @media (max-width: 860px) {
   .ap-side { position: static; max-height: none; overflow: visible; padding: 10px; border-radius: 16px; }
   .ap-side .biz { display: none; }
+  .ap-side .nav-q-kbd { display: none; }
+  .ap-side .nav-q-wrap { position: relative; top: 0; }
   .ap-shell:has(> .ap-side.big) { grid-template-columns: minmax(0, 1fr); }
   .ap-side .chip, .ap-side.big .chip { min-height: 34px; padding: 0 11px; font-size: 13.5px; }
   .ap-side.big .nav-toggle { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 8px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700; }

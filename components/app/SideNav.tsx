@@ -1,14 +1,28 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Un botón (fichita) del menú. Con `group` queda bajo el título de esa sección:
  * para sumar uno nuevo alcanza con agregarlo a la lista con el `group` que corresponda
  * (o con uno nuevo, y la sección se crea sola en el orden en que aparece).
  */
-export type NavItem = { href: string; label: string; count?: number; soon?: boolean; group?: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  count?: number;
+  soon?: boolean;
+  group?: string;
+  /** Emoji o símbolo corto que va adelante del nombre. */
+  icon?: string;
+  /** Pestañas o partes de adentro de la página: el buscador las encuentra y lleva directo. */
+  subs?: { label: string; href: string }[];
+  /** Otras palabras con las que alguien buscaría esta sección (no se muestran). */
+  keys?: string;
+};
+
+type Hit = { href: string; label: string; icon?: string; where?: string; count?: number; score: number };
 
 type Block = { group: string | null; items: NavItem[] };
 
@@ -68,16 +82,60 @@ export function SideNav({
   useEffect(() => setOpen(false), [path]);
 
   const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  const qRef = useRef<HTMLInputElement>(null);
   const showSearch = search ?? big;
   const query = norm(q.trim());
-  const match = (i: NavItem) => !query || norm(i.label).includes(query) || (!!i.group && norm(i.group).includes(query));
-  const firstMatch = query ? items.find((i) => !i.soon && match(i)) : undefined;
+
+  // Buscador: encuentra secciones, sus pestañas de adentro y palabras parecidas. Lo más parecido va primero.
+  const hits = useMemo<Hit[]>(() => {
+    if (!query) return [];
+    const words = query.split(/\s+/);
+    const score = (text: string, base: number) => {
+      const t = norm(text);
+      if (!words.every((w) => t.includes(w))) return 0;
+      return base + (t.startsWith(words[0]) ? 2 : 0) + (t.split(/[^a-z0-9ñ]+/).some((x) => x.startsWith(words[0])) ? 1 : 0);
+    };
+    const out: Hit[] = [];
+    for (const i of items) {
+      if (i.soon) continue;
+      const s1 = Math.max(score(i.label, 10), score(`${i.label} ${i.group ?? ''} ${i.keys ?? ''}`, 4));
+      if (s1) out.push({ href: i.href, label: i.label, icon: i.icon, where: i.group, count: i.count, score: s1 });
+      for (const sb of i.subs ?? []) {
+        const s2 = score(sb.label, 8) || (words.length > 1 && !score(i.label, 1) ? score(`${sb.label} ${i.label}`, 5) : 0);
+        if (s2 && sb.href !== i.href) out.push({ href: sb.href, label: sb.label, icon: i.icon, where: i.label, score: s2 });
+      }
+    }
+    return out.sort((a, b) => b.score - a.score).slice(0, 12);
+  }, [items, query]);
+  useEffect(() => setSel(0), [query]);
+
+  // Atajo: "/" o Ctrl+K enfoca el buscador desde cualquier lado.
+  useEffect(() => {
+    if (!showSearch) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
+        e.preventDefault();
+        setOpen(true);
+        setTimeout(() => qRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showSearch]);
+  const go = (href: string) => {
+    setQ('');
+    router.push(href);
+  };
   const pending = items.reduce((s, i) => s + (i.count || 0), 0);
 
   const chip = (i: NavItem) => {
     if (i.soon) return <span key={i.href} className="chip soon" aria-disabled="true">{i.label}<span className="cnt soon-tag">Pronto</span></span>;
     return (
-      <Link key={i.href} href={i.href} className="chip" aria-current={isOn(i) ? 'page' : undefined} onClick={() => setQ('')}>
+      <Link key={i.href} href={i.href} className="chip" aria-current={isOn(i) ? 'page' : undefined}>
+        {i.icon && <span className="nav-ico" aria-hidden="true">{i.icon}</span>}
         {i.label}
         {!!i.count && <span className="cnt">{i.count}</span>}
       </Link>
@@ -99,33 +157,55 @@ export function SideNav({
       )}
       <div className="nav-body">
         {showSearch && (
-          <input
-            className="nav-q"
-            type="search"
-            placeholder="Buscar en el menú…"
-            aria-label="Buscar en el menú"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && firstMatch) {
-                router.push(firstMatch.href);
-                setQ('');
-              }
-              if (e.key === 'Escape') setQ('');
-            }}
-          />
+          <div className="nav-q-wrap">
+            <svg className="nav-q-ico" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            <input
+              ref={qRef}
+              className="nav-q"
+              type="search"
+              placeholder="¿Qué buscás? Ej: alias, factura…"
+              aria-label="Buscar en el menú"
+              role="combobox"
+              aria-expanded={!!query}
+              aria-controls="nav-hits"
+              aria-activedescendant={hits[sel] ? `nav-hit-${sel}` : undefined}
+              autoComplete="off"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') { e.preventDefault(); setSel((n) => Math.min(n + 1, hits.length - 1)); }
+                if (e.key === 'ArrowUp') { e.preventDefault(); setSel((n) => Math.max(n - 1, 0)); }
+                if (e.key === 'Enter' && hits[sel]) { e.preventDefault(); go(hits[sel].href); }
+                if (e.key === 'Escape') setQ('');
+              }}
+            />
+            {!q && <kbd className="nav-q-kbd" aria-hidden="true">/</kbd>}
+          </div>
         )}
-        {blocks.map((b, n) => {
-          const shown = b.items.filter(match);
-          if (!shown.length) return null;
-          return (
+        {query ? (
+          hits.length ? (
+            <ul className="nav-hits" id="nav-hits" role="listbox" aria-label="Resultados">
+              {hits.map((h, n) => (
+                <li key={h.href + h.label} id={`nav-hit-${n}`} role="option" aria-selected={n === sel}>
+                  <Link href={h.href} onClick={() => setQ('')} onMouseEnter={() => setSel(n)}>
+                    {h.icon && <span className="nav-ico" aria-hidden="true">{h.icon}</span>}
+                    <span className="hl"><b>{h.label}</b>{h.where && <small>{h.where}</small>}</span>
+                    {!!h.count && <span className="cnt">{h.count}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="nav-none">No encontré nada con “{q.trim()}”. Probá con otra palabra.</span>
+          )
+        ) : (
+          blocks.map((b, n) => (
             <div key={b.group ?? `_${n}`} className="grp">
               {b.group && <div className="grp-t">{b.group}</div>}
-              <div className="chips">{shown.map(chip)}</div>
+              <div className="nav-chips">{b.items.map(chip)}</div>
             </div>
-          );
-        })}
-        {query && !firstMatch && <span className="nav-none">No hay nada con “{q.trim()}”</span>}
+          ))
+        )}
       </div>
     </nav>
   );
