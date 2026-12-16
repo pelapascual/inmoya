@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { ImageResponse } from 'next/og';
-import { UPLOAD_DIR, db } from './db';
+import { UPLOAD_DIR, db, getSetting } from './db';
 import { ISO_URL, NAVY, loadFonts } from './og';
 
 export type WmPos = 'br' | 'bl' | 'c';
@@ -22,6 +22,18 @@ export const wmOf = (settings: string | null | undefined): WmConfig => {
     return WM_DEFAULT;
   }
 };
+
+// Sello de inmoya en TODAS las fotos (pedido de Pela, 14/12): si el negocio no prendió su marca de agua,
+// igual va el logo de inmoya chiquito abajo a la derecha. Se apaga en Super admin → Todo lo publicado. v >= GLOBAL = solo inmoya.
+const GLOBAL = 100000;
+export const wmGlobal = () => ({ on: true, v: 1, ...getSetting<{ on?: boolean; v?: number }>('wm_global', {}) });
+/** Lo que se aplica de verdad a las fotos de un negocio: su marca, o el sello de inmoya. */
+export function wmEffective(settings: string | null | undefined): WmConfig {
+  const own = wmOf(settings);
+  if (own.on) return own;
+  const g = wmGlobal();
+  return g.on ? { on: true, v: GLOBAL + g.v, pos: 'br' } : own;
+}
 
 /** Dirección pública de una foto: con marca de agua si el negocio la tiene prendida. */
 export function publicPhoto(url: string, wm: WmConfig) {
@@ -49,6 +61,7 @@ async function overlay(b: BizRow, width: number, v: number): Promise<Buffer> {
   }
   const fonts = await loadFonts();
   const H = 170;
+  const only = v >= GLOBAL;
   const img = new ImageResponse(
     (
       <div style={{ width: 1000, height: H, display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
@@ -60,8 +73,8 @@ async function overlay(b: BizRow, width: number, v: number): Promise<Buffer> {
               <span style={{ color: '#5ee0b5' }}>ya</span>
             </div>
           </div>
-          <div style={{ width: 3, height: 84, background: 'rgba(255,255,255,0.55)', display: 'flex' }} />
-          {logo ? (
+          {only ? null : <div style={{ width: 3, height: 84, background: 'rgba(255,255,255,0.55)', display: 'flex' }} />}
+          {only ? null : logo ? (
             <div style={{ display: 'flex', background: '#fff', borderRadius: 18, padding: '8px 14px', alignItems: 'center' }}>
               <img src={logo} height={92} style={{ maxWidth: 420, objectFit: 'contain' }} alt="" />
             </div>
@@ -84,7 +97,7 @@ export async function applyWatermark(b: BizRow, input: Buffer, pos: WmPos, v: nu
   const img = sharp(input);
   const { width = 1600, height = 1000 } = await img.metadata();
   // La pastilla ocupa ~40 % del ancho en fotos horizontales y ~60 % en verticales.
-  const ow = Math.round(width * (width >= height ? 0.4 : 0.62));
+  const ow = Math.round(width * (v >= GLOBAL ? (width >= height ? 0.2 : 0.3) : width >= height ? 0.4 : 0.62));
   let ov = await overlay(b, ow, v);
   const om = await sharp(ov).metadata();
   const pad = Math.round(width * 0.025);
@@ -100,7 +113,7 @@ export async function watermarkedFile(bizId: number, id: string, size: string, v
   const orig = path.join(dir, `${id}-${size}.webp`);
   const b = bizRow(bizId);
   if (!b) return null;
-  const wm = wmOf(b.settings);
+  const wm = wmEffective(b.settings);
   if (!wm.on || wm.v !== v) return fs.promises.readFile(orig).catch(() => null); // apagada o vieja: va la original
   const out = path.join(dir, `${id}-${size}-wm${v}.webp`);
   try {

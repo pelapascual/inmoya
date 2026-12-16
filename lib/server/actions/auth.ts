@@ -34,7 +34,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (next) redirect(next);
   const b = businessOf(u.id);
   if (b?.kind === 'gestion') redirect('/gestion');
-  redirect(u.role === 'admin' || isAdminEmail(email) ? (b ? '/panel' : '/admin') : '/panel');
+  redirect(u.role === 'admin' || isAdminEmail(email) ? '/admin' : '/panel');
 }
 
 export async function logout() {

@@ -28,7 +28,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
       </nav>
       {sp.ok && <div className="okmsg">Listo: {sp.ok} propiedades cargadas como borrador. <Link href="/panel?f=otras">Revisalas y publicalas</Link>.</div>}
       {m !== 'texto' && (
-        <p className="notice wm-notice small">Ojo: las fotos de otros portales a veces traen su marca de agua. No la borramos (es de ellos); cuando entren, revisalas y cambiá por tus originales las que la tengan. Tu propia marca la prendés en <Link href="/panel/negocio">Mi negocio</Link>.</p>
+        <p className="notice wm-notice small"><b>Importá solo avisos tuyos.</b> Las fotos de otros portales a veces traen su marca de agua: no la borramos (es de ellos) y publicar fotos ajenas es responsabilidad de tu negocio, como todo lo que publicás (ver <Link href="/anunciantes">Términos para anunciantes</Link>). Cuando entren, revisalas y cambiá por tus originales las que tengan marca de otro. Tu propia marca la prendés en <Link href="/panel/negocio">Mi negocio</Link>.</p>
       )}
       {m === 'planilla' && <CsvForm />}
       {m === 'feed' && (

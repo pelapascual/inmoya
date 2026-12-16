@@ -13,7 +13,7 @@ export default async function Propiedades({ searchParams }: { searchParams: Prom
   const { biz } = await requireGestion();
   const rows = db().prepare(
     `SELECT u.id, u.name, u.tipo, u.modalidad, u.address, o.name owner, c.id cid, t.name tenant, c.rent, c.currency, c.end,
-       (SELECT COUNT(*) FROM g_bills b WHERE b.unit_id = u.id AND b.status = 'pendiente') bills
+       (SELECT COUNT(*) FROM g_bills b WHERE b.unit_id = u.id AND b.status = 'pendiente' AND b.approval = 'aprobado') bills
      FROM g_units u LEFT JOIN g_people o ON o.id = u.owner_id
      LEFT JOIN g_contracts c ON c.id = (SELECT id FROM g_contracts WHERE unit_id = u.id AND status = 'vigente' ORDER BY start DESC LIMIT 1)
      LEFT JOIN g_people t ON t.id = c.tenant_id

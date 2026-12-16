@@ -186,6 +186,39 @@ const MIGRATIONS: string[] = [
      owner_id INTEGER NOT NULL, period TEXT NOT NULL, income REAL NOT NULL, commission REAL NOT NULL, expenses REAL NOT NULL, total REAL NOT NULL,
      detail TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'pendiente', paid_at INTEGER, created_at INTEGER NOT NULL,
      UNIQUE (business_id, owner_id, period));`,
+  // Gestión, etapa 3: link privado del inquilino (datos, garante, pagos), cobro por Mercado Pago de la inmobiliaria y reservas temporarias.
+  `CREATE TABLE g_portal (token TEXT PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     contract_id INTEGER NOT NULL REFERENCES g_contracts(id) ON DELETE CASCADE, person_id INTEGER, created_at INTEGER NOT NULL,
+     filled_at INTEGER, seen_at INTEGER, own_guarantors TEXT NOT NULL DEFAULT '[]');
+   CREATE UNIQUE INDEX g_portal_c ON g_portal(contract_id);
+   ALTER TABLE businesses ADD COLUMN gestion_conf TEXT NOT NULL DEFAULT '{}';
+   ALTER TABLE g_rents ADD COLUMN notified_at INTEGER;
+   ALTER TABLE g_rents ADD COLUMN mp_payment TEXT;
+   CREATE TABLE g_bookings (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, guest TEXT NOT NULL, guest_wa TEXT, guests INTEGER NOT NULL DEFAULT 1,
+     start TEXT NOT NULL, end TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'ARS', paid REAL NOT NULL DEFAULT 0,
+     channel TEXT NOT NULL DEFAULT 'directo', status TEXT NOT NULL DEFAULT 'confirmada', notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_bookings_u ON g_bookings(unit_id, start);`,
+  // Bonificaciones y canjes del canon: lo que no se cobró en plata, mes a mes.
+  `CREATE TABLE bonus_log (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL, period TEXT NOT NULL, plan TEXT, list_price INTEGER NOT NULL DEFAULT 0,
+     cash INTEGER NOT NULL DEFAULT 0, canje INTEGER NOT NULL DEFAULT 0, why TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX bonus_log_b ON bonus_log(business_id, period);`,
+  // Tasación online: pedidos de dueños que quieren que una inmobiliaria de la zona les tase.
+  `CREATE TABLE tasaciones (id INTEGER PRIMARY KEY, op TEXT NOT NULL, tipo TEXT NOT NULL, zona TEXT NOT NULL, barrio TEXT, m2 REAL, dorms INTEGER,
+     est_low REAL, est_high REAL, currency TEXT, name TEXT NOT NULL, contact TEXT NOT NULL, note TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX tasaciones_zona ON tasaciones(zona, ts);`,
+  // Gestión: gastos por categoría, también cargados por el inquilino (quedan para aprobar).
+  `ALTER TABLE g_bills ADD COLUMN category TEXT NOT NULL DEFAULT 'otros';
+   ALTER TABLE g_bills ADD COLUMN source TEXT NOT NULL DEFAULT 'admin';
+   ALTER TABLE g_bills ADD COLUMN approval TEXT NOT NULL DEFAULT 'aprobado';
+   ALTER TABLE g_bills ADD COLUMN contract_id INTEGER;
+   ALTER TABLE g_bills ADD COLUMN review_note TEXT;
+   UPDATE g_bills SET category = CASE WHEN kind IN ('municipal','rentas') THEN 'impuestos' WHEN kind IN ('agua','luz','gas','internet') THEN 'servicios'
+     WHEN kind IN ('expensas','seguro') THEN 'gastos' ELSE 'otros' END;
+   CREATE INDEX g_bills_ap ON g_bills(business_id, approval);
+   CREATE TABLE g_reports (token TEXT PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL, person_id INTEGER NOT NULL, period TEXT NOT NULL, created_at INTEGER NOT NULL, sent_at INTEGER, seen_at INTEGER,
+     UNIQUE (business_id, kind, person_id, period));`,
 ];
 
 function seedRegions(db: DatabaseSync) {

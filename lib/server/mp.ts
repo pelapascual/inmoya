@@ -5,6 +5,7 @@ import { approveCharge, createCharge, payInfo, payPath, type Charge } from './bi
 import { mpToken, mpSecret, mpConf } from './payconf';
 import { onPaid } from './afterpay';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
+import { founderOf, planPriceFor } from './launch';
 
 // Mercado Pago. Queda apagado hasta que se cargue la credencial (Super admin → Cobro automático) y se prenda el interruptor.
 // - Pago único (Checkout Pro): avisos, destacados, refresh, publicidad, cuotas sueltas.
@@ -113,6 +114,10 @@ export async function mpSubscribe(bizId: number, planId: string, email: string) 
   if (!plan) throw new Error('Plan inválido');
   const prev = subOf(bizId);
   if (prev && ['authorized', 'pending'].includes(prev.status)) await mpCancelSub(bizId).catch(() => {});
+  const st = (db().prepare('SELECT settings FROM businesses WHERE id = ?').get(bizId) as { settings: string } | undefined)?.settings;
+  const f = founderOf(st);
+  const startAt = f && f.free_until > Date.now() ? f.free_until : Date.now();
+  const amount = planPriceFor(st, plan.id, plan.price, startAt + 1);
   const r = await call<{ id: string; init_point: string; status: string }>('/preapproval', {
     method: 'POST',
     body: JSON.stringify({
@@ -121,11 +126,11 @@ export async function mpSubscribe(bizId: number, planId: string, email: string) 
       payer_email: email,
       back_url: `${site()}/panel/plan?ok=mp-sub`,
       notification_url: `${site()}/api/pagos/mp`,
-      auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: plan.price, currency_id: 'ARS' },
+      auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: amount, currency_id: 'ARS', ...(startAt > Date.now() ? { start_date: new Date(startAt).toISOString() } : {}) },
       status: 'pending',
     }),
   });
-  setSub(bizId, { id: r.id, status: r.status || 'pending', plan: plan.id, amount: plan.price, email, updated: now() });
+  setSub(bizId, { id: r.id, status: r.status || 'pending', plan: plan.id, amount, email, updated: now() });
   return r.init_point;
 }
 

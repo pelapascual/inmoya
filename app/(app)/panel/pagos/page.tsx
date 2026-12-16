@@ -3,6 +3,7 @@ import { requireBusiness } from '@/lib/server/auth';
 import { db, now } from '@/lib/server/db';
 import { CHARGE_STATUS, expireListings, money, payInfo, prices, refreshPacks, statement } from '@/lib/server/billing';
 import { mpEnabled } from '@/lib/server/mp';
+import { launch, ownerFreeAvailable } from '@/lib/server/launch';
 import { buyForListing, buyRefresh, payWithMP } from '@/lib/server/actions/pagos';
 import { CopyBtn, ReceiptForm } from '@/components/app/ReceiptForm';
 import { Kpi } from '@/components/app/Charts';
@@ -25,6 +26,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
   const pay = payInfo();
   const pr = prices();
   const mp = mpEnabled();
+  const ownerFree = ownerFreeAvailable(biz.id, biz.kind);
   const facturas = new Map((db().prepare("SELECT id, charge_id, token, tipo, pv, numero FROM invoices WHERE business_id = ? AND status = 'ok'").all(biz.id) as { id: number; charge_id: number; token: string; tipo: number; pv: number; numero: number }[]).map((i) => [i.charge_id, i]));
   const rp = refreshPacks();
   const bal = bumpBalance(biz);
@@ -133,7 +135,11 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
                       </>
                     ) : (
                       <>
-                        <button className="btn btn-line" name="kind" value={l.status === 'vencida' ? 'renov' : 'aviso'}><b>{money(l.status === 'vencida' ? pr.renov : pr.aviso)}</b><span>{l.status === 'vencida' ? 'Renovar 30 días' : 'Aviso simple 30 días'}</span></button>
+                        {l.status !== 'vencida' && ownerFree ? (
+                          <button className="btn btn-primary" name="kind" value="aviso"><b>Gratis</b><span>Tu primer aviso, {launch().owner_free_days} días</span></button>
+                        ) : (
+                          <button className="btn btn-line" name="kind" value={l.status === 'vencida' ? 'renov' : 'aviso'}><b>{money(l.status === 'vencida' ? pr.renov : pr.aviso)}</b><span>{l.status === 'vencida' ? 'Renovar 30 días' : 'Aviso simple 30 días'}</span></button>
+                        )}
                         <button className="btn btn-primary" name="kind" value="aviso_dest"><b>{money(pr.aviso_dest)}</b><span>Destacado 30 días</span></button>
                       </>
                     )}

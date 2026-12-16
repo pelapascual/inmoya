@@ -6,8 +6,13 @@ import { requireBusiness } from '../auth';
 import { createCharge, gestionPrice, waLink } from '../billing';
 import { assignReceipt, settlementsFor } from '../gestion-docs';
 import { BUILTIN } from '@/lib/gestion-templates';
-import { ensureRents, logMsg, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
-import { BILLS, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, today } from '@/lib/gestion';
+import { gconf, inviteText, portalFor, portalUrl } from '../portal';
+import { savePhoto } from '../photos';
+import { gmpWhoAmI } from '../gestion-mp';
+import { mailReport } from '../report-mail';
+import { sendLater } from '../mail';
+import { type GPerson, ensureRents, logMsg, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
+import { BILLS, CHANNELS, catOf, addDays, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, today } from '@/lib/gestion';
 
 const t = (fd: FormData, k: string, max = 120) => String(fd.get(k) ?? '').trim().slice(0, max);
 const opt = (fd: FormData, k: string, max = 120) => t(fd, k, max) || null;
@@ -124,11 +129,13 @@ function unitFromListing(bizId: number, listingId: number) {
   ).lastInsertRowid);
 }
 
-/** Pasa a inquilino a quien hizo la consulta por el aviso. */
+/** Pasa a inquilino a quien hizo la consulta por el aviso (si ya estaba cargado con ese contacto, lo reusa). */
 function personFromLead(bizId: number, leadId: number) {
   const l = db().prepare('SELECT name, contact FROM leads WHERE id = ? AND business_id = ?').get(leadId, bizId) as { name: string; contact: string } | undefined;
   if (!l) return null;
   const mail = l.contact.includes('@') ? l.contact.trim() : null;
+  const ex = db().prepare('SELECT id FROM g_people WHERE business_id = ? AND (whatsapp = ? OR email = ?)').get(bizId, mail ? '' : l.contact.slice(0, 30), mail ?? '') as { id: number } | undefined;
+  if (ex) return ex.id;
   return Number(db().prepare("INSERT INTO g_people (business_id, role, name, whatsapp, email, created_at) VALUES (?, 'inquilino', ?, ?, ?, ?)").run(bizId, l.name.slice(0, 120), mail ? null : l.contact.slice(0, 30), mail, now()).lastInsertRowid);
 }
 
@@ -272,8 +279,9 @@ export async function saveBill(fd: FormData) {
   const due = isDate(t(fd, 'due', 10)) ? t(fd, 'due', 10) : null;
   const period = /^\d{4}-\d{2}$/.test(t(fd, 'period', 7)) ? t(fd, 'period', 7) : due?.slice(0, 7) ?? null;
   const paid = fd.get('paid') === 'on';
-  const r = db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, period, amount, due, payer, status, paid_at, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(
-    biz.id, unit, pick(BILLS, t(fd, 'kind'), 'otro'), period, Math.round(num(fd, 'amount')), due, pick(PAYERS, t(fd, 'payer'), 'inquilino'), paid ? 'pagado' : 'pendiente', paid ? now() : null, opt(fd, 'note', 300), now(),
+  const kind = pick(BILLS, t(fd, 'kind'), 'otro');
+  const r = db().prepare('INSERT INTO g_bills (category, business_id, unit_id, kind, period, amount, due, payer, status, paid_at, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    catOf(kind), biz.id, unit, kind, period, Math.round(num(fd, 'amount')), due, pick(PAYERS, t(fd, 'payer'), 'inquilino'), paid ? 'pagado' : 'pendiente', paid ? now() : null, opt(fd, 'note', 300), now(),
   );
   const file = fd.get('receipt');
   if (file instanceof File && file.size) {
@@ -318,14 +326,31 @@ export async function unpayBill(fd: FormData) {
 /** Copia la boleta para el mes siguiente (mismo impuesto, misma propiedad, vencimiento un mes después). */
 export async function repeatBill(fd: FormData) {
   const { biz } = await requireGestion();
-  const b = db().prepare('SELECT * FROM g_bills WHERE id = ? AND business_id = ?').get(Number(fd.get('id')), biz.id) as { unit_id: number; kind: string; period: string | null; amount: number; due: string | null; payer: string; note: string | null } | undefined;
+  const b = db().prepare('SELECT * FROM g_bills WHERE id = ? AND business_id = ?').get(Number(fd.get('id')), biz.id) as { unit_id: number; kind: string; category: string; period: string | null; amount: number; due: string | null; payer: string; note: string | null; contract_id: number | null } | undefined;
   if (b) {
     const due = b.due ? addMonths(b.due, 1) : null;
     const period = b.period ? addMonths(b.period + '-01', 1).slice(0, 7) : due?.slice(0, 7) ?? null;
-    db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, period, amount, due, payer, note, created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(biz.id, b.unit_id, b.kind, period, b.amount, due, b.payer, b.note, now());
+    db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, category, period, amount, due, payer, note, contract_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(biz.id, b.unit_id, b.kind, b.category, period, b.amount, due, b.payer, b.note, b.contract_id, now());
   }
   revalidatePath('/gestion', 'layout');
   redirect(withOk(back(fd, '/gestion/impuestos'), 'repetida'));
+}
+
+/** Gasto que cargó el inquilino: la inmobiliaria (o el super admin) lo aprueba o lo rechaza con un motivo. */
+export async function reviewBill(fd: FormData) {
+  const { biz } = await requireGestion();
+  const id = Number(fd.get('id'));
+  const ok = t(fd, 'decision', 10) === 'aprobar';
+  const b = db().prepare('SELECT b.id, b.kind, b.amount, b.contract_id, u.name unit FROM g_bills b JOIN g_units u ON u.id = b.unit_id WHERE b.id = ? AND b.business_id = ?').get(id, biz.id) as { id: number; kind: string; amount: number; contract_id: number | null; unit: string } | undefined;
+  if (b) {
+    // Al aprobar se puede corregir quién lo paga (por ejemplo, una reparación que corre por cuenta del dueño).
+    const payer = PAYERS.some((p) => p.id === t(fd, 'payer')) ? t(fd, 'payer') : null;
+    db().prepare('UPDATE g_bills SET approval = ?, review_note = ?, payer = COALESCE(?, payer) WHERE id = ?').run(ok ? 'aprobado' : 'rechazado', opt(fd, 'review_note', 300), ok ? payer : null, id);
+    const c = b.contract_id ? (db().prepare('SELECT tenant_id FROM g_contracts WHERE id = ? AND business_id = ?').get(b.contract_id, biz.id) as { tenant_id: number | null } | undefined) : undefined;
+    logMsg(biz.id, { person: c?.tenant_id ?? null, contract: b.contract_id, kind: 'gasto', text: `${ok ? 'Aprobado' : 'Rechazado'}: ${BILLS.find((x) => x.id === b.kind)?.label ?? b.kind} de ${b.unit}${b.amount ? ` por $ ${Math.round(b.amount).toLocaleString('es-AR')}` : ''}.${t(fd, 'review_note', 300) ? ` ${t(fd, 'review_note', 300)}` : ''}` });
+  }
+  revalidatePath('/gestion', 'layout');
+  redirect(withOk(back(fd, '/gestion/impuestos?f=aprobar'), ok ? 'aprobado' : 'rechazado'));
 }
 
 export async function deleteBill(fd: FormData) {
@@ -401,4 +426,138 @@ export async function unmarkSettlement(fd: FormData) {
   db().prepare('DELETE FROM g_settlements WHERE business_id = ? AND owner_id = ? AND period = ?').run(biz.id, Number(fd.get('owner')), period);
   revalidatePath('/gestion/liquidaciones');
   redirect(`/gestion/liquidaciones?mes=${period}`);
+}
+
+// ——— Link del inquilino ———
+/**
+ * Desde el panel de Negocios, al alquilar un aviso: elige a quién de las consultas se lo alquiló, arma la propiedad,
+ * el inquilino y un contrato "por completar" enlazados al aviso, y le manda por WhatsApp el link para sus datos y su garante.
+ */
+export async function matchTenant(fd: FormData) {
+  const { biz } = await requireGestion();
+  const listing = Number(fd.get('listing'));
+  const unit = unitFromListing(biz.id, listing);
+  const tenant = personFromLead(biz.id, Number(fd.get('lead')));
+  if (!unit || !tenant) redirect('/panel');
+  const l = db().prepare('SELECT price, currency, op FROM listings WHERE id = ?').get(listing) as { price: number; currency: string; op: string };
+  // Si ya hay un contrato por completar para esta propiedad, se reusa (por si toca el botón dos veces).
+  let cid = (db().prepare("SELECT id FROM g_contracts WHERE business_id = ? AND unit_id = ? AND status = 'borrador'").get(biz.id, unit) as { id: number } | undefined)?.id;
+  const start = addMonths(today().slice(0, 8) + '01', 1);
+  if (cid) db().prepare('UPDATE g_contracts SET tenant_id = ? WHERE id = ?').run(tenant, cid);
+  else {
+    cid = Number(db().prepare(
+      "INSERT INTO g_contracts (business_id, unit_id, tenant_id, start, end, rent, currency, status, notes, created_at) VALUES (?,?,?,?,?,?,?, 'borrador', ?, ?)",
+    ).run(biz.id, unit, tenant, start, addDays(addMonths(start, 36), -1), Math.round(l.price) || 1, l.currency === 'USD' ? 'USD' : 'ARS', 'Armado desde el aviso alquilado: revisá fechas, monto y ajuste.', now()).lastInsertRowid);
+  }
+  db().prepare("UPDATE leads SET status = 'respondida' WHERE id = ? AND business_id = ?").run(Number(fd.get('lead')), biz.id);
+  revalidatePath('/gestion', 'layout');
+  goSendLink(biz, cid);
+}
+
+/** Manda (o vuelve a mandar) el link del inquilino de un contrato. */
+export async function sendPortalLink(fd: FormData) {
+  const { biz } = await requireGestion();
+  goSendLink(biz, Number(fd.get('id')));
+}
+
+function goSendLink(biz: { id: number; name: string }, cid: number) {
+  const p = portalFor(biz.id, cid);
+  if (!p) redirect('/gestion/contratos');
+  const c = db().prepare('SELECT c.tenant_id, u.name unit FROM g_contracts c JOIN g_units u ON u.id = c.unit_id WHERE c.id = ?').get(cid) as { tenant_id: number | null; unit: string };
+  const tenant = c.tenant_id ? (db().prepare('SELECT id, name, whatsapp, email FROM g_people WHERE id = ?').get(c.tenant_id) as { id: number; name: string; whatsapp: string | null; email: string | null }) : null;
+  const text = inviteText({ tenant: tenant?.name, biz: biz.name, unit: c.unit, token: p!.token, filled: !!p!.filled_at });
+  if (tenant?.whatsapp) {
+    logMsg(biz.id, { person: tenant.id, contract: cid, kind: 'link', text });
+    redirect(waLink(tenant.whatsapp, text));
+  }
+  if (tenant?.email) {
+    sendLater(tenant.email, `${biz.name}: completá tus datos para el alquiler`, { title: `Tu alquiler de ${c.unit}`, intro: text.replace(/https?:\S+/, '').trim(), button: { label: p!.filled_at ? 'Ver mi alquiler' : 'Completar mis datos', url: portalUrl(p!.token) } }, 'gestion-link', `${p!.token}-${Date.now()}`);
+    logMsg(biz.id, { person: tenant.id, contract: cid, kind: 'link', text: `Por mail a ${tenant.email}: ${text}` });
+    redirect(`/gestion/contratos/${cid}?ok=link-mail#inquilino`);
+  }
+  redirect(`/gestion/contratos/${cid}?ok=link-copiar#inquilino`);
+}
+
+// ——— Marca y cobro para la app del inquilino ———
+export async function saveGestionLogo(fd: FormData) {
+  const { biz } = await requireBusiness('/gestion/alta');
+  const file = fd.get('logo');
+  if (fd.get('quitar')) db().prepare('UPDATE businesses SET logo = NULL WHERE id = ?').run(biz.id);
+  else if (file instanceof File && file.size && file.size < 20e6) {
+    try {
+      const url = await savePhoto(biz.id, Buffer.from(await file.arrayBuffer()));
+      db().prepare('UPDATE businesses SET logo = ? WHERE id = ?').run(url, biz.id);
+    } catch {
+      redirect('/gestion/activar?ok=logo-mal#marca');
+    }
+  }
+  revalidatePath('/gestion', 'layout');
+  redirect('/gestion/activar?ok=logo#marca');
+}
+
+/** Datos para que el inquilino pague: transferencia y, si quiere, Mercado Pago con la cuenta de la inmobiliaria. */
+export async function saveGestionCobro(fd: FormData) {
+  const { biz } = await requireBusiness('/gestion/alta');
+  const cur = gconf(biz);
+  const tok = t(fd, 'mp_token', 200);
+  const next = {
+    ...cur,
+    alias: opt(fd, 'alias', 60) ?? undefined, cbu: opt(fd, 'cbu', 30) ?? undefined, titular: opt(fd, 'titular', 100) ?? undefined, banco: opt(fd, 'banco', 60) ?? undefined,
+    mp_token: fd.get('mp_quitar') ? undefined : tok || cur.mp_token,
+    mp_on: !!fd.get('mp_on'),
+  };
+  let ok = 'cobro';
+  if (tok) {
+    try { await gmpWhoAmI(tok); } catch { ok = 'mp-mal'; next.mp_token = cur.mp_token; }
+  }
+  if (!next.mp_token) next.mp_on = false;
+  db().prepare('UPDATE businesses SET gestion_conf = ? WHERE id = ?').run(JSON.stringify(next), biz.id);
+  revalidatePath('/gestion', 'layout');
+  redirect(`/gestion/activar?ok=${ok}#cobro`);
+}
+
+// ——— Alquileres temporarios: reservas ———
+export async function saveBooking(fd: FormData) {
+  const { biz } = await requireGestion();
+  const id = Number(fd.get('id')) || 0;
+  const unit = Number(fd.get('unit_id'));
+  const start = t(fd, 'start', 10), end = t(fd, 'end', 10);
+  const guest = t(fd, 'guest', 120);
+  const mes = /^\d{4}-\d{2}$/.test(t(fd, 'mes', 7)) ? t(fd, 'mes', 7) : start.slice(0, 7);
+  const base = `/gestion/temporarios?mes=${mes}`;
+  if (!db().prepare('SELECT 1 FROM g_units WHERE id = ? AND business_id = ?').get(unit, biz.id)) redirect(`${base}&ok=falta-propiedad#reserva`);
+  if (!guest || !isDate(start) || !isDate(end) || end <= start) redirect(`${base}&ok=faltan-datos${id ? `&editar=${id}` : ''}#reserva`);
+  // Se cruza con otra reserva de la misma propiedad (el día de salida puede ser el de entrada de la siguiente).
+  const clash = db().prepare("SELECT guest, start, end FROM g_bookings WHERE unit_id = ? AND id != ? AND status != 'cancelada' AND start < ? AND end > ?").get(unit, id, end, start) as { guest: string } | undefined;
+  const keep = `&unit=${unit}&g=${encodeURIComponent(guest)}&s=${start}&e=${end}&wa=${encodeURIComponent(t(fd, 'guest_wa', 30))}&n=${Number(fd.get('guests')) || 1}&tot=${Math.round(num(fd, 'amount'))}&pg=${Math.round(num(fd, 'paid'))}&ch=${t(fd, 'channel', 20)}`;
+  if (clash) redirect(`${base}&ok=ocupado&con=${encodeURIComponent(clash.guest)}${id ? `&editar=${id}` : keep}#reserva`);
+  const v = [unit, guest, opt(fd, 'guest_wa', 30), Math.max(1, Math.min(50, Number(fd.get('guests')) || 1)), start, end, Math.round(num(fd, 'amount')), pick(CURRENCIES, t(fd, 'currency'), 'ARS'), Math.round(num(fd, 'paid')), pick(CHANNELS, t(fd, 'channel'), 'directo'), opt(fd, 'notes', 500)];
+  if (id) db().prepare('UPDATE g_bookings SET unit_id=?, guest=?, guest_wa=?, guests=?, start=?, end=?, amount=?, currency=?, paid=?, channel=?, notes=? WHERE id = ? AND business_id = ?').run(...v, id, biz.id);
+  else db().prepare('INSERT INTO g_bookings (unit_id, guest, guest_wa, guests, start, end, amount, currency, paid, channel, notes, business_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...v, biz.id, now());
+  revalidatePath('/gestion', 'layout');
+  redirect(`${base}&ok=reserva`);
+}
+
+export async function deleteBooking(fd: FormData) {
+  const { biz } = await requireGestion();
+  db().prepare('DELETE FROM g_bookings WHERE id = ? AND business_id = ?').run(Number(fd.get('id')), biz.id);
+  revalidatePath('/gestion', 'layout');
+  redirect(`/gestion/temporarios?mes=${t(fd, 'mes', 7)}&ok=borrada`);
+}
+
+// ——— Reportes del mes ———
+export async function sendReportMail(fd: FormData) {
+  const { biz } = await requireGestion();
+  const period = /^\d{4}-\d{2}$/.test(t(fd, 'mes', 7)) ? t(fd, 'mes', 7) : today().slice(0, 7);
+  const kind = t(fd, 'kind') === 'propietario' ? 'propietario' : 'inquilino';
+  const p = db().prepare('SELECT * FROM g_people WHERE id = ? AND business_id = ?').get(Number(fd.get('person')), biz.id) as GPerson | undefined;
+  const ok = p ? await mailReport(biz, kind, p, period) : false;
+  redirect(`/gestion/reportes?mes=${period}&ok=${ok ? 'mail' : 'mail-mal'}`);
+}
+
+export async function saveReportAuto(fd: FormData) {
+  const { biz } = await requireGestion();
+  const conf = gconf(biz);
+  db().prepare('UPDATE businesses SET gestion_conf = ? WHERE id = ?').run(JSON.stringify({ ...conf, rep_auto: !!fd.get('rep_auto'), rep_day: Math.max(1, Math.min(28, Number(fd.get('rep_day')) || 5)) }), biz.id);
+  redirect(`/gestion/reportes?mes=${t(fd, 'mes', 7)}&ok=auto`);
 }

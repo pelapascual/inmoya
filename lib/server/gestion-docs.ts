@@ -84,7 +84,7 @@ export function settlementsFor(bizId: number, period: string, ownerId?: number):
     ).all(bizId, owner.id, period) as { paid: number; status: string; commission: number; currency: string; unit: string; tenant: string | null }[];
     const bills = db().prepare(
       `SELECT b.kind, b.amount, b.note, u.name unit FROM g_bills b JOIN g_units u ON u.id = b.unit_id
-       WHERE b.business_id = ? AND u.owner_id = ? AND b.payer = 'propietario' AND b.status = 'pagado' AND b.period = ? ORDER BY u.name`,
+       WHERE b.business_id = ? AND u.owner_id = ? AND b.payer = 'propietario' AND b.status = 'pagado' AND b.approval = 'aprobado' AND b.period = ? ORDER BY u.name`,
     ).all(bizId, owner.id, period) as { kind: string; amount: number; note: string | null; unit: string }[];
     const lines: SettleLine[] = [
       ...rents.map((r) => ({ kind: 'alquiler' as const, label: `Alquiler ${r.unit}${r.tenant ? ` (${r.tenant})` : ''}${r.status === 'parcial' ? ' · pago parcial' : ''}`, amount: r.paid, commission: Math.round((r.paid * r.commission) / 100), currency: r.currency })),
