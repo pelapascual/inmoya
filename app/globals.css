@@ -3512,3 +3512,17 @@ input[type='range'] {
 .op-page .chips a:not([aria-pressed="true"]) { color: var(--text); }
 .op-page .display { margin-bottom: 8px; }
 .op-page .lead { margin-top: 0; }
+
+/* ——— "Más cerca mío" en el buscador ——— */
+.near-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line-2); font-size: 14px; }
+.near-ic { width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center; background: var(--mint); color: #13212c; font-size: 16px; flex: none; }
+.near-msg { flex: 1 1 220px; min-width: 0; }
+.near-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.near-act .btn { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.near-act .select { min-height: 38px; }
+.card-dist { color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.card-dist svg { flex: none; }
+
+/* La región en la barra oscura del buscador: mismo estilo que el tipo (antes salía letra blanca sobre blanco en el celular). */
+.sbar-region { background: var(--ink-2); color: #fff; border-color: var(--ink-3); font-weight: 600; }
+.sbar-region option { color: var(--text); background: var(--card); }
