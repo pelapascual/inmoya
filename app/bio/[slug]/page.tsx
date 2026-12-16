@@ -8,6 +8,7 @@ import type { Business } from '@/lib/server/auth';
 import { kindLabel } from '@/lib/plans';
 import { fmtC, native, propSlug, propTitle, zoneName } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
+import { abs } from '@/lib/seo';
 import { POST_COLORS, inkOn, isHex, placeLine } from '@/lib/posteo';
 import { IgPosts } from '@/components/IgPosts';
 import './bio.css';
@@ -17,7 +18,7 @@ import './bio.css';
 
 export const revalidate = 60;
 
-const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'activo'").get(slug) as Business | undefined;
+const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'activo' AND kind != 'gestion'").get(slug) as Business | undefined;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const b = getBiz((await params).slug);
@@ -62,7 +63,7 @@ export default async function Bio({ params }: { params: Promise<{ slug: string }
         {b.about && <p className="bio-about">{b.about.length > 180 ? b.about.slice(0, 177).trimEnd() + '…' : b.about}</p>}
         <div className="bio-actions">
           {wa && (
-            <a className="bio-btn wa" href={waLink('¡Hola! Vengo de su Instagram.')} target="_blank" rel="noopener noreferrer" data-track="whatsapp" data-label={b.name}>
+            <a className="bio-btn wa" href={waLink(`¡Hola! Vengo de su Instagram.\n${abs(`/bio/${b.slug}`)}`)} target="_blank" rel="noopener noreferrer" data-track="whatsapp" data-label={b.name}>
               <IconWhatsapp size={20} /> Escribinos por WhatsApp
             </a>
           )}
@@ -110,7 +111,7 @@ export default async function Bio({ params }: { params: Promise<{ slug: string }
                   </span>
                 </a>
                 {wa && (
-                  <a className="bio-ask" href={waLink(`¡Hola! Vi en Instagram: ${title} en ${p.barrio}, ${price}. ¿Sigue disponible?`)} target="_blank" rel="noopener noreferrer" aria-label={`Consultar por WhatsApp: ${title}`} data-track="whatsapp" data-prop={p.id}>
+                  <a className="bio-ask" href={waLink(`¡Hola! Vi en Instagram: ${title} en ${p.barrio}, ${price}. ¿Sigue disponible?\n${abs(`/propiedad/${propSlug(p)}`)}`)} target="_blank" rel="noopener noreferrer" aria-label={`Consultar por WhatsApp: ${title}`} data-track="whatsapp" data-prop={p.id}>
                     <IconWhatsapp size={18} /> Consultar
                   </a>
                 )}

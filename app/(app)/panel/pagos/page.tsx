@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { requireBusiness } from '@/lib/server/auth';
 import { db, now } from '@/lib/server/db';
-import { CHARGE_STATUS, expireListings, money, payInfo, prices, statement } from '@/lib/server/billing';
+import { CHARGE_STATUS, expireListings, money, payInfo, prices, refreshPacks, statement } from '@/lib/server/billing';
 import { mpEnabled } from '@/lib/server/mp';
-import { buyForListing, payWithMP } from '@/lib/server/actions/pagos';
+import { launch, ownerFreeAvailable } from '@/lib/server/launch';
+import { buyForListing, buyRefresh, payWithMP } from '@/lib/server/actions/pagos';
 import { CopyBtn, ReceiptForm } from '@/components/app/ReceiptForm';
 import { Kpi } from '@/components/app/Charts';
 import { STATUS_LABEL } from '@/lib/plans';
+import { bumpBalance } from '@/lib/server/bumps';
 
 export const metadata: Metadata = { title: 'Pagos' };
 
@@ -24,6 +26,10 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
   const pay = payInfo();
   const pr = prices();
   const mp = mpEnabled();
+  const ownerFree = ownerFreeAvailable(biz.id, biz.kind);
+  const facturas = new Map((db().prepare("SELECT id, charge_id, token, tipo, pv, numero FROM invoices WHERE business_id = ? AND status = 'ok'").all(biz.id) as { id: number; charge_id: number; token: string; tipo: number; pv: number; numero: number }[]).map((i) => [i.charge_id, i]));
+  const rp = refreshPacks();
+  const bal = bumpBalance(biz);
   const focus = Number(sp.c) || 0;
   const t = now();
   const listings = db().prepare(
@@ -63,6 +69,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
                     </div>
                   </div>
                   <div className="amt">{money(c.amount)}<div><span className={`pill ${c.status === 'pagado' ? '' : c.status === 'informado' ? 'b' : late || c.status === 'rechazado' ? 'w' : 'n'}`}>{late ? 'Vencido' : CHARGE_STATUS[c.status]}</span></div></div>
+                  {facturas.get(c.id) && <div className="act"><a className="small" href={`/factura/${facturas.get(c.id)!.id}?t=${facturas.get(c.id)!.token}`} target="_blank">Ver factura ↗</a></div>}
                   {c.status === 'rechazado' && c.reject_reason && <div className="act err">Motivo: {c.reject_reason}</div>}
                   {(open || c.status === 'informado') && (
                     <div className="act" style={{ display: 'grid', gap: 8 }}>
@@ -97,6 +104,18 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
             {mp && <p className="small" style={{ margin: 0, color: '#ead9e0' }}>También podés pagar con Mercado Pago y se activa al instante.</p>}
           </section>
 
+          <section className="card" aria-label="Refresh" id="refresh">
+            <h2>Refresh: subí tus propiedades</h2>
+            <p className="small muted" style={{ margin: 0 }}>
+              Cada refresh vuelve a poner una propiedad arriba de todo en &quot;Más nuevas&quot;, cuando vos quieras.
+              {bal.included ? ` Tu plan trae ${bal.included} por mes (te quedan ${bal.leftPlan}).` : ''} Los que comprás aparte no vencen{bal.extra ? `: tenés ${bal.extra}` : ''}.
+            </p>
+            <form action={buyRefresh} className="buy">
+              <button className="btn btn-line" name="pack" value="s"><b>{money(pr.refresh_s)}</b><span>{rp.s} refresh</span></button>
+              <button className="btn btn-primary" name="pack" value="l"><b>{money(pr.refresh_l)}</b><span>{rp.l} refresh</span></button>
+            </form>
+          </section>
+
           <section className="card" aria-label="Avisos por 30 días">
             <h2>Publicá por aviso</h2>
             <p className="small muted" style={{ margin: 0 }}>Como en los clasificados: pagás un aviso y queda publicado 30 días. Sin plan ni permanencia.</p>
@@ -116,7 +135,11 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
                       </>
                     ) : (
                       <>
-                        <button className="btn btn-line" name="kind" value={l.status === 'vencida' ? 'renov' : 'aviso'}><b>{money(l.status === 'vencida' ? pr.renov : pr.aviso)}</b><span>{l.status === 'vencida' ? 'Renovar 30 días' : 'Aviso simple 30 días'}</span></button>
+                        {l.status !== 'vencida' && ownerFree ? (
+                          <button className="btn btn-primary" name="kind" value="aviso"><b>Gratis</b><span>Tu primer aviso, {launch().owner_free_days} días</span></button>
+                        ) : (
+                          <button className="btn btn-line" name="kind" value={l.status === 'vencida' ? 'renov' : 'aviso'}><b>{money(l.status === 'vencida' ? pr.renov : pr.aviso)}</b><span>{l.status === 'vencida' ? 'Renovar 30 días' : 'Aviso simple 30 días'}</span></button>
+                        )}
                         <button className="btn btn-primary" name="kind" value="aviso_dest"><b>{money(pr.aviso_dest)}</b><span>Destacado 30 días</span></button>
                       </>
                     )}

@@ -10,6 +10,21 @@ export type HomeContent = {
   zonas: { title: string; sub: string };
   destacados: { show: boolean; title: string; note: string; items: Featured[] };
   novedades: { show: boolean; eyebrow: string; title: string };
+  vistos: { show: boolean; title: string };
+  puntuados: { show: boolean; title: string };
+  /** Opiniones de inmoya (del sitio): las aprobadas, o una invitación a dejar la primera. */
+  opiniones: { show: boolean; title: string };
+  descubri: { show: boolean; title: string };
+  negocios: { show: boolean; title: string };
+  zonas2: { show: boolean; title: string };
+  social: { instagram: string; show: boolean; posts: string[] };
+  franquicia: { show: boolean; title: string; text: string };
+  sumate: { show: boolean; title: string; text: string; inmoTitle: string; inmoText: string };
+  inmos2: { show: boolean; title: string };
+  /** Fila aparte con los alquileres temporarios: las demás filas no los muestran. */
+  temporarios: { show: boolean; eyebrow: string; title: string };
+  /** Orden de las filas de la portada (ids de HOME_SECTIONS). */
+  orden: { ids: string[] };
   servicios: { show: boolean; eyebrow: string; title: string; sub: string; items: Service[] };
   inmos: { show: boolean; eyebrow: string; title: string; text: string; cta: string };
 };
@@ -34,6 +49,18 @@ export const HOME_DEFAULT: HomeContent = {
     ],
   },
   novedades: { show: true, eyebrow: 'Al día', title: 'Lo nuevo de esta semana' },
+  vistos: { show: true, title: 'Lo más visto' },
+  puntuados: { show: true, title: 'Mejor puntuadas' },
+  opiniones: { show: true, title: 'Qué dicen de inmoya' },
+  descubri: { show: true, title: 'Descubrí' },
+  negocios: { show: true, title: 'Servicios y comercios' },
+  zonas2: { show: true, title: 'Por zona' },
+  social: { instagram: 'inmoya.arg', show: true, posts: [] },
+  franquicia: { show: true, title: 'Llevá InmoYa a tu zona', text: 'Buscamos socios en cada ciudad y provincia. Te contamos las condiciones.' },
+  inmos2: { show: true, title: 'Por inmobiliaria' },
+  temporarios: { show: true, eyebrow: 'Por días o semanas', title: 'Alquileres temporarios' },
+  sumate: { show: true, title: 'Sumá tu propiedad, tu negocio o tu servicio. Ya.', text: 'Publicás en minutos y te ve toda la gente que está buscando casa.', inmoTitle: '¿Tenés inmo? ¿Gestionás propiedades?', inmoText: 'Traé todas tus propiedades de tu sistema o de otros portales en un toque, y elegí el plan que te sirva.' },
+  orden: { ids: ['destacados', 'nuevos', 'sumate', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'opiniones', 'instagram', 'franquicia', 'temporarios'] },
   servicios: {
     show: true,
     eyebrow: 'Después de encontrar casa',
@@ -55,6 +82,38 @@ export const HOME_DEFAULT: HomeContent = {
     text: 'Conectás tu sistema o cargás a mano. Sumás tus videos, reels y recorridos 360 con un link. Recibís consultas con el perfil del interesado y ves estadísticas de cada aviso: visitas, desde dónde, cuánto tiempo y qué botones tocaron.',
     cta: 'Sumar mi negocio en 1 minuto',
   },
+};
+
+/** Filas de la portada que se pueden ordenar desde Portada y textos. */
+export const HOME_SECTIONS: { id: string; label: string; last?: boolean }[] = [
+  { id: 'destacados', label: 'Destacados' },
+  { id: 'nuevos', label: 'Lo nuevo (incluye las que usaron refresh)' },
+  { id: 'sumate', label: 'Banner Sumá lo tuyo (casa, negocio, servicio)' },
+  { id: 'vistos', label: 'Lo más visto (últimos 30 días)' },
+  { id: 'puntuados', label: 'Mejor puntuadas (sale cuando haya 3 con opiniones)' },
+  { id: 'zonas', label: 'Por zona (pestañas por zona)' },
+  { id: 'inmos', label: 'Por inmobiliaria (pestañas por inmobiliaria o dueño)' },
+  { id: 'descubri', label: 'Descubrí (al azar, cambia en cada visita)' },
+  { id: 'negocios', label: 'Servicios y comercios (lo último sumado)' },
+  { id: 'opiniones', label: 'Opiniones de inmoya (las aprobadas; si no hay, invita a dejar la primera)' },
+  { id: 'instagram', label: 'Instagram de InmoYa' },
+  { id: 'franquicia', label: 'Banner Franquiciá InmoYa' },
+  { id: 'temporarios', label: 'Alquileres temporarios (aparte, las demás filas no los muestran)', last: true },
+];
+
+/** Orden válido: lo guardado primero y, al final, cualquier fila nueva que no estuviera. */
+export const homeOrder = (ids: string[] | undefined) => {
+  const ok = HOME_SECTIONS.map((x) => x.id);
+  const out = (ids ?? []).filter((x, i, a) => ok.includes(x) && a.indexOf(x) === i);
+  // Una fila nueva que no estaba en lo guardado entra después de la que la precede de fábrica.
+  // Las marcadas last (temporarios) entran al final de todo.
+  for (const x of ok) {
+    if (out.includes(x)) continue;
+    if (HOME_SECTIONS.find((s) => s.id === x)?.last) { out.push(x); continue; }
+    const prev = ok.slice(0, ok.indexOf(x)).reverse().find((y) => out.includes(y));
+    out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, x);
+  }
+  return out;
 };
 
 /** Mezcla lo guardado con los valores de fábrica (sección por sección). */

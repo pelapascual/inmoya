@@ -14,7 +14,7 @@ import { abs, ldJson } from '@/lib/seo';
 
 export const revalidate = 60;
 
-const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'activo'").get(slug) as Business | undefined;
+const getBiz = (slug: string) => db().prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'activo' AND kind != 'gestion'").get(slug) as Business | undefined;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const b = getBiz((await params).slug);
@@ -52,7 +52,7 @@ export default async function BizPage({ params }: { params: Promise<{ slug: stri
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {wa && <a className="btn btn-dark" href={`https://wa.me/${wa}?text=${encodeURIComponent('Hola! Los encontré en inmoya.')}`} target="_blank" rel="noopener noreferrer" data-track="whatsapp" data-label={b.name}><IconWhatsapp size={16} /> WhatsApp</a>}
+          {wa && <a className="btn btn-dark" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hola! Los encontré en inmoya.\n${abs(`/inmobiliaria/${b.slug}`)}`)}`} target="_blank" rel="noopener noreferrer" data-track="whatsapp" data-label={b.name}><IconWhatsapp size={16} /> WhatsApp</a>}
           {b.instagram && <a className="btn btn-line" href={`https://www.instagram.com/${b.instagram}/`} target="_blank" rel="noopener noreferrer" data-track="instagram"><IconInstagram size={16} /> @{b.instagram}</a>}
           {b.website && <a className="btn btn-line" href={b.website} target="_blank" rel="noopener noreferrer nofollow">Sitio web</a>}
           <ShareButton path={`/inmobiliaria/${b.slug}`} title={`${b.name} en inmoya`} text={`Mirá ${b.name} en inmoya: ${props.length} ${props.length === 1 ? 'propiedad' : 'propiedades'}`} campaign={b.kind || 'negocio'} />

@@ -13,8 +13,8 @@ type B = {
 const COLORS = ['#13212C', '#0B7A5E', '#4A1530', '#C2410C', '#1D4ED8', '#6D28D9'];
 const money = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR');
 
-export function BannerForm({ mode, prices, reach, b, bizs = [], advertiser = '' }: {
-  mode: 'admin' | 'negocio'; prices: Record<string, number>; reach: Record<string, number>; b?: B; bizs?: { id: number; name: string }[]; advertiser?: string;
+export function BannerForm({ mode, prices, reach, b, bizs = [], advertiser = '', iva = false }: {
+  mode: 'admin' | 'negocio'; prices: Record<string, number>; reach: Record<string, number>; b?: B; bizs?: { id: number; name: string }[]; advertiser?: string; iva?: boolean;
 }) {
   const [state, action, pending] = useActionState(mode === 'admin' ? adminSaveBanner : requestBanner, undefined);
   const [kind, setKind] = useState<'imagen' | 'texto'>(b?.kind ?? 'imagen');
@@ -188,7 +188,7 @@ export function BannerForm({ mode, prices, reach, b, bizs = [], advertiser = '' 
             </label>
             {slots.map((s) => <div key={s} className="bn-q"><span>{SLOTS.find((x) => x.id === s)?.name}</span><b>{money((prices[s] ?? 0) * months)}</b></div>)}
             {q.off > 0 && <div className="bn-q off"><span>Descuento por {months} meses</span><b>− {money(q.base - q.total)}</b></div>}
-            <div className="bn-q tot"><span>Total {mode === 'negocio' ? '(+ IVA)' : ''}</span><b>{money(q.total)}</b></div>
+            <div className="bn-q tot"><span>Total {mode === 'negocio' && iva ? '(+ IVA)' : ''}</span><b>{money(q.total)}</b></div>
             <p className="small muted" style={{ margin: 0 }}>{people ? `Estos espacios se vieron ${people.toLocaleString('es-AR')} veces en los últimos 30 días.` : 'Espacios nuevos: todavía no hay historial de vistas.'}{zonas.length ? ' Al segmentar por zona, lo ve solo quien busca ahí.' : ''}</p>
             {state?.error && <div className="err" role="alert">{state.error}</div>}
             <button className="btn btn-primary" disabled={pending || !slots.length}>

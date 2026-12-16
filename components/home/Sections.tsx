@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { DEFAULT_PLANS } from '@/lib/plans';
+import { ivaLabel } from '@/lib/server/payconf';
+import { founderSlots, launch } from '@/lib/server/launch';
 import { CreditSim } from './CreditSim';
 import type { HomeContent } from '@/lib/home-content';
 
@@ -58,6 +60,16 @@ export function InmosSection({ i }: { i: HomeContent['inmos'] }) {
             <h1 className="h2" style={{ fontSize: 32, color: 'var(--malbec)' }}>{h.inmos.title}</h1>
             <p style={{ margin: 0, color: '#4A2238' }}>{h.inmos.text}</p>
           </div>
+          {(() => { const s = founderSlots(); const lz = launch(); return (<>
+            {s.open && (
+              <div className="founder-banner" style={{ flex: '1 1 100%' }}>
+                <b>⭐ Socio fundador: quedan {s.left} de {s.cap} lugares</b>
+                <span>Plan completo gratis hasta el {s.until.split('-').reverse().join('/')} y después {s.pct}% off con precio congelado {s.months} meses.</span>
+                <Link className="btn btn-primary sm" href="/sumate?tipo=inmobiliaria">Quiero mi lugar</Link>
+              </div>
+            )}
+            {lz.free_on && <p className="small" style={{ flex: '1 1 100%', margin: 0 }}>Y si no querés plan: hasta {lz.free_limit} avisos publicados gratis.</p>}
+          </>); })()}
           <div style={{ flex: '1 1 420px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
             <div className="panel" style={{ padding: 14, border: 'none' }}>
               <strong style={{ display: 'block' }}>Aviso suelto</strong>
@@ -66,7 +78,7 @@ export function InmosSection({ i }: { i: HomeContent['inmos'] }) {
             {DEFAULT_PLANS.filter((p) => ['basico', 'pro', 'full', 'inmo'].includes(p.id)).map((p) => (
               <div key={p.id} className="panel" style={{ padding: 14, border: p.id === 'pro' ? '2px solid var(--malbec)' : 'none' }}>
                 <strong style={{ display: 'block' }}>{p.name}</strong>
-                <span className="small">$ {p.price.toLocaleString('es-AR')}/mes + IVA · {p.limit == null ? 'avisos ilimitados' : `hasta ${p.limit} avisos`}{p.featured ? ` · ${p.featured} destacados` : ''}</span>
+                <span className="small">$ {p.price.toLocaleString('es-AR')}/mes{ivaLabel()} · {p.limit == null ? 'avisos ilimitados' : `hasta ${p.limit} avisos`}{p.featured ? ` · ${p.featured} destacados` : ''}</span>
               </div>
             ))}
           </div>

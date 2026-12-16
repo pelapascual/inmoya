@@ -28,7 +28,7 @@ export const placeLine = (barrio: string, zona: string) =>
   !barrio ? zona : !zona || barrio.toLowerCase().includes(zona.toLowerCase()) ? barrio : `${barrio}, ${zona}`;
 
 export interface PostData {
-  op: 'venta' | 'alquiler';
+  op: 'venta' | 'alquiler' | 'temporario';
   tipo: string;
   /** "Casa de 3 dormitorios" */
   title: string;
@@ -57,7 +57,7 @@ const tag = (s: string) =>
 export function postHashtags(d: PostData) {
   const td = tipoDef(d.tipo);
   const t = tag(td.short).slice(1);
-  const op = d.op === 'venta' ? 'venta' : 'alquiler';
+  const op = d.op === 'venta' ? 'venta' : d.op === 'temporario' ? 'alquilertemporario' : 'alquiler';
   const list = [
     '#mendoza',
     tag(d.zona),
@@ -77,7 +77,7 @@ export function postHashtags(d: PostData) {
 /** Texto listo para pegar en Instagram. */
 export function postCaption(d: PostData, o: { bioUrl?: string } = {}) {
   const lines = [
-    `${d.op === 'venta' ? '🏡 EN VENTA' : '🔑 EN ALQUILER'} · ${d.title}`,
+    `${d.op === 'venta' ? '🏡 EN VENTA' : d.op === 'temporario' ? '🌄 TEMPORARIO' : '🔑 EN ALQUILER'} · ${d.title}`,
     `📍 ${placeLine(d.barrio, d.zona)}`,
     `💲 ${d.price}`,
     '',

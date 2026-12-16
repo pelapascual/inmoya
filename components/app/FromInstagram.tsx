@@ -6,7 +6,7 @@ import { parseCaption } from '@/lib/caption-parse';
 // "¿Ya la publicaste en Instagram?": la inmobiliaria pega el texto del posteo y Moya completa la ficha.
 // No le pide nada a Instagram: solo lee el texto pegado. Las fotos se suben igual que siempre.
 
-export function FromInstagram({ init: base, bizInstagram, bizName }: { init: ListingInit; bizInstagram: string | null; bizName: string }) {
+export function FromInstagram({ init: base, bizInstagram, bizName, offZones, offBarrios, regions }: { init: ListingInit; bizInstagram: string | null; bizName: string; offZones?: string[]; offBarrios?: string[]; regions?: string[] }) {
   const [init, setInit] = useState(base);
   const [n, setN] = useState(0);
   const [text, setText] = useState('');
@@ -72,7 +72,7 @@ export function FromInstagram({ init: base, bizInstagram, bizName }: { init: Lis
           </p>
         )}
       </section>
-      <ListingForm key={n} init={init} bizInstagram={bizInstagram} bizName={bizName} />
+      <ListingForm key={n} init={init} bizInstagram={bizInstagram} bizName={bizName} offZones={offZones} offBarrios={offBarrios} regions={regions} />
     </>
   );
 }

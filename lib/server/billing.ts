@@ -6,6 +6,7 @@ import { DATA_DIR, db, getSetting, now, tx } from './db';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { activateBanner } from './banners';
 import { logFeatured } from './featured';
+import { planCost } from './launch';
 
 // Cobros de inmoya. Hoy: transferencia a un alias (Lemon) con comprobante y aprobación manual.
 // Mercado Pago queda armado (lib/server/mp.ts) y se prende desde el super admin cuando haya credenciales.
@@ -16,22 +17,36 @@ export type Charge = {
   receipt: string | null; note: string | null; reject_reason: string | null; mp_id: string | null;
   informed_at: number | null; paid_at: number | null; created_at: number;
 };
-export type ChargeKind = 'plan' | 'aviso' | 'aviso_dest' | 'renov' | 'destacado' | 'publicidad' | 'otro';
+export type ChargeKind = 'plan' | 'aviso' | 'aviso_dest' | 'renov' | 'destacado' | 'publicidad' | 'refresh' | 'gestion' | 'otro';
 export type ChargeStatus = 'pendiente' | 'informado' | 'pagado' | 'rechazado' | 'anulado';
 
 export const CHARGE_STATUS: Record<ChargeStatus, string> = {
   pendiente: 'A pagar', informado: 'Comprobante enviado', pagado: 'Pagado', rechazado: 'Comprobante rechazado', anulado: 'Anulado',
 };
 
-export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number };
-export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000 };
+export type Prices = { aviso: number; aviso_dest: number; renov: number; destacado: number; refresh_s: number; refresh_l: number; gestion: number; gestion_off: number; gestion_trial: number };
+// gestion: precio de lista del abono mensual de inmoya Gestión (Pela, 13 dic 2026: $ 200.000 con 50% off de lanzamiento);
+// gestion_off: descuento en % (0 = sin descuento); gestion_trial: días de prueba gratis.
+export const DEFAULT_PRICES: Prices = { aviso: 3000, aviso_dest: 9500, renov: 3000, destacado: 3000, refresh_s: 3000, refresh_l: 7500, gestion: 200000, gestion_off: 50, gestion_trial: 30 };
+/** Packs de refresh que se compran aparte (cantidad y precio se editan en Super admin → Cobros). */
+export type RefreshPacks = { s: number; l: number; cooldown_h: number };
+export const DEFAULT_PACKS: RefreshPacks = { s: 10, l: 30, cooldown_h: 24 };
+export const refreshPacks = (): RefreshPacks => ({ ...DEFAULT_PACKS, ...getSetting<Partial<RefreshPacks>>('refresh_packs', {}) });
 export const prices = () => ({ ...DEFAULT_PRICES, ...getSetting<Partial<Prices>>('prices', {}) });
+/** Abono de inmoya Gestión: precio de lista, descuento y lo que se cobra. */
+export function gestionPrice() {
+  const p = prices();
+  const off = Math.max(0, Math.min(100, p.gestion_off || 0));
+  return { list: p.gestion, off, final: Math.round((p.gestion * (100 - off)) / 100) };
+}
 
 export type PayInfo = { alias: string; holder: string; bank: string; cvu: string; cuit: string; mp_on: boolean; due_days: number };
 export const payInfo = (): PayInfo => ({ alias: '', holder: '', bank: 'Lemon', cvu: '', cuit: '', mp_on: false, due_days: 10, ...getSetting<Partial<PayInfo>>('pay', {}) });
 
 const DAY = 864e5;
 const MONTH = 30 * DAY;
+/** Página donde se paga un cobro: los de inmoya Gestión tienen la suya. */
+export const payPath = (kind?: string | null) => (kind === 'gestion' ? '/gestion/pagos' : '/panel/pagos');
 export const money = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR');
 
 export function createCharge(c: { bizId: number; kind: ChargeKind; concept: string; amount: number; listingId?: number | null; period?: string | null; meta?: unknown; dueDays?: number }) {
@@ -59,7 +74,8 @@ function applyEffect(c: Charge) {
   if ((c.kind === 'aviso' || c.kind === 'aviso_dest' || c.kind === 'renov') && c.listing_id) {
     const l = db().prepare('SELECT l.status, l.paid_until, b.verified FROM listings l JOIN businesses b ON b.id = l.business_id WHERE l.id = ?').get(c.listing_id) as { status: string; paid_until: number | null; verified: number } | undefined;
     if (!l) return;
-    const until = Math.max(t, l.paid_until ?? 0) + MONTH;
+    const days = (c.meta ? (JSON.parse(c.meta) as { days?: number }).days : 0) || 30;
+    const until = Math.max(t, l.paid_until ?? 0) + days * DAY;
     const live = ['activa', 'reservada'].includes(l.status);
     const status = live ? l.status : l.verified ? 'activa' : 'revision';
     db().prepare('UPDATE listings SET paid_until = ?, status = ?, published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ?').run(until, status, t, t, c.listing_id);
@@ -76,9 +92,18 @@ function applyEffect(c: Charge) {
       logFeatured(c.listing_id, (l.featured_until ?? 0) > t ? 'extension' : 'alta', 'pago', until);
     }
   }
+  if (c.kind === 'refresh') {
+    const meta = c.meta ? (JSON.parse(c.meta) as { n?: number }) : {};
+    if (meta.n && meta.n > 0) db().prepare('UPDATE businesses SET bump_credits = bump_credits + ? WHERE id = ?').run(Math.round(meta.n), c.business_id);
+  }
   if (c.kind === 'publicidad') {
     const meta = c.meta ? (JSON.parse(c.meta) as { banner?: number }) : {};
     if (meta.banner) activateBanner(meta.banner);
+  }
+  if (c.kind === 'gestion') {
+    const b = db().prepare('SELECT gestion_until FROM businesses WHERE id = ?').get(c.business_id) as { gestion_until: number | null };
+    const until = Math.max(t, b.gestion_until ?? 0) + MONTH;
+    db().prepare("UPDATE businesses SET gestion_status = 'activa', gestion_until = ? WHERE id = ?").run(until, c.business_id);
   }
   if (c.kind === 'plan') {
     const meta = c.meta ? (JSON.parse(c.meta) as { plan?: string }) : {};
@@ -86,6 +111,8 @@ function applyEffect(c: Charge) {
     const until = Math.max(t, b.plan_until ?? 0) + MONTH;
     if (meta.plan) db().prepare('UPDATE businesses SET plan = ?, plan_until = ? WHERE id = ?').run(meta.plan, until, c.business_id);
     else db().prepare('UPDATE businesses SET plan_until = ? WHERE id = ?').run(until, c.business_id);
+    // Si estaba pausado por falta de pago, vuelve todo a estar publicado.
+    db().prepare("UPDATE listings SET status = 'activa', paused_by = NULL, updated_at = ? WHERE business_id = ? AND paused_by = 'impago' AND status = 'pausada'").run(t, c.business_id);
   }
 }
 
@@ -94,18 +121,60 @@ export function expireListings() {
   return db().prepare("UPDATE listings SET status = 'vencida', updated_at = ? WHERE paid_until IS NOT NULL AND paid_until < ? AND status IN ('activa','reservada','revision')").run(now(), now()).changes;
 }
 
+/**
+ * Planes impagos: si pasaron los días de gracia desde que venció el plan, se pausan los avisos que dependen del plan
+ * (los avisos sueltos pagados aparte siguen). Vuelven solos cuando entra el pago. Solo si el interruptor está prendido.
+ */
+export function pauseUnpaid(graceDays: number) {
+  const t = now();
+  const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
+  const free = getSetting<string[]>('free_plans', []);
+  const bizs = db().prepare("SELECT id, plan, plan_until FROM businesses WHERE status = 'activo' AND plan_until IS NOT NULL AND plan_until < ?").all(t - graceDays * DAY) as { id: number; plan: string }[];
+  const paused: number[] = [];
+  for (const b of bizs) {
+    const p = plans.find((x) => x.id === b.plan);
+    if (!p || !p.price || free.includes(p.id)) continue;
+    const n = db().prepare(
+      "UPDATE listings SET status = 'pausada', paused_by = 'impago', updated_at = ? WHERE business_id = ? AND status IN ('activa','reservada') AND (paid_until IS NULL OR paid_until < ?)",
+    ).run(t, b.id, t).changes;
+    if (n) paused.push(b.id);
+  }
+  return paused;
+}
+
 /** Cuota mensual de cada negocio con plan pago (una sola por mes, aunque se toque dos veces). */
 export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)) {
   const plans = getSetting<Plan[]>('plans', DEFAULT_PLANS);
   const free = getSetting<string[]>('free_plans', []);
-  const bizs = db().prepare("SELECT id, plan FROM businesses WHERE status = 'activo'").all() as { id: number; plan: string }[];
+  const bizs = db().prepare("SELECT id, plan, settings FROM businesses WHERE status = 'activo'").all() as { id: number; plan: string; settings: string }[];
   const [y, m] = period.split('-').map(Number);
   const label = new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
   let n = 0;
   for (const b of bizs) {
     const p = plans.find((x) => x.id === b.plan);
     if (!p || !p.price || free.includes(p.id)) continue;
-    if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}`, amount: p.price, period, meta: { plan: p.id } })) n++;
+    const sub = (() => { try { return (JSON.parse(b.settings || '{}') as { mp_sub?: { status?: string } }).mp_sub; } catch { return undefined; } })();
+    if (sub?.status === 'authorized') continue; // la cuota la genera el débito automático cuando entra
+    const c = planCost(b.settings, p.id, p.price, new Date(y, m - 1, 1).getTime());
+    if (!c.cash) {
+      // Fundador en su período gratis, 100% bonificado o canje: no se cobra en plata, se anota y el plan sigue vivo.
+      if (c.why !== 'socio fundador' && !db().prepare('SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ?').get(b.id, period)) {
+        db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, p.id, p.price, 0, c.canje, c.why, now());
+        const pu = (db().prepare('SELECT plan_until FROM businesses WHERE id = ?').get(b.id) as { plan_until: number | null }).plan_until;
+        db().prepare('UPDATE businesses SET plan_until = ? WHERE id = ?').run(Math.max(now(), pu ?? 0) + MONTH, b.id);
+      }
+      continue;
+    }
+    if (c.cash < p.price && c.why && !db().prepare('SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ?').get(b.id, period))
+      db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, p.id, p.price, c.cash, 0, c.why, now());
+    if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}${c.why ? ` (${c.why})` : ''}`, amount: c.cash, period, meta: { plan: p.id } })) n++;
+  }
+  // inmoya Gestión: abono aparte para los que lo contrataron (la prueba gratis no genera cuota).
+  const gpr = gestionPrice();
+  const gp = gpr.final;
+  if (gp > 0) {
+    const ges = db().prepare("SELECT id FROM businesses WHERE status = 'activo' AND gestion_status = 'activa'").all() as { id: number }[];
+    for (const b of ges) if (createCharge({ bizId: b.id, kind: 'gestion', concept: `inmoya Gestión · ${label}${gpr.off ? ` (${gpr.off}% off)` : ''}`, amount: gp, period })) n++;
   }
   return n;
 }
@@ -126,7 +195,11 @@ export function waNumber(raw: string | null) {
   if (d.startsWith('00')) d = d.slice(2);
   if (d.startsWith('0')) d = d.slice(1);
   if (!d.startsWith('54')) d = '54' + d;
-  if (!d.startsWith('549')) d = '549' + d.slice(2).replace(/^(\d{2,4})15/, '$1');
+  if (!d.startsWith('549')) {
+    // El 15 de los celulares solo se saca si está (característica + 15 + número = 12 dígitos). Sin esto, 261 555 1234 se rompía.
+    const r = d.slice(2);
+    d = '549' + (r.length === 12 ? r.replace(/^(\d{2,4})15/, '$1') : r);
+  }
   return d;
 }
 
@@ -146,7 +219,7 @@ export function statementText(biz: { id: number; name: string }, site = process.
     `Después subí el comprobante en ${site.replace(/\/$/, '')}/panel/pagos y listo.`,
     '¡Gracias!',
     '',
-    `Tip: instalá inmoya Negocios en tu celu y enterate de cada consulta al instante: ${site.replace(/\/$/, '')}/panel?instalar=1`,
+    `Tip: instalá la app de inmoya en tu celu y enterate de cada consulta al instante: ${site.replace(/\/$/, '')}/panel?instalar=1`,
   ].filter((l, i, a) => l || a[i - 1]).join('\n');
 }
 

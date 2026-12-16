@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { landingSitemap } from '@/components/seo/LandingPage';
-import { propSlug } from '@/lib/data';
+import { ZONES, propSlug } from '@/lib/data';
 import { abs } from '@/lib/seo';
 import { publicProps } from '@/lib/server/listings';
 import { db } from '@/lib/server/db';
+import { geoNow } from '@/lib/server/geo-state';
 
 // Lista de todas las páginas que queremos en Google, con los avisos reales.
 // Las propiedades de ejemplo no van: Google solo tiene que ver avisos reales.
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+  const off = geoNow().offZones;
   const out: MetadataRoute.Sitemap = [
     { url: abs('/'), lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: abs('/buscar'), lastModified: now, changeFrequency: 'daily', priority: 0.8 },
@@ -19,6 +21,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: abs('/publica-tu-casa'), changeFrequency: 'monthly', priority: 0.6 },
     { url: abs('/servicios'), changeFrequency: 'monthly', priority: 0.4 },
     { url: abs('/para-inmobiliarias'), changeFrequency: 'monthly', priority: 0.4 },
+    { url: abs('/app'), changeFrequency: 'monthly', priority: 0.4 },
+    { url: abs('/barrios'), changeFrequency: 'weekly', priority: 0.7 },
+    { url: abs('/negocios'), changeFrequency: 'weekly', priority: 0.6 },
+    ...['/tasacion', '/calculadoras', '/calculadoras/alquiler', '/calculadoras/escritura', '/seguridad'].map((p) => ({ url: abs(p), changeFrequency: 'monthly' as const, priority: 0.5 })),
+    ...['/terminos', '/anunciantes', '/privacidad', '/cookies'].map((p) => ({ url: abs(p), changeFrequency: 'yearly' as const, priority: 0.1 })),
+    ...ZONES.filter((z) => !off.includes(z.id)).map((z) => ({ url: abs(`/barrios/${z.id}`), changeFrequency: 'weekly' as const, priority: 0.7 })),
+    { url: abs('/semana'), changeFrequency: 'weekly', priority: 0.6 },
+    { url: abs('/franquicias'), changeFrequency: 'monthly', priority: 0.3 },
+    { url: abs('/opiniones'), changeFrequency: 'weekly', priority: 0.4 },
   ];
   try {
     for (const l of landingSitemap()) out.push({ url: abs(l.path), lastModified: now, changeFrequency: 'daily', priority: l.path.split('/').length <= 3 ? 0.9 : 0.7 });

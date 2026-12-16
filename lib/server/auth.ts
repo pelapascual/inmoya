@@ -9,6 +9,7 @@ export interface Business {
   id: number; owner_id: number; name: string; slug: string; kind: string; country: string; province: string; region: string;
   zones: string; whatsapp: string | null; email: string | null; instagram: string | null; website: string | null; about: string | null;
   logo: string | null; cuit: string | null; matricula: string | null; plan: string; verified: number; status: string; settings: string; created_at: number;
+  import_off?: number;
 }
 
 const COOKIE = 'iy_s';
@@ -77,8 +78,12 @@ export async function currentUser(): Promise<User | null> {
   return u;
 }
 
+/** El negocio de la cuenta: el suyo propio o, si no tiene, el que administra junto con el dueño (tabla business_admins). */
 export const businessOf = (userId: number) =>
-  (db().prepare('SELECT * FROM businesses WHERE owner_id = ? ORDER BY id LIMIT 1').get(userId) as Business | undefined) ?? null;
+  (db().prepare(
+    `SELECT * FROM businesses WHERE owner_id = ? OR id IN (SELECT business_id FROM business_admins WHERE user_id = ?)
+     ORDER BY owner_id = ? DESC, id LIMIT 1`,
+  ).get(userId, userId, userId) as Business | undefined) ?? null;
 
 export async function requireUser() {
   const u = await currentUser();
@@ -86,7 +91,7 @@ export async function requireUser() {
   return u;
 }
 
-export async function requireBusiness() {
+export async function requireBusiness(noBiz = '/sumate') {
   const u = await requireUser();
   // Un super admin puede entrar "como" un negocio para ayudarlo (cookie iy_as).
   if (u.role === 'admin') {
@@ -97,7 +102,7 @@ export async function requireBusiness() {
     }
   }
   const b = businessOf(u.id);
-  if (!b) redirect('/sumate');
+  if (!b) redirect(noBiz);
   return { user: u, biz: b, impersonating: false };
 }
 

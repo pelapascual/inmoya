@@ -1,12 +1,32 @@
-import { allProps, conv, native, avgM2 } from './data';
+import { fitsPeople } from './capacity';
+import { ZONES, allProps, conv, freshDays, native, avgM2 } from './data';
 import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
+import { fromMap, meters } from './geo-map';
 import type { Currency, Op, Prop, Tipo, ZoneId } from './types';
 import { ATTRS, isTipo, tipoDef } from './tipos';
 import { isFree, opFrom, tempInfo } from './temporario';
+import { ORIENTS, normOrient, orientFromText, type Orient } from './orient';
 
 export type Extra = 'cochera' | 'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'priv' | 'drop';
-export type Sort = 'rel' | 'asc' | 'desc' | 'm2' | 'new';
+export type Sort = 'rel' | 'cerca' | 'new' | 'asc' | 'desc' | 'm2' | 'sup' | 'baja' | 'vistas' | 'puntaje';
+export const SORTS: Sort[] = ['rel', 'cerca', 'new', 'asc', 'desc', 'm2', 'sup', 'baja', 'vistas', 'puntaje'];
+
+/** Punto desde donde medir "Más cerca mío": la ubicación del celular o una zona elegida a mano. */
+export interface Origin {
+  lat: number;
+  lon: number;
+  /** De dónde salió: 'gps' (el navegador) o el id de la zona elegida. */
+  from: 'gps' | ZoneId;
+}
+
+/** Datos para ordenar que no van en la URL: el punto de partida (privado) y las vistas de los últimos 30 días. */
+export interface SortCtx {
+  origin?: Origin | null;
+  views?: Record<number, number>;
+}
+
+export { ORIENTS };
 
 export const EXTRAS: [Extra, string][] = [
   ['cochera', 'Cochera'],
@@ -21,6 +41,8 @@ export const EXTRAS: [Extra, string][] = [
 
 export interface Filters {
   op: Op;
+  /** Región (slug): las propiedades y zonas que se muestran. Gran Mendoza si no se dice. */
+  region?: string;
   cur: Currency;
   tipo: Tipo | 'all';
   zonas: ZoneId[];
@@ -29,6 +51,8 @@ export interface Filters {
   pmin: number | null;
   pmax: number | null;
   extras: Extra[];
+  /** Orientaciones aceptadas (cualquiera de ellas). Vacío = no importa. */
+  orient: Orient[];
   sort: Sort;
   q: string;
   /** Qué tiene que tener cerca (a menos de 1 km): súper, escuela, opciones sin TACC, etc. */
@@ -53,6 +77,7 @@ export const freshFilters = (op: Op = 'venta'): Filters => ({
   pmin: null,
   pmax: null,
   extras: [],
+  orient: [],
   sort: 'rel',
   q: '',
   near: [],
@@ -73,7 +98,10 @@ export function filtersFromParams(sp: SP): Filters {
   const tipo = sp.get('tipo');
   if (isTipo(tipo)) f.tipo = tipo;
   const z = sp.get('zonas');
-  if (z) f.zonas = z.split(',').filter(Boolean) as ZoneId[];
+  if (z) f.zonas = z.split(',').filter((id) => ZONES.some((x) => x.id === id)) as ZoneId[];
+  const reg = sp.get('region');
+  f.region = reg && ZONES.some((x) => x.region === reg) ? reg : f.zonas.length ? ZONES.find((x) => x.id === f.zonas[0])!.region : 'gran-mendoza';
+  f.zonas = f.zonas.filter((id) => ZONES.find((x) => x.id === id)!.region === f.region);
   f.barrio = sp.get('barrio') ?? '';
   f.dorm = Number(sp.get('dorm') ?? 0) || 0;
   const pmin = sp.get('pmin');
@@ -82,8 +110,10 @@ export function filtersFromParams(sp: SP): Filters {
   f.pmax = pmax ? Number(pmax) : null;
   const ex = sp.get('ex');
   if (ex) f.extras = ex.split(',').filter(Boolean) as Extra[];
+  const or = sp.get('orient');
+  if (or) f.orient = [...new Set(or.split(',').map(normOrient).filter((x): x is Orient => !!x))];
   const sort = sp.get('sort') as Sort | null;
-  if (sort && ['rel', 'asc', 'desc', 'm2', 'new'].includes(sort)) f.sort = sort;
+  if (sort && SORTS.includes(sort)) f.sort = sort;
   f.q = sp.get('q') ?? '';
   const ce = sp.get('cerca');
   if (ce) f.near = ce.split(',').filter((c) => PLACE_CATS.some((x) => x.id === c));
@@ -107,12 +137,14 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   const defCur = f.op === 'venta' ? 'USD' : 'ARS';
   if (f.cur && f.cur !== defCur) p.set('cur', f.cur);
   if (f.tipo && f.tipo !== 'all') p.set('tipo', f.tipo);
+  if (f.region && f.region !== 'gran-mendoza') p.set('region', f.region);
   if (f.zonas?.length) p.set('zonas', f.zonas.join(','));
   if (f.barrio) p.set('barrio', f.barrio);
   if (f.dorm) p.set('dorm', String(f.dorm));
   if (f.pmin != null) p.set('pmin', String(f.pmin));
   if (f.pmax != null) p.set('pmax', String(f.pmax));
   if (f.extras?.length) p.set('ex', f.extras.join(','));
+  if (f.orient?.length) p.set('orient', f.orient.join(','));
   if (f.sort && f.sort !== 'rel') p.set('sort', f.sort);
   if (f.q) p.set('q', f.q);
   if (f.near?.length) p.set('cerca', f.near.join(','));
@@ -132,6 +164,7 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPrice?: boolean } = {}) {
   if (p.op !== f.op) return false;
+  if ((p.region || 'gran-mendoza') !== (f.region || 'gran-mendoza')) return false;
   // "Todos" muestra todos los tipos: casas, terrenos, fincas, locales, galpones, hoteles, cocheras...
   if (f.tipo !== 'all' && p.tipo !== f.tipo) return false;
   if (f.ax.length && !f.ax.every((k) => { const v = p.attrs?.[k]; return v === true || (typeof v === 'string' && v !== '' && v !== 'Sin derecho') || (typeof v === 'number' && v > 0); })) return false;
@@ -143,10 +176,12 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
   if (!opts.skipPrice && f.pmin != null && dp < f.pmin) return false;
   if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
+  if (f.orient?.length && !f.orient.includes(normOrient(p.orient) as Orient)) return false;
   if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
+  // "Somos X": que entren (cálculo por dormitorios, m² y baños, o huéspedes en temporarios).
+  if (f.hues && !fitsPeople(p, f.hues)) return false;
   if (f.op === 'temporario') {
     const t = tempInfo(p);
-    if (f.hues && t.huespedes && t.huespedes < f.hues) return false;
     if (f.llegada && !isFree(t.busy, f.llegada, Math.max(1, f.noches || t.minNoches))) return false;
     if (f.llegada && f.noches && f.noches < t.minNoches) return false;
   }
@@ -161,9 +196,25 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
 export const NEAR_KM = 1;
 export const nearKm = (p: Prop, cat: string) => spotsOf(cat).reduce((m, o) => Math.min(m, km(p, o)), 99);
 
-const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - p.days / 20 + (p.credito ? 0.5 : 0);
+const relevance = (p: Prop) => (p.drop ? 2 : 0) + (p.src > 1 ? 1 : 0) - freshDays(p) / 20 + (p.credito ? 0.5 : 0);
 
-export function search(f: Filters): Prop[] {
+/** Coordenadas de una propiedad: las reales si se ubicó la dirección; si no, las aproximadas del dibujo (solo Gran Mendoza). */
+export function propCoords(p: Prop): { lat: number; lon: number } | null {
+  if (p.lat && p.lon) return { lat: p.lat, lon: p.lon };
+  if ((p.region || 'gran-mendoza') === 'gran-mendoza') return fromMap(p.x, p.y);
+  return null;
+}
+
+/** Distancia en km desde el punto de partida (99999 si no se puede saber: van al final). */
+export function distFrom(p: Prop, o: Origin): number {
+  const c = propCoords(p);
+  return c ? meters(o, c) / 1000 : 99999;
+}
+
+/** Superficie para comparar: la más grande entre cubierta, terreno y hectáreas. */
+export const surface = (p: Prop) => Math.max(p.m2 || 0, p.m2t || 0, Number(p.attrs?.ha ?? 0) * 10000);
+
+export function search(f: Filters, ctx: SortCtx = {}): Prop[] {
   const list = allProps().filter((p) => passes(p, f));
   const dp = (p: Prop) => displayPrice(p, f.cur);
   const m2r = (p: Prop) => (p.m2 ? p.price / p.m2 / (avgM2(p.op, p.zona) || 1) : 9);
@@ -172,7 +223,14 @@ export function search(f: Filters): Prop[] {
     asc: (a, b) => dp(a) - dp(b),
     desc: (a, b) => dp(b) - dp(a),
     m2: (a, b) => m2r(a) - m2r(b),
-    new: (a, b) => a.days - b.days,
+    new: (a, b) => freshDays(a) - freshDays(b),
+    // Sin punto de partida todavía (esperando el permiso), queda como relevancia.
+    cerca: ctx.origin ? (a, b) => distFrom(a, ctx.origin!) - distFrom(b, ctx.origin!) : (a, b) => relevance(b) - relevance(a),
+    sup: (a, b) => surface(b) - surface(a),
+    // Las que más bajaron (en %) primero; las que no bajaron siguen por relevancia.
+    baja: (a, b) => b.drop / (b.price + b.drop || 1) - a.drop / (a.price + a.drop || 1) || relevance(b) - relevance(a),
+    vistas: (a, b) => (ctx.views?.[b.id] ?? 0) - (ctx.views?.[a.id] ?? 0) || relevance(b) - relevance(a),
+    puntaje: (a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (b.rating?.n ?? 0) - (a.rating?.n ?? 0) || relevance(b) - relevance(a),
   };
   return list.sort(sorters[f.sort]);
 }
@@ -187,6 +245,10 @@ export const ZONE_WORDS: Record<ZoneId, string[]> = {
   maipu: ['maipu', 'russell', 'coquimbito', 'luzuriaga'],
   chacras: ['chacras'],
   lujan: ['lujan', 'vistalba', 'drummond', 'carrodilla', 'perdriel'],
+  nvacba: ['nueva cordoba', 'guemes', 'cordoba'],
+  cerro: ['cerro de las rosas', 'urca', 'villa belgrano'],
+  brc: ['bariloche', 'melipal'],
+  llao: ['llao', 'colonia suiza'],
 };
 
 export function parseNatural(text: string, prev: Filters): { next: Filters; got: string[] } {
@@ -194,18 +256,23 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
   const got: string[] = [];
   let next: Filters = { ...prev };
   if (/temporari|por (dia|noche)|escapada|vacacion|finde largo|fin de semana largo|airbnb|cabana/.test(t)) {
-    next = { ...freshFilters('temporario'), extras: next.extras, near: next.near, tipo: next.tipo === 'Quinta' ? 'all' : next.tipo };
+    next = { ...freshFilters('temporario'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo === 'Quinta' ? 'all' : next.tipo };
     got.push('temporario');
-    const h = t.match(/(\d+)\s*(personas|huespedes|pax)/);
-    if (h) { next.hues = Math.min(30, Number(h[1])); got.push(h[1] + ' personas'); }
     const n = t.match(/(\d+)\s*noches?/);
     if (n) { next.noches = Math.min(60, Number(n[1])); got.push(n[1] + ' noches'); }
   } else if (/alquil|renta/.test(t)) {
-    next = { ...freshFilters('alquiler'), extras: next.extras, near: next.near, tipo: next.tipo };
+    next = { ...freshFilters('alquiler'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('alquiler');
   } else if (/compr|venta|vend/.test(t)) {
-    next = { ...freshFilters('venta'), extras: next.extras, near: next.near, tipo: next.tipo };
+    next = { ...freshFilters('venta'), region: next.region, extras: next.extras, near: next.near, tipo: next.tipo };
     got.push('compra');
+  }
+  {
+    // "somos 4", "para 5 personas", "familia de 3", "2 adultos y 2 chicos"
+    const ad = t.match(/(\d+)\s*adultos?(?:\s*y\s*(\d+)\s*(?:chicos|ninos|nenes|hijos|menores))?/);
+    const h = ad ? null : t.match(/(?:somos|para|familia de|grupo de)\s*(\d+)(?:\s*(?:personas|huespedes|pax|adultos))?|(\d+)\s*(?:personas|huespedes|pax)/);
+    const n = ad ? Number(ad[1]) + Number(ad[2] || 0) : h ? Number(h[1] || h[2]) : 0;
+    if (n > 0 && n <= 30 && !(h && /para \d+\s*(dorm|amb|auto|coch)/.test(t))) { next.hues = n; got.push(n + (n === 1 ? ' persona' : ' personas')); }
   }
   const otros: [Tipo, RegExp, string][] = [
     ['Fondo', /fondo de comercio|\bllave\b/, 'fondo de comercio'],
@@ -253,8 +320,13 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     next.dorm = Math.min(4, Number(d[1]));
     got.push(d[1] + '+ dorm.');
   }
-  const zs = (Object.keys(ZONE_WORDS) as ZoneId[]).filter((id) => ZONE_WORDS[id].some((w) => t.includes(w)));
+  let zs = (Object.keys(ZONE_WORDS) as ZoneId[]).filter((id) => ZONE_WORDS[id].some((w) => t.includes(w)));
+  // Si nombró una zona de otra región (Córdoba, Bariloche), manda esa región.
+  const reg = (id: ZoneId) => ZONES.find((x) => x.id === id)!.region;
+  const otra = zs.find((id) => reg(id) !== 'gran-mendoza');
+  if (otra) zs = zs.filter((id) => reg(id) === reg(otra));
   if (zs.length) {
+    next.region = reg(zs[0]);
     next.zonas = zs;
     next.barrio = '';
     got.push(zs.length + (zs.length > 1 ? ' zonas' : ' zona'));
@@ -268,6 +340,11 @@ export function parseNatural(text: string, prev: Filters): { next: Filters; got:
     ['credito', /credito|hipotec/],
     ['priv', /privado|cerrado|country/],
   ];
+  // "orientación norte", "que dé al norte", "frente al noreste"
+  {
+    const o = orientFromText(t);
+    if (o && !(next.orient ?? []).includes(o)) { next.orient = [...(next.orient ?? []), o]; got.push('orientación ' + o.toLowerCase()); }
+  }
   ex.forEach(([k, re]) => {
     if (re.test(t) && !next.extras.includes(k)) {
       next.extras = [...next.extras, k];

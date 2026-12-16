@@ -10,11 +10,13 @@ import { Filters, filtersFromParams, filtersToQuery, freshFilters, parseNatural,
 import { ZONE_ART } from '@/lib/zone-art';
 import { ZoneArt } from '../ZoneArt';
 import { track } from '@/lib/track';
+import { Mic } from './Mic';
+import { moyaFaq, moyaRewrite, type MoyaCfg } from '@/lib/moya';
 import { attrsLine, tipoDef } from '@/lib/tipos';
 
-type Msg = { from: 'bot' | 'me'; text: string; ids?: number[] };
+type Msg = { from: 'bot' | 'me'; text: string; ids?: number[]; link?: string };
 const STEPS = ['op', 'tipo', 'dorm', 'zona', 'precio', 'extras', 'done'] as const;
-type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: boolean; close?: boolean; btc?: boolean; owner?: 'venta' | 'alquiler' }];
+type Opt = [string, Partial<Filters> & { x?: Extra; done?: boolean; restart?: boolean; close?: boolean; btc?: boolean; owner?: 'venta' | 'alquiler' | 'temporario' }];
 
 function question(step: number, f: Filters) {
   switch (STEPS[step]) {
@@ -30,7 +32,7 @@ function question(step: number, f: Filters) {
 
 function options(step: number, f: Filters): Opt[] {
   switch (STEPS[step]) {
-    case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }], ['Temporario', { op: 'temporario' }], ['Vender', { owner: 'venta' }], ['Poner en alquiler', { owner: 'alquiler' }]];
+    case 'op': return [['Comprar', { op: 'venta' }], ['Alquilar', { op: 'alquiler' }], ['Temporario', { op: 'temporario' }], ['Vender', { owner: 'venta' }], ['Poner en alquiler', { owner: 'alquiler' }], ['Poner en temporario', { owner: 'temporario' }]];
     case 'tipo': return [['Casa', { tipo: 'Casa' }], ['Departamento', { tipo: 'Depto' }], ['PH', { tipo: 'PH' }], ['Fin de semana', { tipo: 'Quinta' }], ['Terreno', { tipo: 'Terreno' }], ['Finca', { tipo: 'Finca' }], ['Campo', { tipo: 'Estancia' }], ['Bodega', { tipo: 'Bodega' }], ['Local', { tipo: 'Local' }], ['Oficina', { tipo: 'Oficina' }], ['Consultorio', { tipo: 'Consultorio' }], ['Fondo de comercio', { tipo: 'Fondo' }], ['Galpón', { tipo: 'Galpon' }], ['Fábrica', { tipo: 'Industria' }], ['Hangar', { tipo: 'Hangar' }], ['Hotel o cabañas', { tipo: 'Hotel' }], ['Edificio', { tipo: 'Edificio' }], ['Cochera', { tipo: 'Cochera' }], ['Me da igual', { tipo: 'all' }]];
     case 'dorm': return [['1', { dorm: 1 }], ['2', { dorm: 2 }], ['3', { dorm: 3 }], ['4 o más', { dorm: 4 }]];
     case 'zona': return [...ZONES.map((z): Opt => [z.name, { zonas: [z.id] }]), ['Me da igual', { zonas: [] }], ['No sé, ayudame', { btc: true }]];
@@ -45,11 +47,11 @@ function options(step: number, f: Filters): Opt[] {
 }
 
 // Igual que en la portada: los que buscan siguen con preguntas; los dueños van a publicar.
-const OP_Q = '¿Qué querés hacer: comprar, alquilar, vender o poner en alquiler?';
+const OP_Q = '¿Qué querés hacer: comprar, alquilar, un temporario, vender o poner en alquiler (por mes o temporario)?';
 const HELLO: Msg = { from: 'bot', text: '¡Hola! Soy Moya. Te ayudo a buscar entre todas las propiedades del sitio o a publicar la tuya.\nTambién podés escribirme, tipo "casa 3 dorm en Godoy Cruz hasta 150 mil dólares".\n' + OP_Q };
 // "Quiero vender mi casa", "alquilo mi depto", "publicar mi propiedad"...
 const OWNER_RX = /\b(vend(o|er|é|emos)|tasar|publicar|poner(la|lo)? en alquiler|alquil(o|ar|ás|é) (mi|nuestr[oa])|mi (casa|depto|departamento|propiedad|terreno|ph|local) en (venta|alquiler))\b/i;
-const ownerOp = (t: string): 'venta' | 'alquiler' => (/vend|tasar|en venta/i.test(t) ? 'venta' : /alquil/i.test(t) ? 'alquiler' : 'venta');
+const ownerOp = (t: string): 'venta' | 'alquiler' | 'temporario' => (/vend|tasar|en venta/i.test(t) ? 'venta' : /temporari|por (d[ií]a|noche)|airbnb/i.test(t) ? 'temporario' : /alquil/i.test(t) ? 'alquiler' : 'venta');
 
 export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose: () => void; ask: { text: string; n: number } | null }) {
   useLive();
@@ -59,6 +61,14 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
   const [f, setF] = useState<Filters>(() => (path === '/buscar' ? filtersFromParams(sp) : freshFilters()));
   const [step, setStep] = useState(0);
   const [msgs, setMsgs] = useState<Msg[]>([HELLO]);
+  const moya = useRef<MoyaCfg | null>(null);
+  useEffect(() => {
+    fetch('/api/moya').then((r) => (r.ok ? r.json() : null)).then((c: MoyaCfg | null) => {
+      if (!c) return;
+      moya.current = c;
+      if (c.saludo) setMsgs((xs) => (xs.length === 1 && xs[0] === HELLO ? [{ ...HELLO, text: c.saludo + '\n' + OP_Q }] : xs));
+    }).catch(() => {});
+  }, []);
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
@@ -144,11 +154,11 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
     else botSay({ from: 'bot', text: `Van ${search(next).length} opciones. ${question(s, next)}` });
   };
 
-  const toOwner = (op: 'venta' | 'alquiler') => {
+  const toOwner = (op: 'venta' | 'alquiler' | 'temporario') => {
     track('ya_owner', { op });
     botSay({
       from: 'bot',
-      text: (op === 'venta' ? '¡Buenísimo, vendamos tu propiedad!' : '¡Buenísimo, pongamos tu propiedad en alquiler!') +
+      text: (op === 'venta' ? '¡Buenísimo, vendamos tu propiedad!' : op === 'temporario' ? '¡Buenísimo, pongamos tu propiedad como alquiler temporario!' : '¡Buenísimo, pongamos tu propiedad en alquiler!') +
         '\nPublicás como dueño directo: creás tu cuenta en un minuto, cargás fotos y datos, y las consultas te llegan a vos. Te llevo.',
     });
     setStep(STEPS.length - 1);
@@ -167,9 +177,17 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
       toOwner(ownerOp(text));
       return;
     }
-    const { next, got } = parseNatural(text, f);
+    // Lo que le enseñaron desde el super admin: preguntas frecuentes y palabras nuevas.
+    const faq = moya.current ? moyaFaq(text, moya.current) : null;
+    if (faq) {
+      track('ya_faq', { name: faq.claves.split(',')[0].trim() });
+      botSay({ from: 'bot', text: faq.resp, link: faq.link });
+      return;
+    }
+    const { next, got } = parseNatural(moya.current ? moyaRewrite(text, moya.current) : text, f);
     track('ya_text', { text, understood: got });
     if (!got.length) {
+      track('ya_miss', { text });
       botSay({ from: 'bot', text: 'No te entendí del todo. Probá con algo como "depto 2 dorm en Ciudad hasta 900 mil pesos", o usá los botones.' });
       return;
     }
@@ -219,9 +237,10 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
         </button>
       </div>
       <div className="ya-log" ref={log} aria-live="polite">
+        <p className="ya-ai-note">Soy un asistente automático y puedo equivocarme. Mis sugerencias no son asesoramiento; confirmá todo con el anunciante.</p>
         {msgs.map((m, i) => (
           <div key={i} style={{ display: 'contents' }}>
-            <div className={'bub ' + (m.from === 'bot' ? 'bot' : 'me')}>{m.text}</div>
+            <div className={'bub ' + (m.from === 'bot' ? 'bot' : 'me')}>{m.text}{m.link && <> <Link href={m.link} onClick={onClose} className="ya-faq-link">Ver más →</Link></>}</div>
             {m.ids?.map((id, j) => {
               const p = propById(id)!;
               const cur = f.cur;
@@ -255,8 +274,13 @@ export default function YaPanel({ open, onClose, ask }: { open: boolean; onClose
       <form className="row" style={{ padding: '10px 12px 12px', gap: 8, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); send(); }}>
         <label htmlFor="ya-in" className="sr-only">Escribile a Moya</label>
         <input ref={input} id="ya-in" className="input" style={{ flex: 1, minWidth: 0, borderRadius: 12 }} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ej: casa con pileta en Chacras" autoComplete="off" />
+        <Mic
+          onText={(t, final) => (final ? (setDraft(''), send(t)) : setDraft(t))}
+          onFail={(why) => botSay({ from: 'bot', text: why })}
+        />
         <button className="btn btn-primary" type="submit">Enviar</button>
       </form>
     </section>
   );
 }
+

@@ -1,11 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { priceLines } from './PropertyCard';
-import { Stories } from './Stories';
+import { FotosGaleria, Portada, QrBox } from './Gallery';
+import { MediaCard } from './ExternalMedia';
+import { Badges, FavButton, priceLines } from './PropertyCard';
+import { ZoneShapes } from './ZoneArt';
+import { galleryPhotos } from '@/lib/gallery';
+import { Resenas } from './Resenas';
+import { capacity, capLabel } from '@/lib/capacity';
 import { IconInstagram, IconWhatsapp } from './Icons';
 import { Seg } from './Seg';
 import { ShareButton } from './ShareButton';
 import { ZONE_ART } from '@/lib/zone-art';
+import { regionName } from '@/lib/geo';
+import { SITE_URL } from '@/lib/seo';
 import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
@@ -20,6 +27,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const isV = p.op === 'venta';
   const isT = p.op === 'temporario';
   const zn = zoneName(p.zona);
+  const cap = capacity(p);
   const { main, alt } = priceLines(p, cur);
   const bAvg = avgM2Barrio(p.op, p.barrio);
   const zAvg = avgM2(p.op, p.zona);
@@ -49,7 +57,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     `${tipoLargo(p.tipo)} de ${p.amb} ambientes en ${p.barrio}, ${zn}.`,
     `${p.m2} m² cubiertos${p.m2t > p.m2 ? ` sobre ${p.m2t} m² totales` : ''}, con ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'} y ${p.baths} ${p.baths > 1 ? 'baños' : 'baño'}.`,
     extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
-    `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, orientación ${p.orient.toLowerCase()}, calefacción por ${p.calef.toLowerCase()}.`,
+    `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, ${p.orient ? `orientación ${p.orient.toLowerCase()}, ` : ''}calefacción por ${p.calef.toLowerCase()}.`,
     p.priv ? 'Dentro de barrio privado con seguridad las 24 horas.' : '',
     p.op === 'alquiler' ? (p.amob ? 'Se alquila amoblado.' : 'Se alquila sin muebles.') : '',
     isT ? `Para ${tempInfo(p).huespedes || p.dorms * 2 || 2} personas, mínimo ${tempInfo(p).minNoches} ${tempInfo(p).minNoches > 1 ? 'noches' : 'noche'}.` : '',
@@ -67,7 +75,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     ['Baños', String(p.baths)],
     ['Cocheras', String(p.cochera)],
     ['Antigüedad', p.antig === 0 ? 'A estrenar' : p.antig + ' años'],
-    ['Orientación', p.orient],
+    ...(p.orient ? ([['Orientación', p.orient]] as [string, string][]) : []),
     ...(p.piso ? ([['Piso', p.piso + 'º']] as [string, string][]) : []),
   ];
   const yes = (on: boolean, label: string) => ({ on, label });
@@ -77,21 +85,51 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     isV ? yes(p.credito, 'Apto crédito hipotecario') : yes(p.amob, 'Amoblado'),
   ];
   const waNum = (p.business?.whatsapp || '').replace(/\D/g, '');
-  const wa = (name: string) => `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.`)}`;
+  const link = `${SITE_URL}/propiedad/${propSlug(p)}`;
+  const wa = (name: string) => `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.\n${link}`)}`;
+
+  const fotos = galleryPhotos(p.photos, p.photoMeta, p.title || propTitle(p));
 
   return (
     <article aria-label="Ficha de la propiedad">
-      <Stories p={p} onClose={onClose} priceLabel={main} />
+      <Portada
+        photos={fotos}
+        title={`${p.title || propTitle(p)} · ${p.barrio}`}
+        propId={p.id}
+        fallback={
+          <div className="gal-art" style={{ background: ZONE_ART[p.zona].bg }}>
+            <svg viewBox="-80 -66 160 94" aria-hidden="true">
+              <ZoneShapes id={p.zona} scale={1.25} />
+            </svg>
+            <span className="slide-note">Ilustración de la zona · acá van las fotos de quien publica</span>
+          </div>
+        }
+        overlay={
+          <>
+            <div className="gal-badges"><Badges p={p} /></div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <FavButton id={p.id} />
+              {onClose && <button className="close-x" style={{ position: 'static' }} onClick={onClose} aria-label="Cerrar ficha">×</button>}
+            </div>
+          </>
+        }
+      />
       <div className="ficha-body">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
           <div>
-            <div className="small">{p.barrio}, {zn} · Gran Mendoza</div>
+            {!p.business && <div className="demo-band demo-band-ficha">DEMO · Esta es una propiedad de ejemplo para mostrar cómo funciona inmoya. No está a la venta.</div>}
+            <div className="small">{p.barrio}, {zn} · {regionName(p.region)}</div>
             <h1 className="display" style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 3vw, 34px)' }}>
               {p.title || propTitle(p)} {OP_TXT[p.op].en}
             </h1>
             <div className="tiny" style={{ marginTop: 4 }}>
               Código INY-{1000 + p.id} · {p.days === 0 ? 'publicada hoy' : p.days === 1 ? 'publicada ayer' : `publicada hace ${p.days} días`} {p.business ? '' : `· ${120 + ((p.id * 37) % 400)} visitas esta semana`}
             </div>
+            {cap && (
+              <div className="cap-pill" title={cap.manual || cap.hues ? 'Dato cargado por quien publica' : 'Calculado por dormitorios, metros y baños'}>
+                <span aria-hidden="true">{'👤'.repeat(Math.min(cap.max, 6))}{cap.max > 6 ? '+' : ''}</span> {capLabel(cap)}
+              </div>
+            )}
           </div>
           <div className="stats">
             {stats.map(([k, v]) => (
@@ -117,10 +155,20 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               ))}
             </div>
           </div>
+          <FotosGaleria photos={fotos} title={`${p.title || propTitle(p)} · ${p.barrio}`} propId={p.id} />
           <div>
             <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>Descripción</h3>
             <p style={{ margin: 0, lineHeight: 1.65, color: '#3C3755' }}>{desc}</p>
           </div>
+          {p.media.length > 0 && (
+            <div>
+              <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Videos y recorridos</h3>
+              <div className="ficha-media">
+                {p.media.map((m) => <MediaCard key={m.url} link={m} zone={p.zona} propId={p.id} />)}
+              </div>
+            </div>
+          )}
+          {p.business && <Resenas propId={p.id} />}
           {forHome && <div className="bars">
             <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Precio del m² comparado</h3>
             {[
@@ -160,7 +208,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             </div>
             <a href="#" className="btn btn-primary" style={{ marginTop: 8 }} data-track="agendar_visita" data-prop={p.id}>Agendar visita</a>
             <div style={{ display: 'flex', gap: 8 }}>
-              <ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
+              <span hidden data-share data-path={`/propiedad/${propSlug(p)}`} data-title={`${p.title || propTitle(p)} · inmoya`} data-text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} data-campaign={p.op} data-prop={p.id} /><ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
               <a href="#" className="btn btn-line" style={{ flex: 1 }} data-track="alerta_precio" data-prop={p.id}>Avisame si baja</a>
             </div>
           </div>}
@@ -191,6 +239,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               );
             })}
           </div>
+          <QrBox path={`/propiedad/${propSlug(p)}`} kind={p.tipo === 'Fondo' ? 'este negocio' : 'esta propiedad'} campaign={p.op} propId={p.id} />
           {p.business && <LeadForm p={p} />}
           <div className="box">
             <strong>Ubicación aproximada</strong>
@@ -203,8 +252,13 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               </circle>
               <circle cx={p.x} cy={p.y} r={8} fill="#17153B" stroke="#fff" strokeWidth={3} />
             </svg>
-            <span className="small">{p.calle}, {p.barrio}. La dirección exacta la pasa la inmobiliaria.</span>
+            <span className="small">{p.calle}, {p.barrio}. Ubicación aproximada: la dirección exacta la pasa el anunciante.</span>
           </div>
+          <p className="ficha-legal">
+            {p.business && <>Aviso publicado por <b>{p.business.name}</b>{p.business.matricula ? <> · Matrícula {p.business.matricula}</> : p.business.kind === 'particular' ? ' · Dueño directo' : ''}. </>}
+            Este aviso lo publica y gestiona el anunciante, que es responsable de la información, fotos y precio. inmoya es solo un medio de publicidad y visualización: no es dueño, no gestiona ni intermedia esta propiedad y no verifica los datos. Antes de pagar o firmar, visitá la propiedad y pedí la documentación.{' '}
+            <a href="/terminos">Términos</a> · <a href={`mailto:hola@inmoya.com.ar?subject=${encodeURIComponent('Denunciar aviso INY-' + (1000 + p.id))}`}>Denunciar aviso</a>
+          </p>
         </div>
       </div>
     </article>
@@ -241,6 +295,8 @@ function LeadForm({ p }: { p: Prop }) {
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} />
           <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? 'Enviando…' : 'Enviar consulta'}</button>
           {state === 'error' && <span className="tiny" style={{ color: 'var(--sun-d)' }}>No se pudo enviar. Probá de nuevo o escribí por WhatsApp.</span>}
+          <p className="lead-safe">Tus datos se envían solo a este anunciante para responder tu consulta. <a href="/privacidad">Privacidad</a></p>
+          <p className="lead-safe">🔒 Nunca pagues una seña sin ver la propiedad. <a href="/seguridad">Cómo evitar estafas</a></p>
         </>
       )}
     </form>
@@ -274,7 +330,7 @@ function TempBooking({ p, cur, setCur, wa }: { p: Prop; cur: Currency; setCur: (
   const msg = (name: string) => {
     const base = wa ? wa(name) : '';
     if (!base || !noches) return base;
-    return base.replace(/text=[^&]*/, 'text=' + encodeURIComponent(`Hola ${name}, vi en inmoya el temporario INY-${1000 + p.id} (${p.barrio}). ¿Está libre del ${dm(from)} al ${dm(to)} (${noches} noches) para ${hues} ${hues > 1 ? 'personas' : 'persona'}? Me figura un total de ${fmtC(total, 'ARS')} con limpieza.`));
+    return base.replace(/text=[^&]*/, 'text=' + encodeURIComponent(`Hola ${name}, vi en inmoya el temporario INY-${1000 + p.id} (${p.barrio}). ¿Está libre del ${dm(from)} al ${dm(to)} (${noches} noches) para ${hues} ${hues > 1 ? 'personas' : 'persona'}? Me figura un total de ${fmtC(total, 'ARS')} con limpieza.\n${SITE_URL}/propiedad/${propSlug(p)}`));
   };
   return (
     <div className="box tbook">
@@ -308,7 +364,7 @@ function TempBooking({ p, cur, setCur, wa }: { p: Prop; cur: Currency; setCur: (
       </a>}
       <span className="tiny">{t.sync ? 'Calendario sincronizado con Airbnb/Booking todos los días.' : 'Calendario cargado por el anfitrión.'} La reserva y el pago se arreglan directo con el anfitrión.</span>
       {t.link && <a className="tiny" href={t.link} target="_blank" rel="noopener noreferrer nofollow">También publicado en {(() => { try { return new URL(t.link).hostname.replace(/^www\./, ''); } catch { return 'otro sitio'; } })()}</a>}
-      <ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá este temporario en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${f(p.price)}/noche`} campaign="temporario" prop={p.id} />
+      <span hidden data-share data-path={`/propiedad/${propSlug(p)}`} data-title={`${p.title || propTitle(p)} · inmoya`} data-text={`Mirá este temporario en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${f(p.price)}/noche`} data-campaign="temporario" data-prop={p.id} /><ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá este temporario en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${f(p.price)}/noche`} campaign="temporario" prop={p.id} />
     </div>
   );
 }

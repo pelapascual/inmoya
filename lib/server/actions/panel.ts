@@ -2,19 +2,25 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, getSetting, now, tx } from '../db';
-import { requireBusiness } from '../auth';
+import { requireAdmin, requireBusiness, type Business, type User } from '../auth';
+import { freeCap } from '../launch';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
 import { geocodeListing } from '../geocode';
 import { checkWatches } from '../watches';
+import { bumpListing } from '../bumps';
 import { logFeatured } from '../featured';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
 import { DOLAR, ZONES } from '@/lib/data';
+import { geoShows } from '@/lib/geo-state';
+import { geoNow } from '../geo-state';
 import type { MediaLink } from '@/lib/types';
 import { attrsFor, isTipo, type Attrs } from '@/lib/tipos';
 import type { FormState } from './auth';
 import { opFrom, parseBusy, busyToStr } from '@/lib/temporario';
 import { syncListingIcal } from '../ical';
+import { cleanPhotoMeta, coversFirst } from '@/lib/gallery';
+import { normOrient } from '@/lib/orient';
 
 const num = (v: FormDataEntryValue | null, max = 1e12) => {
   const n = Number(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
@@ -26,10 +32,11 @@ export async function plansNow(): Promise<Plan[]> {
   return getSetting<Plan[]>('plans', DEFAULT_PLANS);
 }
 
-function limits(biz: { plan: string; verified: number }) {
+function limits(biz: { plan: string; verified: number; kind?: string }) {
   const plan = getSetting<Plan[]>('plans', DEFAULT_PLANS).find((p) => p.id === biz.plan) ?? DEFAULT_PLANS[0];
   const unverifiedCap = getSetting<number>('unverified_cap', 5);
-  const cap = plan.limit == null ? Infinity : plan.limit;
+  // Plan gratis de lanzamiento: las inmobiliarias sin plan pueden tener algunos avisos publicados sin pagar.
+  const cap = plan.limit == null ? Infinity : Math.max(plan.limit, plan.price ? 0 : freeCap(biz.kind ?? ''));
   return { plan, cap: biz.verified ? cap : Math.min(cap, unverifiedCap) };
 }
 
@@ -44,11 +51,31 @@ function cleanMedia(raw: string): MediaLink[] {
 }
 
 export async function saveListing(_: FormState, fd: FormData): Promise<FormState> {
-  const { biz } = await requireBusiness();
+  const { user, biz, impersonating } = await requireBusiness();
   const id = Number(fd.get('id')) || 0;
-  const intent = String(fd.get('intent') || 'draft');
   const prev = id ? (db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as ListingRow | undefined) : undefined;
   if (id && !prev) return { error: 'No encontramos esa propiedad.' };
+  // Si el super admin entró "como" el negocio, el cambio queda registrado a su nombre.
+  return writeListing(fd, { biz, prev, editor: impersonating ? user : null });
+}
+
+/**
+ * El super admin edita cualquier propiedad del sitio (de una inmobiliaria, de un dueño directo o importada) desde
+ * su propio panel, con el mismo formulario. No le aplican los topes del plan del negocio y puede cambiarle el estado.
+ */
+export async function adminSaveListing(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const prev = db().prepare('SELECT * FROM listings WHERE id = ?').get(Number(fd.get('id')) || 0) as ListingRow | undefined;
+  if (!prev) return { error: 'No encontramos esa propiedad.' };
+  const biz = db().prepare('SELECT * FROM businesses WHERE id = ?').get(prev.business_id) as Business | undefined;
+  if (!biz) return { error: 'No encontramos el negocio de esa propiedad.' };
+  return writeListing(fd, { biz, prev, editor: user, admin: true });
+}
+
+async function writeListing(fd: FormData, ctx: { biz: Business; prev?: ListingRow; editor: User | null; admin?: boolean }): Promise<FormState> {
+  const { biz, prev, admin } = ctx;
+  const id = prev?.id ?? 0;
+  const intent = String(fd.get('intent') || 'draft');
 
   const op = opFrom(fd.get('op'));
   const rawTipo = fd.get('tipo');
@@ -61,6 +88,12 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     if (d.type === 'num') { const n = Number(String(raw).replace(',', '.')); if (Number.isFinite(n) && n > 0) attrs[d.k] = Math.min(n, 1e12); }
     else if (d.type === 'select') { if (d.options?.includes(String(raw))) attrs[d.k] = String(raw); }
     else attrs[d.k] = String(raw).trim().slice(0, 120);
+  }
+  {
+    // "Ideal para X a Y personas" corregido por el negocio (vacío = automático).
+    const c = (k: string) => Math.min(40, Math.max(0, Math.round(Number(String(fd.get(k) || '').replace(/[^\d]/g, ''))) || 0));
+    const cmin = c('cap_min'), cmax = c('cap_max');
+    if (cmax) { attrs.cap_max = cmax; if (cmin) attrs.cap_min = Math.min(cmin, cmax); }
   }
   if (op === 'temporario') {
     const prevA = prev ? parseJSON<Attrs>(prev.attrs, {}) : {};
@@ -79,12 +112,22 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   }
   const zona = ZONES.some((z) => z.id === fd.get('zona')) ? String(fd.get('zona')) : '';
   if (!zona) return { error: 'Elegí la zona.' };
+  {
+    // Zonas y barrios apagados (o en Próximamente) no reciben avisos nuevos; si ya estaba ahí, se puede seguir editando.
+    const gv = geoNow();
+    const b = txt(fd.get('barrio'), 60) ?? '';
+    const same = prev && prev.zona === zona && (prev.barrio ?? '') === b;
+    if (!same && !geoShows(gv, { zona, barrio: b || undefined })) return { error: 'Esa zona o barrio todavía no está abierto en inmoya. Elegí otro o escribinos.' };
+  }
   let price = num(fd.get('price'));
   const cur = fd.get('currency') === 'ARS' ? 'ARS' : 'USD';
   // El sitio muestra venta en dólares y alquiler en pesos: si lo cargaron en la otra moneda, lo pasamos al dólar de referencia.
   const native = op === 'venta' ? 'USD' : 'ARS';
   if (cur !== native) price = native === 'USD' ? Math.round(price / DOLAR) : Math.round(price * DOLAR);
-  const photos = parseJSON<string[]>(String(fd.get('photos') || '[]'), []).filter((u) => /^\/media\/\d+\/[\w-]+$/.test(u)).slice(0, 30);
+  const photos0 = parseJSON<string[]>(String(fd.get('photos') || '[]'), []).filter((u) => /^\/media\/\d+\/[\w-]+$/.test(u)).slice(0, 30);
+  // Portada (y más adelante espacio) de cada foto. Las portadas van primero: la primera es la de tarjetas y redes.
+  const photoMeta = cleanPhotoMeta(parseJSON<unknown>(String(fd.get('photo_meta') || '{}'), {}), photos0);
+  const photos = coversFirst(photos0, (u) => !!photoMeta[u]?.cover);
   const media = cleanMedia(String(fd.get('media') || '[]'));
   const ig = txt(fd.get('instagram'), 300);
   const feats = Object.fromEntries(FEATS.map(([k]) => [k, fd.get('f_' + k) === 'on']));
@@ -92,12 +135,12 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     op, tipo, zona, title: txt(fd.get('title'), 90), barrio: txt(fd.get('barrio'), 60), calle: txt(fd.get('calle'), 90), price, currency: native,
     exp: num(fd.get('exp')), m2: num(fd.get('m2'), 1e6), m2t: num(fd.get('m2t'), 1e7), amb: num(fd.get('amb'), 50), dorms: num(fd.get('dorms'), 50),
     baths: num(fd.get('baths'), 50), cochera: num(fd.get('cochera'), 50), antig: num(fd.get('antig'), 300), piso: num(fd.get('piso'), 200),
-    calef: txt(fd.get('calef'), 40), orient: txt(fd.get('orient'), 20), description: txt(fd.get('description'), 5000),
+    calef: txt(fd.get('calef'), 40), orient: normOrient(fd.get('orient')) || null, description: txt(fd.get('description'), 5000),
     feats: JSON.stringify(feats), photos: JSON.stringify(photos), media: JSON.stringify(media),
     instagram: ig && /^https:\/\/(www\.)?instagram\.com\//.test(ig) ? ig : null,
     attrs: JSON.stringify(attrs),
   };
-  if (intent === 'publish') {
+  if (intent === 'publish' && !admin) {
     if (!price) return { error: 'Poné el precio para publicar.' };
     if (!photos.length) return { error: 'Subí al menos una foto para publicar.' };
     const { cap, plan } = limits(biz);
@@ -111,10 +154,17 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   let status = prev?.status ?? 'borrador';
   if (intent === 'publish') status = prev?.status === 'activa' || prev?.status === 'reservada' ? prev.status : biz.verified ? 'activa' : 'revision';
   if (intent === 'draft' && (!prev || prev.status === 'borrador' || prev.status === 'rechazada')) status = 'borrador';
+  if (admin) {
+    // El super admin elige el estado a mano (o lo deja como estaba).
+    const want = String(fd.get('status') || '');
+    status = ADMIN_STATUSES.includes(want) || want === prev?.status ? want : prev?.status ?? 'borrador';
+    if (status === 'activa' && !price) return { error: 'Poné el precio para dejarla publicada.' };
+    if (status === 'activa' && !photos.length) return { error: 'Subí al menos una foto para dejarla publicada.' };
+  }
   const t = now();
   const newId = tx(() => {
     const lid = write();
-    db().prepare('UPDATE listings SET attrs = ? WHERE id = ?').run(v.attrs, lid);
+    db().prepare('UPDATE listings SET attrs = ?, photo_meta = ? WHERE id = ?').run(v.attrs, Object.keys(photoMeta).length ? JSON.stringify(photoMeta) : null, lid);
     return lid;
   });
   function write() {
@@ -125,9 +175,11 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
         `UPDATE listings SET op=?, tipo=?, zona=?, title=?, barrio=?, calle=?, price=?, currency=?, exp=?, m2=?, m2t=?, amb=?, dorms=?, baths=?, cochera=?,
          antig=?, piso=?, calef=?, orient=?, description=?, feats=?, photos=?, media=?, instagram=?, status=?, updated_at=?,
          prev_price = CASE WHEN ? < price AND status = 'activa' THEN price ELSE prev_price END,
-         published_at = CASE WHEN ? = 'activa' AND published_at IS NULL THEN ? ELSE published_at END, reject_reason = NULL WHERE id = ?`,
+         published_at = CASE WHEN ? = 'activa' AND published_at IS NULL THEN ? ELSE published_at END,
+         reject_reason = CASE WHEN ? THEN reject_reason ELSE NULL END WHERE id = ?`,
       ).run(v.op, v.tipo, v.zona, v.title, v.barrio, v.calle, v.price, v.currency, v.exp, v.m2, v.m2t, v.amb, v.dorms, v.baths, v.cochera, v.antig, v.piso,
-        v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, status, t, v.price, status, t, prev.id);
+        v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, status, t, v.price, status, t, admin && status === 'rechazada' ? 1 : 0, prev.id);
+      if (ctx.editor) logEdit(prev, { ...v, status }, ctx.editor, t);
       return prev.id;
     }
     return Number(db().prepare(
@@ -140,7 +192,34 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
   if (op === 'temporario' && attrs.t_ical && !attrs.t_busy) await syncListingIcal(newId).catch(() => null);
   if (prev) checkWatches(newId);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);
+  if (admin) {
+    revalidatePath('/admin/publicado');
+    redirect(`/admin/propiedades/${newId}?ok=1`);
+  }
   redirect(`/panel?ok=${intent === 'publish' ? (status === 'activa' ? 'publicada' : 'revision') : 'guardada'}`);
+}
+
+const ADMIN_STATUSES = ['activa', 'revision', 'borrador', 'pausada', 'reservada', 'vendida', 'rechazada'];
+
+/** Qué campos cambió el super admin, en palabras, para el historial de la propiedad. */
+const EDIT_FIELDS: [keyof ListingRow, string][] = [
+  ['op', 'operación'], ['tipo', 'tipo'], ['title', 'título'], ['zona', 'zona'], ['barrio', 'barrio'], ['calle', 'calle'], ['price', 'precio'],
+  ['exp', 'expensas'], ['m2', 'm² cubiertos'], ['m2t', 'm² de terreno'], ['amb', 'ambientes'], ['dorms', 'dormitorios'], ['baths', 'baños'],
+  ['cochera', 'cochera'], ['antig', 'antigüedad'], ['piso', 'piso'], ['calef', 'calefacción'], ['orient', 'orientación'], ['description', 'descripción'],
+  ['feats', 'comodidades'], ['photos', 'fotos'], ['media', 'videos y links'], ['instagram', 'posteo de Instagram'], ['attrs', 'datos del tipo'], ['status', 'estado'],
+];
+function logEdit(prev: ListingRow, next: Record<string, unknown>, editor: User, ts: number) {
+  // Vacío, null, {} y las comodidades en "no" cuentan igual, para no anotar cambios que no hubo.
+  const norm = (x: unknown) => {
+    if (x == null || x === '') return '';
+    const str = String(x);
+    if (!str.startsWith('{')) return str === '[]' ? '' : str;
+    const o = parseJSON<Record<string, unknown>>(str, {});
+    return JSON.stringify(Object.keys(o).sort().filter((k) => o[k] !== false && o[k] != null && o[k] !== '').map((k) => [k, o[k]]));
+  };
+  const changed = EDIT_FIELDS.filter(([k]) => k in next && norm(prev[k]) !== norm(next[k])).map(([, l]) => l);
+  db().prepare('INSERT INTO listing_edits (listing_id, business_id, user_id, author, by_admin, fields, ts) VALUES (?,?,?,?,?,?,?)')
+    .run(prev.id, prev.business_id, editor.id, editor.name?.trim() || editor.email, editor.role === 'admin' ? 1 : 0, JSON.stringify(changed), ts);
 }
 
 export async function setStatus(fd: FormData) {
@@ -151,14 +230,40 @@ export async function setStatus(fd: FormData) {
   if (!l) return;
   if (to === 'borrar') {
     db().prepare('DELETE FROM listings WHERE id = ?').run(id);
-    await deletePhotos(parseJSON<string[]>(l.photos, []));
+    await deletePhotos([...parseJSON<string[]>(l.photos, []), ...parseJSON<{ u: string }[]>(l.photos_held ?? '[]', []).map((h) => h.u)]);
   } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
+    if (to === 'activa' && l.status === 'pausada' && (l as { paused_by?: string | null }).paused_by === 'impago') redirect('/panel?ok=impago');
     if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
-    db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
+    db().prepare('UPDATE listings SET status = ?, paused_by = NULL, updated_at = ? WHERE id = ?').run(to, now(), id);
   }
   checkWatches(id);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
   revalidatePath('/panel');
+  // Se alquiló: le ofrecemos pasarla a inmoya Gestión (con el inquilino y el contrato ya armados).
+  if (to === 'vendida' && l.op === 'alquiler') redirect(`/panel?ok=alquilada&l=${id}`);
+}
+
+/** Pausar o volver a publicar varias juntas (cada negocio, solo las suyas). */
+export async function bulkStatus(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const to = String(fd.get('to'));
+  if (!['pausada', 'activa'].includes(to)) redirect('/panel');
+  const ids = fd.getAll('ids').map(Number).filter(Boolean).slice(0, 500);
+  let n = 0, tope = false;
+  for (const id of ids) {
+    const l = db().prepare('SELECT status, paid_until, paused_by FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { status: string; paid_until: number | null; paused_by: string | null } | undefined;
+    if (!l) continue;
+    if (to === 'pausada' && l.status !== 'activa' && l.status !== 'reservada') continue;
+    if (to === 'activa' && l.status !== 'pausada') continue;
+    if (to === 'activa' && l.paused_by === 'impago') { tope = true; continue; }
+    if (to === 'activa' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) { tope = true; continue; }
+    db().prepare('UPDATE listings SET status = ?, updated_at = ? WHERE id = ?').run(to, now(), id);
+    checkWatches(id);
+    revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+    n++;
+  }
+  revalidatePath('/panel');
+  redirect(tope ? '/panel?ok=limite' : `/panel?ok=${to === 'pausada' ? 'pausadas' : 'activadas'}&n=${n}`);
 }
 
 export async function featureListing(fd: FormData) {
@@ -176,6 +281,18 @@ export async function featureListing(fd: FormData) {
   redirect('/panel?ok=destacada');
 }
 
+/** Refresh: sube la propiedad al principio de las más nuevas. Gasta uno del plan o, si no quedan, uno comprado. */
+export async function bumpAction(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const id = Number(fd.get('id'));
+  const r = bumpListing(biz, id);
+  if (r === 'ok') {
+    revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+    revalidatePath('/', 'layout');
+  }
+  redirect(`/panel?ok=${r === 'ok' ? 'subida' : r}`);
+}
+
 export async function saveBusiness(_: FormState, fd: FormData): Promise<FormState> {
   const { biz } = await requireBusiness();
   const name = txt(fd.get('name'), 80);
@@ -188,6 +305,9 @@ export async function saveBusiness(_: FormState, fd: FormData): Promise<FormStat
     name, (txt(fd.get('whatsapp'), 20) || '').replace(/[^\d+]/g, '') || null, txt(fd.get('email'), 120), ig || null,
     web && /^https?:\/\//.test(web) ? web : null, txt(fd.get('about'), 1500), JSON.stringify(zones), cuit, txt(fd.get('matricula'), 40), biz.id,
   );
+  const iva = [1, 4, 5, 6].includes(Number(fd.get('iva_cond'))) ? Number(fd.get('iva_cond')) : 5;
+  const st = parseJSON<Record<string, unknown>>((db().prepare('SELECT settings FROM businesses WHERE id = ?').get(biz.id) as { settings: string }).settings, {});
+  db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify({ ...st, iva_cond: iva }), biz.id);
   return { ok: cuit && !biz.verified ? 'Guardado. Con el CUIT cargado, el equipo de inmoya revisa tu verificación.' : 'Guardado.' };
 }
 
