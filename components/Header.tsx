@@ -6,6 +6,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { IconClose, IconMenu, IconPhone } from './Icons';
 import { HeaderBell } from './pwa/HeaderBell';
 import { isStandalone } from './pwa/InstallApp';
+import { ModeSwitch } from './ModeSwitch';
+import type { Modo } from '@/lib/modos';
 
 // Menú aprobado por Pela: lo principal es buscar dónde vivir; después temporarios.
 const LINKS = [
@@ -57,6 +59,12 @@ export function Header() {
   // Dentro de la app instalada no tiene sentido ofrecer bajarla.
   const [inApp, setInApp] = useState(false);
   useEffect(() => setInApp(isStandalone()), []);
+  // Si la cuenta tiene negocio, en lugar de "Ingresar" va el selector de modo (Buscar / Publicar / Gestión).
+  const [modos, setModos] = useState<Modo[]>([]);
+  useEffect(() => {
+    fetch('/api/yo').then((r) => (r.ok ? r.json() : null)).then((d) => setModos(Array.isArray(d?.modos) ? d.modos : [])).catch(() => {});
+  }, []);
+  const conModos = modos.length > 1;
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
     on();
@@ -65,7 +73,7 @@ export function Header() {
   }, []);
   return (
     <>
-      <header className={'hdr' + (scrolled ? ' scrolled' : '')}>
+      <header className={'hdr' + (scrolled ? ' scrolled' : '') + (conModos ? ' con-modos' : '')}>
         <div className="wrap hdr-in">
           <Link href="/" className="logo" aria-label="inmoya, inicio">
             inmo<b>ya</b>
@@ -85,10 +93,12 @@ export function Header() {
               </Link>
             )}
             <HeaderBell />
-            <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>
-            <Link href="/publica-tu-casa" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_casa">
-              Publicá tu casa
-            </Link>
+            {conModos ? <ModeSwitch modos={modos} current="buscar" /> : <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>}
+            {!conModos && (
+              <Link href="/publica-tu-casa" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_casa">
+                Publicá tu casa
+              </Link>
+            )}
             <button className="burger" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? <IconClose size={22} /> : <IconMenu size={22} />}
             </button>
@@ -107,8 +117,8 @@ export function Header() {
             <NavLinks onClick={() => setOpen(false)} />
           </Suspense>
           <Link href="/publica-tu-casa" className="btn btn-mint" style={{ marginTop: 20 }} onClick={() => setOpen(false)}>Publicá tu casa</Link>
-          <Link href="/sumate" className="btn btn-line" style={{ marginTop: 10 }} onClick={() => setOpen(false)}>Soy inmobiliaria o negocio</Link>
-          <Link href="/entrar" className="btn btn-line" style={{ marginTop: 10 }} onClick={() => setOpen(false)}>Ingresar</Link>
+          {!conModos && <Link href="/sumate" className="btn btn-line" style={{ marginTop: 10 }} onClick={() => setOpen(false)}>Soy inmobiliaria o negocio</Link>}
+          {!conModos && <Link href="/entrar" className="btn btn-line" style={{ marginTop: 10 }} onClick={() => setOpen(false)}>Ingresar</Link>}
         </nav>
       )}
     </>

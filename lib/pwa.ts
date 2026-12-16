@@ -1,4 +1,6 @@
-// Las tres apps instalables: una para la gente que busca, otra para los negocios y otra para administrar alquileres.
+// La app de inmoya es una sola, con tres modos (Buscar, Publicar y Gestión): ver lib/modos.ts.
+// Abre en /abrir, que lleva al último modo usado. Los manifiestos de Negocios y Gestión quedan solo para
+// quienes ya instalaron esas apps antes de la unificación: siguen andando igual, pero ya no se ofrecen.
 type Manifest = Record<string, unknown>;
 
 const base = {
@@ -15,10 +17,10 @@ const base = {
 export const clientManifest: Manifest = {
   ...base,
   id: '/',
-  name: 'inmoya · Propiedades de Gran Mendoza',
+  name: 'inmoya',
   short_name: 'inmoya',
-  description: 'Todas las propiedades y servicios de tu zona en un solo lugar.',
-  start_url: '/?app=1',
+  description: 'Buscá propiedades y servicios de tu zona. Si tenés negocio, publicá tus avisos y administrá tus alquileres desde la misma app.',
+  start_url: '/abrir?app=1',
   scope: '/',
   icons: [
     { src: '/icons/app-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { SideNav } from '@/components/app/SideNav';
 import { TopBar } from '@/components/app/TopBar';
 import { requireBusiness } from '@/lib/server/auth';
@@ -7,10 +6,10 @@ import { stopImpersonating } from '@/lib/server/actions/panel';
 import { gestionState } from '@/lib/server/gestion';
 import { InstallApp } from '@/components/pwa/InstallApp';
 import { today } from '@/lib/gestion';
+import { modosFor } from '@/lib/modos';
 
 export default async function GestionLayout({ children }: { children: React.ReactNode }) {
   const { user, biz, impersonating } = await requireBusiness('/gestion/alta');
-  const onlyGestion = biz.kind === 'gestion';
   const st = gestionState(biz);
   const on = st.active || user.role === 'admin';
   const d = today();
@@ -43,9 +42,7 @@ export default async function GestionLayout({ children }: { children: React.Reac
     : [{ href: '/gestion/activar', label: 'Mi cuenta' }, { href: '/gestion/pagos', label: 'Pagos', count: c.debt }];
   return (
     <>
-      <TopBar email={user.email} admin={user.role === 'admin'}>
-        <span className="ges-tag">Gestión</span>
-        {!onlyGestion && <Link href="/panel" className="ges-back">← inmoya Negocios</Link>}
+      <TopBar email={user.email} admin={user.role === 'admin'} modos={modosFor(biz.kind)} modo="gestion">
         {impersonating && (
           <form action={stopImpersonating} className="row" style={{ background: 'var(--gold)', color: 'var(--ink)', borderRadius: 10, padding: '4px 10px', fontSize: 13 }}>
             Viendo como <b>{biz.name}</b> <button className="btn sm btn-dark" style={{ minHeight: 28 }}>Volver al admin</button>
