@@ -11,6 +11,7 @@ import { StatePill } from '@/components/gestion/Wa';
 import { billLabel, catLabel, fmtDate, fmtPeriod, money, today } from '@/lib/gestion';
 import { PortalInstall } from '@/components/gestion/PortalInstall';
 import { reportToken } from '@/lib/server/reports';
+import { SITE_URL } from '@/lib/seo';
 import { addMonths } from '@/lib/gestion';
 
 // App del inquilino, con la marca de la inmobiliaria: "inmoya Gestión · <inmobiliaria>".
@@ -57,7 +58,7 @@ export default async function Inquilino({ params, searchParams }: { params: Prom
   const pending = rents.filter((r) => r.status !== 'pagado');
   const mpOn = !!(conf.mp_on && conf.mp_token) && c.currency === 'ARS';
   const hasTransfer = !!(conf.alias || conf.cbu);
-  const bizWa = biz.whatsapp ? waLink(biz.whatsapp, `Hola, soy ${tenant?.name ?? 'el inquilino'} de ${unit.name}.`) : null;
+  const bizWa = biz.whatsapp ? waLink(biz.whatsapp, `Hola, soy ${tenant?.name ?? 'el inquilino'} de ${unit.name}.\n${SITE_URL}/gestion/contratos/${c.id}`) : null;
   const g = (i: number) => guarantors[i];
   const bills = db().prepare(
     `SELECT id, kind, category, amount, due, payer, status, approval, source, review_note, note FROM g_bills

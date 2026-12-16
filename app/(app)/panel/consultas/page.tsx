@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { requireBusiness } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import { leadStatus } from '@/lib/server/actions/panel';
+import { PUBLIC_OFFSET } from '@/lib/server/listings';
+import { SITE_URL } from '@/lib/seo';
 
 type Lead = { id: number; name: string; contact: string; message: string | null; status: string; ts: number; listing_id: number | null; title: string | null; tipo: string | null; barrio: string | null };
 
@@ -36,7 +38,7 @@ export default async function Consultas({ searchParams }: { searchParams: Promis
             const phone = l.contact.replace(/\D/g, '');
             const isMail = l.contact.includes('@');
             const about = l.title || (l.tipo ? `${l.tipo === 'Depto' ? 'Departamento' : l.tipo}${l.barrio ? ' en ' + l.barrio : ''}` : 'una propiedad');
-            const reply = `Hola ${l.name}, gracias por consultar por ${about} en inmoya.`;
+            const reply = `Hola ${l.name}, gracias por consultar por ${about} en inmoya.${l.listing_id ? `\n${SITE_URL}/propiedad/${PUBLIC_OFFSET + l.listing_id}` : ''}`;
             return (
               <div className="lead" key={l.id}>
                 <div className="av" style={{ background: 'var(--green-bg)', color: 'var(--green-d)' }}>{l.name[0]?.toUpperCase()}</div>

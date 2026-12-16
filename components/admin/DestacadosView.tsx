@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { db, getSetting, now } from '@/lib/server/db';
 import { PUBLIC_OFFSET, parseJSON } from '@/lib/server/listings';
+import { SITE_URL } from '@/lib/seo';
 import { SOURCE_LABEL, activeFeatured, expiredFeatured, featTitle, isLive, type FeatRow, type FeatSource } from '@/lib/server/featured';
 import { addFeatured, moveFeatured, removeFeatured, setFeaturedUntil } from '@/lib/server/actions/destacados';
 import { Kpi } from '@/components/app/Charts';
@@ -178,7 +179,7 @@ export async function DestacadosView({ q: q0, okKey, base = '/admin/destacados',
             <thead><tr><th>Propiedad</th><th>Negocio</th><th>Cómo</th><th>Venció</th><th></th></tr></thead>
             <tbody>
               {exp.map((r) => {
-                const link = wa(r.b_whatsapp, `Hola ${r.b_name}, te escribo de inmoya. El destacado de "${featTitle(r)}" terminó el ${day(r.featured_until)}. ¿Querés renovarlo?`);
+                const link = wa(r.b_whatsapp, `Hola ${r.b_name}, te escribo de inmoya. El destacado de "${featTitle(r)}" terminó el ${day(r.featured_until)}. ¿Querés renovarlo?\n${SITE_URL}/propiedad/${PUBLIC_OFFSET + r.id}`);
                 return (
                   <tr key={r.id}>
                     <td><Prop r={r} /></td>

@@ -12,6 +12,7 @@ import { Seg } from './Seg';
 import { ShareButton } from './ShareButton';
 import { ZONE_ART } from '@/lib/zone-art';
 import { regionName } from '@/lib/geo';
+import { SITE_URL } from '@/lib/seo';
 import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
@@ -84,7 +85,8 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     isV ? yes(p.credito, 'Apto crédito hipotecario') : yes(p.amob, 'Amoblado'),
   ];
   const waNum = (p.business?.whatsapp || '').replace(/\D/g, '');
-  const wa = (name: string) => `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.`)}`;
+  const link = `${SITE_URL}/propiedad/${propSlug(p)}`;
+  const wa = (name: string) => `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.\n${link}`)}`;
 
   const fotos = galleryPhotos(p.photos, p.photoMeta, p.title || propTitle(p));
 
@@ -328,7 +330,7 @@ function TempBooking({ p, cur, setCur, wa }: { p: Prop; cur: Currency; setCur: (
   const msg = (name: string) => {
     const base = wa ? wa(name) : '';
     if (!base || !noches) return base;
-    return base.replace(/text=[^&]*/, 'text=' + encodeURIComponent(`Hola ${name}, vi en inmoya el temporario INY-${1000 + p.id} (${p.barrio}). ¿Está libre del ${dm(from)} al ${dm(to)} (${noches} noches) para ${hues} ${hues > 1 ? 'personas' : 'persona'}? Me figura un total de ${fmtC(total, 'ARS')} con limpieza.`));
+    return base.replace(/text=[^&]*/, 'text=' + encodeURIComponent(`Hola ${name}, vi en inmoya el temporario INY-${1000 + p.id} (${p.barrio}). ¿Está libre del ${dm(from)} al ${dm(to)} (${noches} noches) para ${hues} ${hues > 1 ? 'personas' : 'persona'}? Me figura un total de ${fmtC(total, 'ARS')} con limpieza.\n${SITE_URL}/propiedad/${propSlug(p)}`));
   };
   return (
     <div className="box tbook">
