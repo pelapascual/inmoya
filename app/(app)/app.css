@@ -474,6 +474,7 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .bw-cnt{color:#c0392b}
 .board-hint{text-align:right;margin:-6px 0 8px}
 .board-tray summary{cursor:pointer}
+.tbl tr.tbl-group th { background: var(--bg-soft, rgba(0,0,0,.04)); text-align: left; font-size: 14px; padding-top: 10px; padding-bottom: 10px; }
 /* Importador: casilla de responsabilidad (obligatoria antes de importar). */
 .imp-consent { display: flex; gap: 10px; align-items: flex-start; background: #fff6e0; color: #6a4b00; border: 1px solid #f0d58c; border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.45; cursor: pointer; }
 .imp-consent input[type='checkbox'] { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--green); flex: none; }
