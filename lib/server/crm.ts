@@ -72,7 +72,7 @@ export function backfill() {
 function backfillUsers() {
   if (getSetting<number>('crm_backfill', 0) >= 2) return;
   tx(() => {
-    for (const u of db().prepare("SELECT u.email, u.name, u.created_at FROM users u WHERE u.role != 'admin' AND NOT EXISTS (SELECT 1 FROM businesses b WHERE b.owner_id = u.id)").all() as { email: string; name: string | null; created_at: number }[])
+    for (const u of db().prepare("SELECT u.email, u.name, u.created_at FROM users u WHERE u.role != 'admin' AND NOT EXISTS (SELECT 1 FROM businesses b WHERE b.owner_id = u.id) AND NOT EXISTS (SELECT 1 FROM business_admins a WHERE a.user_id = u.id)").all() as { email: string; name: string | null; created_at: number }[])
       touchContact({ name: u.name, email: u.email, source: 'registro', at: u.created_at });
   });
   setSetting('crm_backfill', 2);

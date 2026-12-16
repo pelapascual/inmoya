@@ -78,8 +78,12 @@ export async function currentUser(): Promise<User | null> {
   return u;
 }
 
+/** El negocio de la cuenta: el suyo propio o, si no tiene, el que administra junto con el dueño (tabla business_admins). */
 export const businessOf = (userId: number) =>
-  (db().prepare('SELECT * FROM businesses WHERE owner_id = ? ORDER BY id LIMIT 1').get(userId) as Business | undefined) ?? null;
+  (db().prepare(
+    `SELECT * FROM businesses WHERE owner_id = ? OR id IN (SELECT business_id FROM business_admins WHERE user_id = ?)
+     ORDER BY owner_id = ? DESC, id LIMIT 1`,
+  ).get(userId, userId, userId) as Business | undefined) ?? null;
 
 export async function requireUser() {
   const u = await currentUser();

@@ -496,3 +496,13 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .held-up input[type='file'] { max-width: 100%; font-size: 12px; }
 .held-ph .btn { white-space: normal; }
 .held-ph .row { flex-wrap: wrap; }
+/* Administradores del negocio */
+.adm-add { flex-wrap: wrap; gap: 10px; }
+.adm-add .inp { flex: 1; min-width: 220px; width: auto; }
+.adm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.adm-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); flex-wrap: wrap; }
+.adm-list li:first-child { border-top: 0; }
+.adm-who { display: grid; flex: 1; min-width: 200px; line-height: 1.35; }
+.adm-who span { color: var(--muted); font-size: 13.5px; }
+.adm-pend { color: var(--warn); font-style: normal; }
+.adm-act { gap: 8px; }
