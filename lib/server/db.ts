@@ -224,6 +224,8 @@ const MIGRATIONS: string[] = [
      unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
      role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
    CREATE INDEX g_links_p ON g_links(person_id);`,
+  // Datos de cada foto: portada y, más adelante, el espacio (living, cocina…). Clave = la foto.
+  `ALTER TABLE listings ADD COLUMN photo_meta TEXT;`,
 ];
 
 function seedRegions(db: DatabaseSync) {

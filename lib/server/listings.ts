@@ -8,6 +8,7 @@ import { ZONES, avgM2 } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
 import { isTipo, type Attrs } from '@/lib/tipos';
 import { opFrom } from '@/lib/temporario';
+import { metaInOrder, type PhotoMeta } from '@/lib/gallery';
 
 /** Las propiedades reales usan ids desde 10000 en el sitio público, así no chocan con las de ejemplo. */
 export const PUBLIC_OFFSET = 10000;
@@ -18,7 +19,7 @@ export interface ListingRow {
   m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; feats: string;
   calef: string | null; orient: string | null; piso: number; description: string | null; photos: string; media: string;
   instagram: string | null; source: string; external_id: string | null; featured_until: number | null;
-  created_at: number; updated_at: number; published_at: number | null; bumped_at?: number | null; prev_price: number | null; lat?: number | null; lon?: number | null; attrs?: string | null;
+  created_at: number; updated_at: number; published_at: number | null; bumped_at?: number | null; prev_price: number | null; lat?: number | null; lon?: number | null; attrs?: string | null; photo_meta?: string | null;
 }
 
 export type Feats = Partial<Record<'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'amob' | 'aire' | 'priv', boolean>>;
@@ -88,7 +89,9 @@ export function toProp(r: Row): Prop {
     sch: Math.round((0.45 + hash(id) * 0.5) * 100) / 100, park: Math.round((0.45 + hash(id + 99) * 0.5) * 100) / 100,
     pi: Math.max(0, Math.min(1, 0.5 + (1 - ratio) * 1.2)),
     media: parseJSON<MediaLink[]>(r.media, []), instagram: r.instagram || undefined,
-    photos: ((wm) => parseJSON<string[]>(r.photos, []).map((u) => publicPhoto(u, wm)))(wmEffective(r.b_settings)), title: r.title || undefined, description: r.description || undefined,
+    photos: ((wm) => parseJSON<string[]>(r.photos, []).map((u) => publicPhoto(u, wm)))(wmEffective(r.b_settings)),
+    ...((pm) => (pm ? { photoMeta: pm } : {}))(metaInOrder(parseJSON<Record<string, PhotoMeta>>(r.photo_meta ?? null, {}), parseJSON<string[]>(r.photos, []))),
+    title: r.title || undefined, description: r.description || undefined,
     business: { name: r.b_name, slug: r.b_slug, whatsapp: r.b_whatsapp, instagram: r.b_instagram, verified: !!r.b_verified, matricula: r.b_matricula ?? null, kind: r.b_kind },
     featured: !!(r.featured_until && r.featured_until > now()),
     attrs: parseJSON<Attrs>(r.attrs, {}),

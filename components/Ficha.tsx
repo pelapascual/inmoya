@@ -1,7 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { priceLines } from './PropertyCard';
-import { Stories } from './Stories';
+import { Gallery } from './Gallery';
+import { MediaCard } from './ExternalMedia';
+import { Badges, FavButton, priceLines } from './PropertyCard';
+import { ZoneShapes } from './ZoneArt';
+import { galleryPhotos } from '@/lib/gallery';
 import { Resenas } from './Resenas';
 import { capacity, capLabel } from '@/lib/capacity';
 import { IconInstagram, IconWhatsapp } from './Icons';
@@ -85,7 +88,31 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
 
   return (
     <article aria-label="Ficha de la propiedad">
-      <Stories p={p} onClose={onClose} priceLabel={main} />
+      <Gallery
+        photos={galleryPhotos(p.photos, p.photoMeta, p.title || propTitle(p))}
+        title={`${p.title || propTitle(p)} · ${p.barrio}`}
+        path={`/propiedad/${propSlug(p)}`}
+        kind={p.tipo === 'Fondo' ? 'este negocio' : 'esta propiedad'}
+        campaign={p.op}
+        propId={p.id}
+        fallback={
+          <div className="gal-art" style={{ background: ZONE_ART[p.zona].bg }}>
+            <svg viewBox="-80 -66 160 94" aria-hidden="true">
+              <ZoneShapes id={p.zona} scale={1.25} />
+            </svg>
+            <span className="slide-note">Ilustración de la zona · acá van las fotos de quien publica</span>
+          </div>
+        }
+        overlay={
+          <>
+            <div className="gal-badges"><Badges p={p} /></div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <FavButton id={p.id} />
+              {onClose && <button className="close-x" style={{ position: 'static' }} onClick={onClose} aria-label="Cerrar ficha">×</button>}
+            </div>
+          </>
+        }
+      />
       <div className="ficha-body">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
           <div>
@@ -131,6 +158,14 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>Descripción</h3>
             <p style={{ margin: 0, lineHeight: 1.65, color: '#3C3755' }}>{desc}</p>
           </div>
+          {p.media.length > 0 && (
+            <div>
+              <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Videos y recorridos</h3>
+              <div className="ficha-media">
+                {p.media.map((m) => <MediaCard key={m.url} link={m} zone={p.zona} propId={p.id} />)}
+              </div>
+            </div>
+          )}
           {p.business && <Resenas propId={p.id} />}
           {forHome && <div className="bars">
             <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Precio del m² comparado</h3>
