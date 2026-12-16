@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <TopBar email={u.email}>{businessOf(u.id) && <a href="/panel">Mi panel de negocio</a>}</TopBar>
-      <div className="ap-shell">
+      <div className="ap-shell ap-wide">
         <SideNav label="Super admin" items={items} head={<div className="biz"><div className="av" style={{ background: 'var(--card)' }}>iy</div><div><b>Super admin</b><span>Equipo inmoya</span></div></div>} />
         <div className="ap-main">{children}</div>
       </div>

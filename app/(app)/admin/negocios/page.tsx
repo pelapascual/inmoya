@@ -149,7 +149,7 @@ export default async function Negocios({ searchParams }: { searchParams: Promise
                   </td>
                   <td>
                     <div className="small" style={{ marginBottom: 4 }}>{b.gestion_status ? <><b>{GES[b.gestion_status] ?? b.gestion_status}</b>{b.gestion_until ? ` hasta ${new Date(b.gestion_until).toLocaleDateString('es-AR')}` : b.gestion_status === 'cortesia' ? ' sin vencimiento' : ''}</> : <span className="muted">No la tiene</span>}</div>
-                    <form action={setGestion} className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                    <form action={setGestion} className="row" style={{ gap: 4, flexWrap: 'wrap', maxWidth: 220 }}>
                       <input type="hidden" name="id" value={b.id} />
                       <select name="mode" className="inp" defaultValue="cortesia" style={{ minHeight: 34, padding: '2px 8px', fontSize: 13, width: 'auto' }} aria-label="Gestión">
                         <option value="cortesia">Regalar</option><option value="prueba">Prueba gratis</option><option value="activa">Abono pago</option><option value="no">Sacar</option>
@@ -161,7 +161,7 @@ export default async function Negocios({ searchParams }: { searchParams: Promise
                     </form>
                   </td>
                   <td>
-                    <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
                       {b.kind !== 'gestion' && <form action={viewAs}><input type="hidden" name="id" value={b.id} /><button className="btn sm btn-dark">Ver como negocio</button></form>}
                       {b.gestion_status && <form action={viewAs}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="next" value="/gestion" /><button className="btn sm btn-dark">Abrir su Gestión</button></form>}
                       {b.kind !== 'gestion' && <a className="btn sm btn-line" href={`/inmobiliaria/${b.slug}`} target="_blank">Página</a>}

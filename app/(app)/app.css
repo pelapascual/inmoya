@@ -40,8 +40,13 @@
 .ap-side .nav-ico { font-size: 13px; line-height: 1; }
 .ap-side .nav-hits .nav-ico { font-size: 16px; width: 20px; text-align: center; }
 .ap-side .nav-none { color: var(--soft); font-size: 12.5px; padding: 2px 4px; }
-.ap-side .nav-toggle { display: none; }
-.ap-shell:has(> .ap-side.big) { grid-template-columns: 300px minmax(0, 1fr); }
+.ap-side .nav-bar, .ap-side .nav-toggle { display: none; }
+.ap-shell:has(> .ap-side.big) { grid-template-columns: 244px minmax(0, 1fr); }
+/* Super admin: usa todo el ancho de la pantalla para ver tablas largas sin cortes. */
+.ap-shell.ap-wide { max-width: none; padding-left: 16px; padding-right: 16px; gap: 18px; }
+body:has(.ap-shell.ap-wide) .ap-top-in { max-width: none; }
+.ap-wide .tbl th { padding: 8px 7px; }
+.ap-wide .tbl td { padding: 9px 7px; }
 .ap-side.big .chip { min-height: 28px; padding: 0 9px; font-size: 12.5px; }
 .ap-side.big .nav-chips { gap: 4px; }
 .ap-side.big .nav-body { gap: 8px; }
