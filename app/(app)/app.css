@@ -474,3 +474,4 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .bw-cnt{color:#c0392b}
 .board-hint{text-align:right;margin:-6px 0 8px}
 .board-tray summary{cursor:pointer}
+.tbl tr.tbl-group th { background: var(--bg-soft, rgba(0,0,0,.04)); text-align: left; font-size: 14px; padding-top: 10px; padding-bottom: 10px; }
