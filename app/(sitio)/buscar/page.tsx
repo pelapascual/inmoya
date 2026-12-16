@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { SearchApp } from '@/components/search/SearchApp';
 import { geoNow } from '@/lib/server/geo-state';
+import { db, now } from '@/lib/server/db';
 
 export const metadata: Metadata = {
   title: 'Propiedades en venta y alquiler en Gran Mendoza',
@@ -14,9 +15,12 @@ export const metadata: Metadata = {
 export default async function BuscarPage() {
   await connection();
   const geo = geoNow();
+  // "Más vistas": fichas abiertas en los últimos 30 días (lo mismo que la fila "Lo más visto" de la portada).
+  const rows = db().prepare("SELECT prop_id, COUNT(*) n FROM events WHERE type = 'ficha_view' AND ts > ? AND prop_id IS NOT NULL GROUP BY prop_id").all(now() - 30 * 864e5) as { prop_id: number; n: number }[];
+  const views = Object.fromEntries(rows.map((r) => [r.prop_id, r.n]));
   return (
     <Suspense>
-      <SearchApp geo={geo} />
+      <SearchApp geo={geo} views={views} />
     </Suspense>
   );
 }
