@@ -35,7 +35,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   const bills = db().prepare(
     `SELECT b.id, b.kind, b.amount, b.due, b.payer, u.name unit, p.id tenant_id, p.name tenant, p.whatsapp wa FROM g_bills b JOIN g_units u ON u.id = b.unit_id
      LEFT JOIN g_contracts c ON c.id = (SELECT id FROM g_contracts WHERE unit_id = u.id AND status = 'vigente' ORDER BY start DESC LIMIT 1) LEFT JOIN g_people p ON p.id = c.tenant_id
-     WHERE b.business_id = ? AND b.status = 'pendiente' AND b.due IS NOT NULL AND b.due <= ? ORDER BY b.due`,
+     WHERE b.business_id = ? AND b.status = 'pendiente' AND b.approval = 'aprobado' AND b.due IS NOT NULL AND b.due <= ? ORDER BY b.due`,
   ).all(biz.id, addDays(d, 7)) as unknown as BillRow[];
   const adjust = contracts.map((c) => ({ c, next: nextAdjust(c) })).filter((x) => x.next && x.next <= addDays(d, 30)).sort((a, b) => a.next!.localeCompare(b.next!)).map((x) => ({ ...x, sug: suggestFor(x.c, x.next!) }));
   const ending = contracts.filter((c) => c.end <= addDays(d, 90)).sort((a, b) => a.end.localeCompare(b.end));
@@ -52,8 +52,13 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
     `SELECT b.id, b.guest, b.start, b.end, b.amount, b.paid, b.currency, u.name unit FROM g_bookings b JOIN g_units u ON u.id = b.unit_id
      WHERE b.business_id = ? AND b.status != 'cancelada' AND (b.start BETWEEN ? AND ? OR b.end BETWEEN ? AND ?) ORDER BY MIN(b.start, b.end)`,
   ).all(biz.id, d, addDays(d, 1), d, addDays(d, 1)) as { id: number; guest: string; start: string; end: string; amount: number; paid: number; currency: string; unit: string }[];
+  const toReview = db().prepare(
+    `SELECT b.id, b.kind, b.amount, u.name unit, p.name tenant FROM g_bills b JOIN g_units u ON u.id = b.unit_id
+     LEFT JOIN g_contracts c ON c.id = b.contract_id LEFT JOIN g_people p ON p.id = c.tenant_id
+     WHERE b.business_id = ? AND b.approval = 'pendiente' ORDER BY b.created_at`,
+  ).all(biz.id) as { id: number; kind: string; amount: number; unit: string; tenant: string | null }[];
   const toldIds = new Set(told.map((r) => r.id));
-  const todo = moves.length + told.length + drafts.length + late.filter((r) => !toldIds.has(r.id)).length + soon.filter((r) => !toldIds.has(r.id)).length + bills.length + adjust.length + ending.length;
+  const todo = toReview.length + moves.length + told.length + drafts.length + late.filter((r) => !toldIds.has(r.id)).length + soon.filter((r) => !toldIds.has(r.id)).length + bills.length + adjust.length + ending.length;
   const ctx = (r: { tenant: string | null; unit: string }) => ({ tenant: r.tenant?.split(' ')[0] ?? '', unit: r.unit, biz: biz.name });
 
   return (
@@ -90,6 +95,12 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
             <div key={'t' + r.id}>
               <div className="what"><span className="ic g">✓</span><div><b>{r.tenant ?? 'El inquilino'} avisó que pagó {fmtPeriod(r.period).toLowerCase()}</b><span>{r.unit} · {money(r.amount - r.paid, r.currency)} · el {new Date(r.notified_at).toLocaleDateString('es-AR')}{r.note ? ` · ${r.note}` : ''}. Fijate que haya entrado.</span></div></div>
               <form action={payRent}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value="/gestion" /><button className="btn btn-primary sm">Confirmar cobrado</button></form>
+            </div>
+          ))}
+          {toReview.map((b) => (
+            <div key={'r' + b.id}>
+              <div className="what"><span className="ic w">🧾</span><div><b>{b.tenant ?? 'El inquilino'} cargó un gasto para aprobar</b><span>{billLabel(b.kind)} · {b.unit}{b.amount ? ` · ${money(b.amount)}` : ''}</span></div></div>
+              <Link className="btn btn-primary sm" href="/gestion/impuestos?f=aprobar">Revisar</Link>
             </div>
           ))}
           {moves.map((b) => {

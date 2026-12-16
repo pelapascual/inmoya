@@ -1,5 +1,5 @@
 import { saveBill, savePerson, saveUnit } from '@/lib/server/actions/gestion';
-import { BILLS, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, unitTipoLabel } from '@/lib/gestion';
+import { BILLS, EXPENSE_CATS, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, unitTipoLabel } from '@/lib/gestion';
 import type { GPerson, GUnit } from '@/lib/server/gestion';
 
 export function UnitForm({ u, owners, listings }: { u?: GUnit; owners: GPerson[]; listings: { id: number; title: string | null; tipo: string; barrio: string | null }[] }) {
@@ -57,7 +57,7 @@ export function BillForm({ units, unit, back }: { units?: { id: number; name: st
         {!unit && units && (
           <label className="fld"><span>Propiedad</span><select className="inp" name="unit_id" required>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
         )}
-        <label className="fld"><span>Qué es</span><select className="inp" name="kind">{BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+        <label className="fld"><span>Qué es</span><KindSelect /></label>
         <label className="fld"><span>Monto</span><input className="inp" name="amount" inputMode="numeric" placeholder="18500" /></label>
         <label className="fld"><span>Vence</span><input className="inp" name="due" type="date" /></label>
         <label className="fld"><span>Lo paga</span><select className="inp" name="payer">{PAYERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
@@ -69,5 +69,18 @@ export function BillForm({ units, unit, back }: { units?: { id: number; name: st
       <label className="row small"><input type="checkbox" name="paid" /> Ya está pagado</label>
       <div className="row"><button className="btn btn-primary">Guardar</button></div>
     </form>
+  );
+}
+
+/** Tipo de gasto, agrupado por categoría (impuestos, servicios, gastos, reparaciones, otros). */
+export function KindSelect({ name = 'kind', defaultValue }: { name?: string; defaultValue?: string }) {
+  return (
+    <select className="inp" name={name} defaultValue={defaultValue}>
+      {EXPENSE_CATS.map((c) => (
+        <optgroup key={c.id} label={c.label}>
+          {BILLS.filter((b) => b.cat === c.id).map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+        </optgroup>
+      ))}
+    </select>
   );
 }

@@ -3,11 +3,15 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/server/db';
 import { ensureRents, rentState, type GRent } from '@/lib/server/gestion';
 import { gconf, loadPortal, touchPortal } from '@/lib/server/portal';
-import { submitTenantData, tenantNotifyPaid, tenantPayMP } from '@/lib/server/actions/portal';
+import { submitTenantData, tenantAddBill, tenantNotifyPaid, tenantPayBill, tenantPayMP } from '@/lib/server/actions/portal';
+import { KindSelect } from '@/components/gestion/Forms';
+import { FilePick } from '@/components/gestion/FilePick';
 import { waLink } from '@/lib/server/billing';
 import { StatePill } from '@/components/gestion/Wa';
-import { fmtDate, fmtPeriod, money, today } from '@/lib/gestion';
+import { billLabel, catLabel, fmtDate, fmtPeriod, money, today } from '@/lib/gestion';
 import { PortalInstall } from '@/components/gestion/PortalInstall';
+import { reportToken } from '@/lib/server/reports';
+import { addMonths } from '@/lib/gestion';
 
 // App del inquilino, con la marca de la inmobiliaria: "inmoya Gestión · <inmobiliaria>".
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
@@ -31,6 +35,10 @@ const OK: Record<string, [string, string]> = {
   avisado: ['okmsg', 'Listo, le avisamos a la inmobiliaria que pagaste. Cuando lo confirme, vas a ver el recibo acá.'],
   mp: ['okmsg', '¡Pago recibido! En unos minutos queda acreditado y aparece el recibo.'],
   'mp-pend': ['okmsg', 'Tu pago quedó pendiente en Mercado Pago. Cuando se acredite, lo vas a ver acá.'],
+  gasto: ['okmsg', 'Listo, le mandamos el gasto a la inmobiliaria para que lo apruebe.'],
+  boleta: ['okmsg', 'Listo, le avisamos a la inmobiliaria que lo pagaste.'],
+  'gasto-falta': ['err', 'Poné el monto o subí el comprobante.'],
+  'archivo-mal': ['err', 'No pudimos leer el archivo. Subí una foto o un PDF de hasta 8 MB.'],
   'mp-error': ['err', 'No se pudo completar el pago con Mercado Pago. Probá de nuevo o pagá por transferencia.'],
 };
 
@@ -51,6 +59,11 @@ export default async function Inquilino({ params, searchParams }: { params: Prom
   const hasTransfer = !!(conf.alias || conf.cbu);
   const bizWa = biz.whatsapp ? waLink(biz.whatsapp, `Hola, soy ${tenant?.name ?? 'el inquilino'} de ${unit.name}.`) : null;
   const g = (i: number) => guarantors[i];
+  const bills = db().prepare(
+    `SELECT id, kind, category, amount, due, payer, status, approval, source, review_note, note FROM g_bills
+     WHERE business_id = ? AND unit_id = ? AND ((payer = 'inquilino' AND approval = 'aprobado' AND (status = 'pendiente' OR paid_at > ?)) OR (contract_id = ? AND source = 'inquilino'))
+     ORDER BY status = 'pagado', COALESCE(due, '9999'), id DESC LIMIT 25`,
+  ).all(biz.id, unit.id, Date.now() - 90 * 864e5, c.id) as { id: number; kind: string; category: string; amount: number; due: string | null; payer: string; status: string; approval: string; source: string; review_note: string | null; note: string | null }[];
 
   return (
     <div className="gport">
@@ -140,6 +153,54 @@ export default async function Inquilino({ params, searchParams }: { params: Prom
                   {conf.banco && <><dt>Banco</dt><dd>{conf.banco}</dd></>}
                 </dl>
                 <p className="small muted" style={{ margin: 0 }}>Después de transferir, tocá &quot;Ya pagué&quot; en la cuota.</p>
+              </section>
+            )}
+            <section className="card" id="gastos">
+              <h2>Gastos e impuestos</h2>
+              {!bills.length && <p className="small muted" style={{ margin: 0 }}>No hay impuestos ni gastos para mostrar.</p>}
+              <ul className="gport-rents">
+                {bills.map((b) => (
+                  <li key={b.id}>
+                    <div><b>{billLabel(b.kind)}</b><span className="small muted">{catLabel(b.category)}{b.due ? ` · ${b.status === 'pagado' ? '' : 'vence '}${fmtDate(b.due)}` : ''}{b.payer === 'propietario' ? ' · lo paga el propietario' : ''}</span>{b.note && <span className="small muted">{b.note}</span>}</div>
+                    <div className="gport-amt">{b.amount ? money(b.amount) : '—'}{b.approval === 'pendiente' ? <span className="pill w">En revisión</span> : b.approval === 'rechazado' ? <span className="pill b">Rechazado</span> : <StatePill s={b.status === 'pagado' ? 'pagado' : b.due && b.due < d ? 'vencido' : 'pendiente'} />}</div>
+                    {b.approval === 'rechazado' && b.review_note && <div className="gport-act small muted">Motivo: {b.review_note}</div>}
+                    {b.status !== 'pagado' && b.approval === 'aprobado' && b.payer === 'inquilino' && (
+                      <form action={tenantPayBill} className="gport-act">
+                        <input type="hidden" name="token" value={token} /><input type="hidden" name="bill" value={b.id} />
+                        <FilePick name="receipt" label="📎 Comprobante" accept="image/*,application/pdf" />
+                        <button className="btn btn-line sm">Ya lo pagué</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <details className="gmore">
+                <summary>Cargar un gasto</summary>
+                <form action={tenantAddBill} className="gport-form" style={{ marginTop: 10 }}>
+                  <input type="hidden" name="token" value={token} />
+                  <label className="fld"><span>Qué es</span><KindSelect defaultValue="reparacion" /></label>
+                  <div className="f2">
+                    <label className="fld"><span>Monto</span><input className="inp" name="amount" inputMode="numeric" placeholder="25.000" /></label>
+                    <label className="fld"><span>Fecha</span><input className="inp" name="date" type="date" defaultValue={d} /></label>
+                  </div>
+                  <label className="fld"><span>¿A quién le corresponde pagarlo?</span><select className="inp" name="payer" defaultValue="propietario"><option value="propietario">Al propietario (pido que me lo reintegren)</option><option value="inquilino">A mí (es para que quede registrado)</option></select></label>
+                  <label className="fld"><span>Detalle</span><input className="inp" name="note" maxLength={300} placeholder="Ej.: cambio de flexible del calefón" /></label>
+                  <FilePick name="receipt" label="📎 Foto o PDF del comprobante" accept="image/*,application/pdf" />
+                  <label className="row small" style={{ alignItems: 'center', gap: 8 }}><input type="checkbox" name="paid" defaultChecked /> Ya lo pagué</label>
+                  <p className="small muted" style={{ margin: 0 }}>Las fotos se achican solas para que pesen poco. Le llega a {biz.name} para que lo apruebe.</p>
+                  <div><button className="btn btn-primary">Enviar gasto</button></div>
+                </form>
+              </details>
+            </section>
+            {tenant && c.status !== 'borrador' && (
+              <section className="card">
+                <h2>Tus reportes</h2>
+                <p className="small muted" style={{ margin: 0 }}>Lo que pagaste y lo que te queda pendiente en cada mes, para descargar en PDF.</p>
+                <div className="row">
+                  {[0, -1, -2].map((n) => addMonths(d.slice(0, 8) + '01', n).slice(0, 7)).filter((per) => per >= c.start.slice(0, 7)).map((per) => (
+                    <a key={per} className="btn btn-line sm" href={`/gestion/reporte/${reportToken(biz.id, 'inquilino', tenant.id, per)}`}>{fmtPeriod(per)}</a>
+                  ))}
+                </div>
               </section>
             )}
             <section className="card">

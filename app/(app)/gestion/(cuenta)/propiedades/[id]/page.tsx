@@ -51,9 +51,9 @@ export default async function Propiedad({ params, searchParams }: { params: Prom
         </section>
       </div>
       <section className="card">
-        <h2>Impuestos y servicios</h2>
+        <h2>Gastos e impuestos</h2>
         <BillsTable rows={bills} back={back} />
-        <details className="gmore"><summary>Cargar impuesto o servicio</summary><BillForm unit={u.id} back={back} /></details>
+        <details className="gmore"><summary>Cargar un gasto o impuesto</summary><BillForm unit={u.id} back={back} /></details>
       </section>
       <details className="card gmore">
         <summary>Datos de la propiedad</summary>
