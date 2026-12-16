@@ -174,8 +174,8 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
           {op === 'temporario' && <TempFields id={init.id} a0={a0} />}
 
           <section className="card">
-            <div className="row sb"><h2>Fotos</h2><span className="small muted">{photos.length}/30 · {covers.length ? `${covers.length} de portada` : 'la primera es la portada'}</span></div>
-            <p className="small muted" style={{ margin: '-4px 0 10px' }}>Tocá la ☆ de hasta {MAX_PORTADA} fotos para que vayan arriba de la ficha. Si no marcás ninguna, van las primeras. Todas las fotos aparecen en la galería.</p>
+            <div className="row sb"><h2>Fotos</h2><span className="small muted">{photos.length}/30 · {covers.length ? `${covers.length} de portada` : 'sin portada marcada'}</span></div>
+            <p className="small muted" style={{ margin: '-4px 0 10px' }}>Tocá la ☆ de hasta {MAX_PORTADA} fotos para que vayan arriba de la ficha. Si no marcás ninguna, va la primera. Todas las fotos aparecen en la galería de la ficha.</p>
             <div
               className={'slot' + (drag ? ' drag' : '')}
               role="button"
