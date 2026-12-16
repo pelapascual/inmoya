@@ -11,8 +11,9 @@ export function adminMenu() {
             (SELECT COUNT(*) FROM alert_hits h JOIN alerts a ON a.id = h.alert_id WHERE h.sent_at IS NULL AND a.status = 'activa') al,
             (SELECT COUNT(*) FROM watch_events e JOIN watches w ON w.id = e.watch_id WHERE e.sent_at IS NULL AND w.active = 1) we,
             (SELECT COUNT(*) FROM listings WHERE featured_until > ?1 AND featured_until < ?1 + 3 * 86400000) dv,
-            (SELECT COUNT(*) FROM reviews WHERE status = 'pendiente') rv`,
-  ).get(Date.now()) as { mod: number; ver: number; pay: number; al: number; we: number; dv: number; rv: number };
+            (SELECT COUNT(*) FROM reviews WHERE status = 'pendiente') rv,
+            (SELECT COUNT(*) FROM site_reviews WHERE status = 'pendiente') op`,
+  ).get(Date.now()) as { mod: number; ver: number; pay: number; al: number; we: number; dv: number; rv: number; op: number };
   // Para sumar un botón: agregalo con el `group` (sección) que le toque; si el grupo no existe, se crea solo.
   // `subs` son las pestañas de adentro de cada página y `keys` palabras con las que alguien lo buscaría:
   // las dos alimentan el buscador del menú, así se encuentra también lo que está "adentro" de cada sección.
@@ -23,7 +24,7 @@ export function adminMenu() {
     { href: '/admin/publicado', label: 'Todo lo publicado', icon: '📋', group: P, keys: 'avisos fichas buscar propiedad sello marca de agua',
       subs: sub('/admin/publicado?ver=', ['ultimo', 'Lo último cargado'], ['propiedades', 'Propiedades'], ['negocios', 'Negocios y servicios'], ['banners', 'Banners'], ['destacadas', 'Destacadas'], ['refresh', 'Refresh y vencimientos'], ['estadisticas', 'Estadísticas de propiedades'], ['importar', 'Importar a un negocio (link, texto o planilla)']) },
     { href: '/admin/moderacion', label: 'Moderación', icon: '🛡️', count: c.mod + c.ver, group: P, keys: 'revisar aprobar rechazar verificación cuit' },
-    { href: '/admin/resenas', label: 'Reseñas', icon: '⭐', count: c.rv, group: P, keys: 'opiniones comentarios',
+    { href: '/admin/resenas', label: 'Reseñas', icon: '⭐', count: c.rv, group: P, keys: 'opiniones de propiedades comentarios',
       subs: sub('/admin/resenas?v=', ['pendiente', 'Reseñas para revisar'], ['publicada', 'Reseñas publicadas'], ['oculta', 'Reseñas ocultas']) },
     { href: '/admin/destacados', label: 'Destacados', icon: '🌟', count: c.dv, group: P, keys: 'destacar vencen' },
     { href: '/admin/crm', label: 'CRM', icon: '👥', group: N, keys: 'contactos clientes inquilinos propietarios garantes cumpleaños seguimiento gestión' },
@@ -35,6 +36,8 @@ export function adminMenu() {
     { href: '/admin/planes', label: 'Planes y precios', icon: '🏷️', group: N, keys: 'abono lanzamiento descuento' },
     { href: '/admin/bonificaciones', label: 'Bonificaciones y canjes', icon: '🎁', group: N, keys: 'regalo gratis canje' },
     { href: '/admin/indices', label: 'Índices de alquiler', icon: '📈', group: N, keys: 'ipc icl cer casa propia aumentos' },
+    { href: '/admin/opiniones', label: 'Opiniones de inmoya', icon: '💬', count: c.op, group: W, keys: 'reseñas del sitio testimonios comentarios moderar',
+      subs: sub('/admin/opiniones?v=', ['pendiente', 'Opiniones de inmoya para revisar'], ['publicada', 'Opiniones de inmoya publicadas'], ['oculta', 'Opiniones de inmoya ocultas']) },
     { href: '/admin/portada', label: 'Portada y textos', icon: '🖼️', group: W, keys: 'home inicio del sitio mapa textos filas' },
     { href: '/admin/banners', label: 'Banners y publicidad', icon: '📣', group: W, keys: 'anuncios campañas espacios',
       subs: sub('/admin/banners?tab=', ['campanas', 'Campañas'], ['nuevo', 'Nuevo banner'], ['espacios', 'Espacios y precios'], ['rendimiento', 'Rendimiento de banners']) },

@@ -12,6 +12,8 @@ export type HomeContent = {
   novedades: { show: boolean; eyebrow: string; title: string };
   vistos: { show: boolean; title: string };
   puntuados: { show: boolean; title: string };
+  /** Opiniones de inmoya (del sitio): las aprobadas, o una invitación a dejar la primera. */
+  opiniones: { show: boolean; title: string };
   descubri: { show: boolean; title: string };
   negocios: { show: boolean; title: string };
   zonas2: { show: boolean; title: string };
@@ -49,6 +51,7 @@ export const HOME_DEFAULT: HomeContent = {
   novedades: { show: true, eyebrow: 'Al día', title: 'Lo nuevo de esta semana' },
   vistos: { show: true, title: 'Lo más visto' },
   puntuados: { show: true, title: 'Mejor puntuadas' },
+  opiniones: { show: true, title: 'Qué dicen de inmoya' },
   descubri: { show: true, title: 'Descubrí' },
   negocios: { show: true, title: 'Servicios y comercios' },
   zonas2: { show: true, title: 'Por zona' },
@@ -57,7 +60,7 @@ export const HOME_DEFAULT: HomeContent = {
   inmos2: { show: true, title: 'Por inmobiliaria' },
   temporarios: { show: true, eyebrow: 'Por días o semanas', title: 'Alquileres temporarios' },
   sumate: { show: true, title: 'Sumá tu propiedad, tu negocio o tu servicio. Ya.', text: 'Publicás en minutos y te ve toda la gente que está buscando casa.', inmoTitle: '¿Tenés inmo? ¿Gestionás propiedades?', inmoText: 'Traé todas tus propiedades de tu sistema o de otros portales en un toque, y elegí el plan que te sirva.' },
-  orden: { ids: ['destacados', 'nuevos', 'sumate', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'instagram', 'franquicia', 'temporarios'] },
+  orden: { ids: ['destacados', 'nuevos', 'sumate', 'vistos', 'puntuados', 'zonas', 'inmos', 'descubri', 'negocios', 'opiniones', 'instagram', 'franquicia', 'temporarios'] },
   servicios: {
     show: true,
     eyebrow: 'Después de encontrar casa',
@@ -92,6 +95,7 @@ export const HOME_SECTIONS: { id: string; label: string; last?: boolean }[] = [
   { id: 'inmos', label: 'Por inmobiliaria (pestañas por inmobiliaria o dueño)' },
   { id: 'descubri', label: 'Descubrí (al azar, cambia en cada visita)' },
   { id: 'negocios', label: 'Servicios y comercios (lo último sumado)' },
+  { id: 'opiniones', label: 'Opiniones de inmoya (las aprobadas; si no hay, invita a dejar la primera)' },
   { id: 'instagram', label: 'Instagram de InmoYa' },
   { id: 'franquicia', label: 'Banner Franquiciá InmoYa' },
   { id: 'temporarios', label: 'Alquileres temporarios (aparte, las demás filas no los muestran)', last: true },
