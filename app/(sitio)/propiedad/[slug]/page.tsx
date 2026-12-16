@@ -7,8 +7,11 @@ import { PropertyCard } from '@/components/PropertyCard';
 import { OP_TXT } from '@/lib/temporario';
 import { BannerSlot } from '@/components/ads/Banner';
 import { NearPlaces } from '@/components/NearPlaces';
+import { AdminEdit } from '@/components/AdminEdit';
 import { PROPS, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
-import { publicPropById, publicProps } from '@/lib/server/listings';
+import { PUBLIC_OFFSET, publicPropById, publicProps } from '@/lib/server/listings';
+import { geoShows } from '@/lib/geo-state';
+import { geoNow } from '@/lib/server/geo-state';
 import { breadcrumbLd, isRealProp, landingPath, ldJson, opDef, propLd, zoneSeoName } from '@/lib/seo';
 
 export const dynamicParams = true;
@@ -27,7 +30,9 @@ const hashStr = (s: string) => {
 
 const get = (slug: string) => {
   const id = parseInt(slug, 10);
-  return propById(id) ?? publicPropById(id) ?? undefined;
+  const p = propById(id) ?? publicPropById(id) ?? undefined;
+  // Zona o barrio apagado desde el super admin: la ficha no se muestra (el aviso queda guardado).
+  return p && geoShows(geoNow(), p) ? p : undefined;
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -80,6 +85,7 @@ export default async function PropPage({ params }: { params: Promise<{ slug: str
       <div className="panel" style={{ overflow: 'hidden', borderRadius: 24 }}>
         <Ficha p={p} />
       </div>
+      {isRealProp(p) && <AdminEdit id={p.id - PUBLIC_OFFSET} />}
       <NearPlaces p={p} />
       <BannerSlot slot="ficha" ctx={{ zonas: [p.zona], op: p.op, tipo: p.tipo, prop: p.id }} style={{ marginTop: 20 }} />
       {similar.length > 0 && (

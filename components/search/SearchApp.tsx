@@ -9,16 +9,19 @@ import { Ficha } from '../Ficha';
 import { Seg } from '../Seg';
 import { ZoneShapes } from '../ZoneArt';
 import { IconBuilding, IconFilter, IconHouse } from '../Icons';
-import { DOLAR, ZONES, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
+import { liveRegions, regionName } from '@/lib/geo';
+import type { GeoView } from '@/lib/geo-state';
+import { DOLAR, ZONES, zonesOf, setGeoHide, barrioOn, allProps, avgM2, conv, fmtC, propById, shortC, zoneName } from '@/lib/data';
 import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { AlertSheet } from './AlertSheet';
+import { NearBar, distLabel, useNearMe } from './NearMe';
 import { BannerSlot, BannerView, useBanners } from '../ads/Banner';
 import { useRealSpots } from '@/lib/places-client';
 import { PLACE_CATS } from '@/lib/places-cats';
 import { GROUPS, TIPOS, attrsFor, tipoDef, ATTRS } from '@/lib/tipos';
 import type { Tipo } from '@/lib/types';
-import { EXTRAS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, type Extra } from '@/lib/search';
+import { EXTRAS, ORIENTS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, distFrom, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import { OP_TXT, addDays } from '@/lib/temporario';
 import type { Op, ZoneId } from '@/lib/types';
@@ -45,7 +48,10 @@ function useAnimatedNumber(n: number) {
   return v;
 }
 
-export function SearchApp() {
+export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number, number> }) {
+  // Zonas y barrios apagados desde el super admin: se esconden antes de calcular nada.
+  if (geo) setGeoHide(geo.offZones, geo.offBarrios);
+  const regions = geo?.regions ?? liveRegions().map((r) => ({ slug: r.region.slug, name: r.region.name }));
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -69,7 +75,10 @@ export function SearchApp() {
   const live = useLive();
   const realSpots = useRealSpots(f.near.length > 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const list = useMemo(() => search(f), [f, live, realSpots]);
+  const near = useNearMe();
+  const origin = f.sort === 'cerca' ? near.origin : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(() => search(f, { origin, views }), [f, live, realSpots, origin, views]);
   const adCtx = useMemo(() => ({ zonas: f.zonas, op: f.op, tipo: f.tipo === 'all' ? undefined : f.tipo }), [f.zonas, f.op, f.tipo]);
   const inline = useBanners('buscar_lista', adCtx, 3);
   const count = useAnimatedNumber(list.length);
@@ -77,7 +86,15 @@ export function SearchApp() {
   const isT = f.op === 'temporario';
   const opEn = OP_TXT[f.op].en;
   const cur = f.cur;
-  const base = allProps().filter((p) => p.op === f.op);
+  const base = allProps().filter((p) => p.op === f.op && (p.region || 'gran-mendoza') === (f.region || 'gran-mendoza'));
+  const hasViews = !!views && Object.keys(views).length > 0;
+  const hasRatings = base.some((p) => p.rating);
+  const fromTxt = near.origin?.from === 'gps' ? 'de vos' : near.origin ? 'de ' + zoneName(near.origin.from as ZoneId) : '';
+  const pickSort = (sort: Filters['sort']) => {
+    set({ sort });
+    // Pedir permiso en el mismo toque (si no, el navegador puede no mostrar el cartel).
+    if (sort === 'cerca' && !near.origin) near.ask(base);
+  };
 
   // ——— Ficha (modal) ———
   const openFicha = (id: number) => {
@@ -120,6 +137,7 @@ export function SearchApp() {
   }, [drawer]);
 
   // ——— Zonas ———
+  const RZ = zonesOf(f.region);
   const toggleZone = (id: ZoneId) => {
     const on = f.zonas.includes(id);
     const zonas = on ? f.zonas.filter((x) => x !== id) : [...f.zonas, id];
@@ -127,7 +145,7 @@ export function SearchApp() {
     set({ zonas, barrio: keepB ? f.barrio : '' });
   };
   const zoneCount = (id: ZoneId) => base.filter((p) => p.zona === id && passes(p, f, { skipZona: true })).length;
-  const visibleZones = f.zonas.length ? ZONES.filter((z) => f.zonas.includes(z.id)) : ZONES;
+  const visibleZones = f.zonas.length ? RZ.filter((z) => f.zonas.includes(z.id)) : RZ;
 
   // ——— Histograma de precios ———
   const hAll = base.map((p) => displayPrice(p, cur));
@@ -155,13 +173,14 @@ export function SearchApp() {
   if (f.pmin != null) active.push({ label: 'Desde ' + fmtC(f.pmin, cur), remove: { pmin: null } });
   if (f.pmax != null) active.push({ label: 'Hasta ' + fmtC(f.pmax, cur), remove: { pmax: null } });
   f.extras.forEach((k) => active.push({ label: EXTRAS.find((e) => e[0] === k)![1], remove: { extras: f.extras.filter((x) => x !== k) } }));
+  f.orient.forEach((o) => active.push({ label: 'Orientación ' + o.toLowerCase(), remove: { orient: f.orient.filter((x) => x !== o) } }));
   if (f.q) active.push({ label: `“${f.q}”`, remove: { q: '' } });
   if (isT && f.llegada) active.push({ label: `Llegada ${f.llegada.split('-').reverse().slice(0, 2).join('/')}${f.noches ? ` · ${f.noches} noches` : ''}`, remove: { llegada: '', noches: 0 } });
-  if (isT && f.hues) active.push({ label: f.hues + ' personas', remove: { hues: 0 } });
+  if (f.hues) active.push({ label: isT ? f.hues + ' personas' : `Somos ${f.hues}`, remove: { hues: 0 } });
   f.near.forEach((c) => active.push({ label: 'Cerca: ' + (PLACE_CATS.find((x) => x.id === c)?.name ?? c), remove: { near: f.near.filter((x) => x !== c) } }));
   const nActive = active.filter((a) => !('zonas' in a.remove)).length;
 
-  const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : 'Gran Mendoza');
+  const where = f.barrio || (f.zonas.length === 1 ? zoneName(f.zonas[0]) : f.zonas.length > 1 ? f.zonas.length + ' zonas' : regionName(f.region ?? 'gran-mendoza'));
   const td = f.tipo === 'all' ? null : tipoDef(f.tipo);
   const tipoTxt = td ? td.plural : 'propiedades';
   const tax = f.tipo === 'all' ? [] : attrsFor(f.tipo);
@@ -173,8 +192,9 @@ export function SearchApp() {
     f.dorm ? `${f.dorm}+ dormitorios` : '',
     f.pmax != null ? `hasta ${f.cur === 'USD' ? 'USD' : '$'} ${f.pmax.toLocaleString('es-AR')}` : '',
     ...f.extras.map((k) => EXTRAS.find((e) => e[0] === k)?.[1].toLowerCase() ?? ''),
+    f.orient.length ? 'orientación ' + f.orient.map((o) => o.toLowerCase()).join(' o ') : '',
   ].filter(Boolean).join(', ');
-  const stats = ZONES.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const stats = RZ.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const maxV = stats[0]?.v ?? 1;
   const listIds = new Set(list.map((p) => p.id));
 
@@ -197,14 +217,19 @@ export function SearchApp() {
             <button className="btn btn-primary" type="submit">Preguntar</button>
           </form>
           <div className="sbar-row">
-            <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['temporario', 'Temporarios']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery(freshFilters(op)), { scroll: false })} />
+            <Seg label="Operación" options={[['venta', 'Comprar'], ['alquiler', 'Alquilar'], ['temporario', 'Temporarios']] as [Op, string][]} value={f.op} onChange={(op) => router.replace(path + filtersToQuery({ ...freshFilters(op), region: f.region }), { scroll: false })} />
             <label className="sr-only" htmlFor="tipo-top">Tipo de propiedad</label>
             <select id="tipo-top" className="select sbar-tipo" value={f.tipo} onChange={(e) => pickTipo(e.target.value as Tipo | 'all')}>
               <option value="all">Todos los tipos</option>
               {GROUPS.map((g) => <optgroup key={g.id} label={g.name}>{TIPOS.filter((t) => t.group === g.id).map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</optgroup>)}
             </select>
             <div className="sbar-zones">
-              {ZONES.map((z) => (
+              {regions.length > 1 && (
+                <select className="select sbar-region" aria-label="Región" value={f.region ?? 'gran-mendoza'} onChange={(e) => set({ region: e.target.value, zonas: [], barrio: '' })}>
+                  {regions.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
+                </select>
+              )}
+              {RZ.map((z) => (
                 <button key={z.id} className="chip" aria-pressed={f.zonas.includes(z.id)} onClick={() => toggleZone(z.id)}>
                   <span className="zdot" style={{ background: ZONE_ART[z.id].bg }} />
                   {z.name}
@@ -231,7 +256,7 @@ export function SearchApp() {
             <div className="mapbox">
               <svg viewBox="80 0 460 440" aria-hidden="true" style={{ width: '100%', height: 'auto' }}>
                 <path d="M 95 40 C 140 120 150 250 120 430" stroke="#E2D8C9" strokeWidth="18" fill="none" strokeLinecap="round" />
-                {ZONES.map((z) => {
+                {RZ.map((z) => {
                   const picked = f.zonas.includes(z.id);
                   const on = !f.zonas.length || picked;
                   return (
@@ -246,7 +271,7 @@ export function SearchApp() {
                   return <circle key={p.id} className="dot" cx={p.x} cy={p.y} r={ok ? 6 : 3.5} fill={ok ? '#FF5B36' : '#CFC5B6'} stroke="#fff" strokeWidth={2} />;
                 })}
               </svg>
-              {ZONES.map((z) => (
+              {RZ.map((z) => (
                 <button
                   key={z.id}
                   className="zbtn"
@@ -294,9 +319,19 @@ export function SearchApp() {
                 <label className="lbl" htmlFor="barrio">Barrio</label>
                 <select id="barrio" className="select" value={f.barrio} onChange={(e) => set({ barrio: e.target.value })} style={{ minWidth: 210 }}>
                   <option value="">Todos los barrios</option>
-                  {visibleZones.flatMap((z) => z.barrios.map((b) => <option key={b} value={b}>{b} · {z.name}</option>))}
+                  {visibleZones.flatMap((z) => z.barrios.filter((b) => barrioOn(z.id, b)).map((b) => <option key={b} value={b}>{b} · {z.name}</option>))}
                 </select>
               </div>
+              {!isT && (!td || td.rooms) && <div className="field">
+                <span className="lbl">Somos</span>
+                <div className="chips">
+                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                    <button key={n} className="chip sq" style={{ minWidth: 48, justifyContent: 'center' }} aria-pressed={f.hues === n} onClick={() => set({ hues: n })} aria-label={n ? `Somos ${n}${n === 6 ? ' o más' : ''}` : 'Cualquier cantidad de personas'}>
+                      {n === 0 ? 'Todos' : n === 6 ? '6+' : n}
+                    </button>
+                  ))}
+                </div>
+              </div>}
               {(!td || td.rooms) && <div className="field">
                 <span className="lbl">Dormitorios</span>
                 <div className="chips">
@@ -377,6 +412,17 @@ export function SearchApp() {
               })}
             </div>
             <div className="chips" style={{ alignItems: 'center' }}>
+              <span className="lbl" style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginRight: 4 }}>Orientación</span>
+              {ORIENTS.map((o) => {
+                const on = f.orient.includes(o);
+                return (
+                  <button key={o} className="chip sq" aria-pressed={on} onClick={() => set({ orient: on ? f.orient.filter((x) => x !== o) : [...f.orient, o] })}>
+                    {o}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="chips" style={{ alignItems: 'center' }}>
               <span className="lbl" style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginRight: 4 }}>Cerca (menos de 1 km)</span>
               {PLACE_CATS.map((c) => {
                 const on = f.near.includes(c.id);
@@ -390,7 +436,7 @@ export function SearchApp() {
           </div>
             </div>
             <div className="drawer-foot">
-              <button className="btn btn-line" onClick={() => set(freshFilters(f.op))}>Limpiar</button>
+              <button className="btn btn-line" onClick={() => set({ ...freshFilters(f.op), region: f.region })}>Limpiar</button>
               <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setDrawer(false)}>
                 Ver {list.length} {list.length === 1 ? 'propiedad' : 'propiedades'}
               </button>
@@ -411,18 +457,25 @@ export function SearchApp() {
             </div>
             <div className="row" style={{ alignItems: 'center', gap: 10 }}>
               <label htmlFor="sort" className="small">Ordenar por</label>
-              <select id="sort" className="select" value={f.sort} onChange={(e) => set({ sort: e.target.value as Filters['sort'] })}>
+              <select id="sort" className="select" value={f.sort} onChange={(e) => pickSort(e.target.value as Filters['sort'])}>
                 <option value="rel">Relevancia (sin pagos)</option>
+                <option value="cerca">Más cerca mío</option>
+                <option value="new">Más nuevas</option>
                 <option value="asc">Menor precio</option>
                 <option value="desc">Mayor precio</option>
                 <option value="m2">Mejor precio por m²</option>
-                <option value="new">Más nuevas</option>
+                <option value="sup">Más grandes (m²)</option>
+                <option value="baja">Bajaron de precio</option>
+                {(hasViews || f.sort === 'vistas') && <option value="vistas">Más vistas</option>}
+                {(hasRatings || f.sort === 'puntaje') && <option value="puntaje">Mejor puntuadas</option>}
               </select>
               <button className="btn btn-primary" data-track="alerta_boton" onClick={() => setAlert('boton')}>Avisame cuando entre algo</button>
               <ColsPicker />
               <ShareButton path={'/buscar?' + filtersToQuery(f)} title={`${list.length} ${tipoTxt} ${opEn} en ${where} · inmoya`} text={`Mirá estas ${tipoTxt} ${opEn} en ${where} que encontré en inmoya`} campaign="busqueda" />
             </div>
           </div>
+
+          {f.sort === 'cerca' && <NearBar near={near} region={f.region} base={base} />}
 
           <BannerSlot slot="buscar_top" ctx={adCtx} />
 
@@ -442,7 +495,7 @@ export function SearchApp() {
               <p>Dejanos tu WhatsApp y te avisamos apenas entre una que coincida. También podés ampliar la búsqueda.</p>
               <div className="row">
                 <button className="btn btn-primary" onClick={() => setAlert('sin_resultados')} data-track="alerta_sin_resultados">Avisame cuando aparezca</button>
-                <button className="btn btn-line" onClick={() => set(freshFilters(f.op))}>Limpiar filtros</button>
+                <button className="btn btn-line" onClick={() => set({ ...freshFilters(f.op), region: f.region })}>Limpiar filtros</button>
               </div>
             </div>
           ) : (
@@ -451,7 +504,7 @@ export function SearchApp() {
                 const ad = (i + 1) % 9 === 0 && i + 1 < list.length ? inline[((i + 1) / 9 - 1) % Math.max(1, inline.length)] : undefined;
                 return (
                   <Fragment key={p.id}>
-                    <PropertyCard p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} />
+                    <PropertyCard p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} dist={origin ? (distLabel(distFrom(p, origin)) && distLabel(distFrom(p, origin)) + ' ' + fromTxt) || undefined : undefined} />
                     {ad && <BannerView b={ad} slot="buscar_lista" shape="card" />}
                   </Fragment>
                 );

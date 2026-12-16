@@ -1,4 +1,5 @@
 'use client';
+import { capacity, capLabel } from '@/lib/capacity';
 import Link from 'next/link';
 import { onFavAdded, onFavRemoved } from '@/lib/watch-client';
 import { useEffect, useRef } from 'react';
@@ -7,7 +8,7 @@ import { ShareButton } from './ShareButton';
 import { Icon360, IconHeart, IconHeartFill, IconInstagram, IconVideo } from './Icons';
 import { ZONE_ART } from '@/lib/zone-art';
 import { attrsLine, tipoDef } from '@/lib/tipos';
-import { DOLAR, conv, daysLabel, fmtC, m2Compare, native, propSlug, propTitle, zoneName } from '@/lib/data';
+import { DOLAR, conv, freshLabel, fmtC, m2Compare, native, propSlug, propTitle, zoneName } from '@/lib/data';
 import { toggleFav, useFavs } from '@/lib/favs';
 import { observeSeen, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
@@ -62,8 +63,11 @@ export function PropertyCard({
   onOpen,
   selected,
   index = 0,
+  dist,
 }: {
   p: Prop;
+  /** "Más cerca mío": texto de la distancia ("a 1,2 km de vos"). */
+  dist?: string;
   cur?: Currency;
   onOpen?: (id: number) => void;
   selected?: boolean;
@@ -110,9 +114,10 @@ export function PropertyCard({
           {hasVideo && <span className="badge media-dot"><IconVideo size={14} /> Video</span>}
           {has360 && <span className="badge media-dot"><Icon360 size={14} /> 360°</span>}
           {p.instagram && <span className="badge media-dot"><IconInstagram size={14} /></span>}
-          <span className="badge">{daysLabel(p.days)}</span>
+          <span className="badge">{freshLabel(p)}</span>
         </div>
       </div>
+      {!p.business && <div className="demo-band" title="Propiedad de ejemplo cargada por inmoya para mostrar cómo funciona el sitio">DEMO · propiedad de ejemplo</div>}
       <div className="pbody">
         <div className="price-row">
           <span className="price">{main}</span>
@@ -120,9 +125,12 @@ export function PropertyCard({
         </div>
         <span className="tiny">{p.exp ? `+ $ ${p.exp.toLocaleString('es-AR')} expensas` : 'Sin expensas'}</span>
         <strong style={{ fontSize: 15 }}>{p.title || propTitle(p)}</strong>
+        {(() => { const c = capacity(p); return c ? <span className="small card-cap" title="Calculado por dormitorios, metros y baños"><IconPeople /> {capLabel(c)}</span> : null; })()}
+        {p.rating && <span className="small card-rating"><span aria-hidden="true">★</span> {p.rating.avg.toFixed(1)} <span className="muted">({p.rating.n} {p.rating.n === 1 ? 'opinión' : 'opiniones'})</span></span>}
         <span className="small">
           {p.calle} · {p.barrio}, {zoneName(p.zona)}
         </span>
+        {dist && <span className="small card-dist"><IconPin /> {dist}</span>}
         {tipoDef(p.tipo).rooms ? (
           <span className="small">
             {p.m2} m² cub. · {p.amb} amb. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}
@@ -145,3 +153,11 @@ export function PropertyCard({
     </Link>
   );
 }
+
+const IconPin = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ verticalAlign: '-2px' }}><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
+);
+
+const IconPeople = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ verticalAlign: '-2px' }}><path fill="currentColor" d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 19c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2v-1Zm15.5 1v-1c0-1.9-.8-3.6-2.1-4.9.5-.1 1-.1 1.6-.1 3.3 0 6 2.2 6 5v1h-5.5Z" /></svg>
+);

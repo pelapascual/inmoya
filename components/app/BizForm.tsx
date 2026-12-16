@@ -4,7 +4,7 @@ import { saveBusiness } from '@/lib/server/actions/panel';
 import { changePassword } from '@/lib/server/actions/auth';
 import { ZONES } from '@/lib/data';
 
-type B = { name: string; whatsapp: string | null; email: string | null; instagram: string | null; website: string | null; about: string | null; zones: string[]; cuit: string | null; matricula: string | null; verified: boolean; slug: string; kind: string };
+type B = { name: string; whatsapp: string | null; email: string | null; instagram: string | null; website: string | null; about: string | null; zones: string[]; cuit: string | null; matricula: string | null; verified: boolean; slug: string; kind: string; iva_cond?: number };
 
 export function BizForm({ b }: { b: B }) {
   const [state, action, pending] = useActionState(saveBusiness, undefined);
@@ -27,6 +27,9 @@ export function BizForm({ b }: { b: B }) {
       <p className="small muted" style={{ margin: 0 }}>Con CUIT {b.kind === 'inmobiliaria' ? 'y matrícula de corredor ' : ''}el equipo de inmoya te da el sello de verificado y saca el límite de 5 publicadas.</p>
       <div className="f2">
         <label className="fld"><span>CUIT</span><input className="inp" name="cuit" defaultValue={b.cuit ?? ''} inputMode="numeric" placeholder="20-12345678-9" /></label>
+        <label className="fld"><span>Condición frente al IVA (para tu factura)</span><select className="inp" name="iva_cond" defaultValue={String(b.iva_cond ?? 5)}>
+          <option value="5">Consumidor final</option><option value="6">Monotributo</option><option value="1">Responsable inscripto</option><option value="4">Exento</option>
+        </select></label>
         {b.kind === 'inmobiliaria' && <label className="fld"><span>Matrícula de corredor</span><input className="inp" name="matricula" defaultValue={b.matricula ?? ''} /></label>}
       </div>
       {state?.error && <div className="err">{state.error}</div>}

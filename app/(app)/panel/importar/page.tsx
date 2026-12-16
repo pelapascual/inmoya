@@ -17,6 +17,17 @@ export default async function Importar({ searchParams }: { searchParams: Promise
   const { biz } = await requireBusiness();
   const m = WAYS.some((w) => w[0] === sp.m) ? sp.m! : 'planilla';
   const s = parseJSON<{ feedUrl?: string }>(biz.settings, {});
+  if (biz.import_off) {
+    return (
+      <>
+        <div className="ap-head"><div><h1>Importar propiedades</h1></div></div>
+        <section className="card">
+          <h2>El importador no está habilitado para tu negocio</h2>
+          <p className="small muted" style={{ margin: 0 }}>Podés seguir cargando tus propiedades a mano desde <Link href="/panel/propiedades/nueva">Cargar propiedad</Link>. Si necesitás importar, escribinos y lo revisamos.</p>
+        </section>
+      </>
+    );
+  }
   const log = db().prepare('SELECT ts, source, result FROM imports WHERE business_id = ? ORDER BY ts DESC LIMIT 12').all(biz.id) as { ts: number; source: string; result: string }[];
   return (
     <>
@@ -27,6 +38,9 @@ export default async function Importar({ searchParams }: { searchParams: Promise
         ))}
       </nav>
       {sp.ok && <div className="okmsg">Listo: {sp.ok} propiedades cargadas como borrador. <Link href="/panel?f=otras">Revisalas y publicalas</Link>.</div>}
+      {m !== 'texto' && (
+        <p className="notice wm-notice small"><b>Importá solo avisos tuyos.</b> Las fotos de otros portales a veces traen su marca de agua: no la borramos (es de ellos) y publicar fotos ajenas es responsabilidad de tu negocio, como todo lo que publicás (ver <Link href="/anunciantes">Términos para anunciantes</Link>). Cuando entren, revisalas y cambiá por tus originales las que tengan marca de otro. Tu propia marca la prendés en <Link href="/panel/negocio">Mi negocio</Link>.</p>
+      )}
       {m === 'planilla' && <CsvForm />}
       {m === 'feed' && (
         <>

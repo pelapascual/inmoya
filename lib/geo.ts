@@ -39,7 +39,8 @@ export const COUNTRIES: Country[] = [
           { slug: 'san-rafael', name: 'San Rafael', live: false },
         ],
       },
-      { slug: 'cordoba', name: 'Córdoba', regions: [{ slug: 'gran-cordoba', name: 'Gran Córdoba', live: false }] },
+      { slug: 'cordoba', name: 'Córdoba', regions: [{ slug: 'gran-cordoba', name: 'Gran Córdoba', live: true, tagline: 'Nueva Córdoba y Cerro de las Rosas' }] },
+      { slug: 'rio-negro', name: 'Río Negro', regions: [{ slug: 'bariloche', name: 'Bariloche', live: true, tagline: 'Centro y Llao Llao' }] },
       { slug: 'san-juan', name: 'San Juan', regions: [{ slug: 'gran-san-juan', name: 'Gran San Juan', live: false }] },
       { slug: 'buenos-aires', name: 'Buenos Aires', regions: [{ slug: 'caba', name: 'CABA', live: false }, { slug: 'gba-norte', name: 'GBA Norte', live: false }] },
     ],
@@ -70,6 +71,15 @@ export function findRegion(country: string, province: string, region: string) {
   const r = p?.regions.find((x) => x.slug === region);
   return c && p && r ? { country: c, province: p, region: r } : null;
 }
+
+/** Región de un slug (para nombres y links), buscando en todos los países. */
+export function regionBySlug(slug: string) {
+  for (const c of COUNTRIES) for (const p of c.provinces) for (const r of p.regions) if (r.slug === slug) return { country: c, province: p, region: r };
+  return null;
+}
+export const regionName = (slug: string) => regionBySlug(slug)?.region.name ?? 'Gran Mendoza';
+/** Regiones que ya están al aire. */
+export const liveRegions = () => COUNTRIES.flatMap((c) => c.provinces.flatMap((p) => p.regions.filter((r) => r.live).map((r) => ({ country: c, province: p, region: r }))));
 
 export const regionPath = (country: string, province: string, region: string) => `/${country}/${province}/${region}`;
 

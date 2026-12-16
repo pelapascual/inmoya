@@ -2,6 +2,8 @@ import { tipoDef } from './tipos';
 import type { Currency, Op, Prop, Zone, ZoneId } from './types';
 import { RAW_PROPS } from './props-data';
 import { EXTRA_PROPS } from './props-extra';
+import { OTRAS_PROPS } from './props-otras';
+import { regionBySlug } from './geo';
 
 /** Dólar de referencia para mostrar precios en las dos monedas. Después lo tomamos de una cotización diaria. */
 export const DOLAR = 1450;
@@ -14,10 +16,24 @@ export const ZONES: Zone[] = [
   { region: 'gran-mendoza', id: 'maipu', name: 'Maipú', x: 450, y: 318, barrios: ['Russell', 'Ciudad de Maipú', 'Coquimbito', 'Luzuriaga'], blurb: 'Viñedos, bodegas y lotes grandes.' },
   { region: 'gran-mendoza', id: 'chacras', name: 'Chacras', x: 170, y: 345, barrios: ['Chacras de Coria'], blurb: 'Arboleda, casas quinta y calma.' },
   { region: 'gran-mendoza', id: 'lujan', name: 'Luján', x: 320, y: 385, barrios: ['Vistalba', 'Mayor Drummond', 'Carrodilla', 'Perdriel'], blurb: 'Cordillera de frente y aire libre.' },
+  // Otras regiones (por ahora con propiedades de ejemplo para mostrar el multi-región).
+  { region: 'gran-cordoba', id: 'nvacba', name: 'Nueva Córdoba', x: 360, y: 240, barrios: ['Nueva Córdoba', 'Güemes', 'Centro'], blurb: 'Estudiantes, parques y vida de ciudad.' },
+  { region: 'gran-cordoba', id: 'cerro', name: 'Cerro de las Rosas', x: 250, y: 150, barrios: ['Cerro de las Rosas', 'Urca', 'Villa Belgrano'], blurb: 'Casas con jardín y calles arboladas.' },
+  { region: 'bariloche', id: 'brc', name: 'Bariloche Centro', x: 380, y: 230, barrios: ['Centro', 'Melipal', 'Barrio Belgrano'], blurb: 'Lago, chocolate y todo a mano.' },
+  { region: 'bariloche', id: 'llao', name: 'Llao Llao', x: 210, y: 170, barrios: ['Llao Llao', 'Colonia Suiza', 'Kilómetro 18'], blurb: 'Bosque, lagos y montaña.' },
 ];
 
 export const zoneById = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 export const zoneName = (id: ZoneId) => zoneById(id).name;
+/** Zonas de una región (Gran Mendoza si no se dice cuál). */
+// Zonas y barrios apagados desde el super admin (Regiones > Qué se ve en el sitio). Lo fija el server o el buscador.
+let HIDE: { z: string[]; b: string[] } = { z: [], b: [] };
+export const setGeoHide = (z: string[], b: string[]) => {
+  HIDE = { z, b };
+};
+export const geoHidden = (p: { zona: string; barrio?: string }) => HIDE.z.includes(p.zona) || (!!p.barrio && HIDE.b.includes(p.zona + '|' + p.barrio));
+export const barrioOn = (zona: string, b: string) => !HIDE.b.includes(zona + '|' + b);
+export const zonesOf = (region = 'gran-mendoza') => ZONES.filter((z) => z.region === region && !HIDE.z.includes(z.id));
 
 /** Links externos de ejemplo. En producción los carga cada inmobiliaria desde su panel. */
 const SAMPLE_MEDIA: Record<number, Pick<Prop, 'media' | 'instagram'>> = {
@@ -32,15 +48,15 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-const base = [...RAW_PROPS, ...EXTRA_PROPS].map((p) => {
+const base = [...RAW_PROPS, ...EXTRA_PROPS, ...OTRAS_PROPS].map((p) => {
   const z = zoneById(p.zona);
   const a = (p.id * 2.399) % 6.283;
   const d = 14 + ((p.id * 7) % 30);
   return {
     ...p,
-    country: 'ar',
-    province: 'mendoza',
-    region: zoneById(p.zona).region,
+    country: regionBySlug(z.region)?.country.code ?? 'ar',
+    province: regionBySlug(z.region)?.province.slug ?? 'mendoza',
+    region: z.region,
     src: p.inmos.length,
     x: Math.round(z.x + Math.cos(a) * d),
     y: Math.round(z.y + Math.sin(a) * d),
@@ -72,7 +88,10 @@ export const PROPS: Prop[] = base.map((p) => {
 
 /** Propiedades reales cargadas por negocios. En el navegador las llena lib/live.ts al pedirlas al server. */
 export const LIVE: Prop[] = [];
-export const allProps = (): Prop[] => (LIVE.length ? [...LIVE, ...PROPS] : PROPS);
+export const allProps = (): Prop[] => {
+  const all = LIVE.length ? [...LIVE, ...PROPS] : PROPS;
+  return HIDE.z.length || HIDE.b.length ? all.filter((p) => !geoHidden(p)) : all;
+};
 
 export const propById = (id: number) => LIVE.find((p) => p.id === id) ?? PROPS.find((p) => p.id === id);
 
@@ -110,6 +129,10 @@ export const propSlug = (p: Prop) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
 
+/** Días para ordenar por "más nuevas": cuenta desde el último refresh si lo hubo. */
+export const freshDays = (p: { days: number; fresh?: number }) => Math.min(p.days, p.fresh ?? p.days);
+export const freshLabel = (p: { days: number; fresh?: number }) =>
+  p.fresh != null && p.fresh < p.days ? (p.fresh === 0 ? 'Actualizada hoy' : p.fresh === 1 ? 'Actualizada ayer' : `Actualizada hace ${p.fresh} días`) : daysLabel(p.days);
 export const daysLabel = (d: number) => (d === 1 ? 'Publicada ayer' : d === 0 ? 'Publicada hoy' : `Hace ${d} días`);
 
 export const m2Compare = (p: Prop) => {

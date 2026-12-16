@@ -65,6 +65,10 @@ export const ZONE_SEO: Record<ZoneId, { slug: string; name: string; text: string
     name: 'Luján de Cuyo',
     text: 'Luján de Cuyo mira a la cordillera de frente. Vistalba, Mayor Drummond, Carrodilla y Perdriel combinan barrios privados, casas con terreno amplio y fincas entre viñedos.',
   },
+  nvacba: { slug: 'nueva-cordoba', name: 'Nueva Córdoba', text: 'Nueva Córdoba es el barrio de los estudiantes y de los parques: el Sarmiento, el Paseo del Buen Pastor y edificios con departamentos chicos cerca de todo.' },
+  cerro: { slug: 'cerro-de-las-rosas', name: 'Cerro de las Rosas', text: 'Cerro de las Rosas, en el noroeste de Córdoba, tiene casas con jardín, calles arboladas y la avenida Rafael Núñez con comercios y restaurantes.' },
+  brc: { slug: 'bariloche-centro', name: 'Bariloche Centro', text: 'El centro de San Carlos de Bariloche, frente al lago Nahuel Huapi: el Centro Cívico, la calle Mitre y barrios como Melipal sobre la avenida Bustillo.' },
+  llao: { slug: 'llao-llao', name: 'Llao Llao', text: 'Llao Llao, sobre el kilómetro 25 de la avenida Bustillo, es bosque, lagos y montaña: casas grandes y cabañas para escapadas.' },
 };
 export const zoneSeoName = (id: ZoneId) => ZONE_SEO[id]?.name ?? zoneName(id);
 export const zoneBySlug = (s: string): Zone | undefined => ZONES.find((z) => ZONE_SEO[z.id]?.slug === s);

@@ -29,7 +29,7 @@ export default function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(orgLd(seoRedes())) }} />
-      <RegionHome regionName={r.region.name} countryName={r.country.name} />
+      <RegionHome regionName={r.region.name} countryName={r.country.name} region={r.region.slug} />
     </>
   );
 }

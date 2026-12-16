@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { db } from '@/lib/server/db';
+import { ivaLabel } from '@/lib/server/payconf';
 import { requireBusiness } from '@/lib/server/auth';
 import { adPrices, ctr, perfByBanner, perfBySlot, type Banner } from '@/lib/server/banners';
 import { datesLabel, slotsLabel, statusPill, targetLabel } from '@/lib/server/banner-view';
@@ -48,7 +49,7 @@ export default async function Publicitar({ searchParams }: { searchParams: Promi
           </div>
         </section>
       )}
-      {showForm && <BannerForm mode="negocio" prices={adPrices()} reach={reach} advertiser={biz.name} />}
+      {showForm && <BannerForm mode="negocio" prices={adPrices()} reach={reach} advertiser={biz.name} iva={!!ivaLabel()} />}
     </>
   );
 }

@@ -52,13 +52,22 @@ const TEXT = {
     title: 'Tené inmoya en tu celu',
     body: 'Se abre al toque, te avisa cuando aparece algo que te sirve y no ocupa casi nada.',
   },
+  gestion: {
+    title: 'Instalá la app de inmoya',
+    body: 'Tus alquileres en el celu: quién pagó, qué vence y los mensajes a cada inquilino. Y cuando quieras, pasás a Buscar o Publicar.',
+  },
   negocio: {
-    title: 'Instalá inmoya Negocios',
-    body: 'Tu panel en la pantalla del celu: cargá propiedades con fotos desde la cámara y enterate de cada consulta al instante.',
+    title: 'Instalá la app de inmoya',
+    body: 'Tu panel en el celu: cargá propiedades con fotos desde la cámara y enterate de cada consulta. Y cuando quieras, pasás a Buscar.',
   },
 };
 
-export function InstallApp({ kind }: { kind: 'cliente' | 'negocio' }) {
+export type AppKind = 'cliente' | 'negocio' | 'gestion';
+// La app es una sola (con modos Buscar, Publicar y Gestión); el tipo solo cambia el texto del aviso y cómo se mide.
+const ICON: Record<AppKind, string> = { cliente: '/icons/app-192.png', negocio: '/icons/app-192.png', gestion: '/icons/app-192.png' };
+const NAME: Record<AppKind, string> = { cliente: 'inmoya', negocio: 'inmoya', gestion: 'inmoya' };
+
+export function InstallApp({ kind }: { kind: AppKind }) {
   const prompt = usePrompt();
   const [banner, setBanner] = useState(false);
   const [guide, setGuide] = useState(false);
@@ -93,10 +102,10 @@ export function InstallApp({ kind }: { kind: 'cliente' | 'negocio' }) {
       sessionStorage.setItem('iy_views', String(views));
       if (localStorage.getItem('iy_inst')) return;
     } catch {}
-    const snoozed = Date.now() - last < (kind === 'negocio' ? 3 : 14) * DAY;
+    const snoozed = Date.now() - last < (kind !== 'cliente' ? 3 : 14) * DAY;
     if (snoozed) return;
     // Clientes: después de mirar un poco (2 páginas o 25 segundos). Negocios: enseguida.
-    const delay = kind === 'negocio' ? 1500 : views >= 2 ? 3000 : 25000;
+    const delay = kind !== 'cliente' ? 1500 : views >= 2 ? 3000 : 25000;
     // En la portada no tapamos el buscador: el aviso espera a que la persona baje un poco.
     const show = () => {
       setBanner(true);
@@ -149,7 +158,7 @@ export function InstallApp({ kind }: { kind: 'cliente' | 'negocio' }) {
     <>
       {banner && !guide && (
         <div className={`pwa-bar pwa-${kind}`} role="dialog" aria-label={t.title}>
-          <img src={kind === 'negocio' ? '/icons/neg-192.png' : '/icons/app-192.png'} alt="" width={48} height={48} />
+          <img src={ICON[kind]} alt="" width={48} height={48} />
           <div className="pwa-txt">
             <b>{t.title}</b>
             <span>{t.body}</span>
@@ -165,13 +174,13 @@ export function InstallApp({ kind }: { kind: 'cliente' | 'negocio' }) {
   );
 }
 
-function Guide({ plat, kind, onClose }: { plat: string; kind: string; onClose: () => void }) {
+function Guide({ plat, kind, onClose }: { plat: string; kind: AppKind; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  const name = kind === 'negocio' ? 'inmoya Negocios' : 'inmoya';
+  const name = NAME[kind];
   const steps =
     plat === 'ios'
       ? [
@@ -194,7 +203,7 @@ function Guide({ plat, kind, onClose }: { plat: string; kind: string; onClose: (
     <div className="pwa-scrim" onClick={onClose}>
       <div className="pwa-guide" role="dialog" aria-modal="true" aria-label="Cómo instalar la app" onClick={(e) => e.stopPropagation()}>
         <button className="pwa-x" onClick={onClose} aria-label="Cerrar">×</button>
-        <img src={kind === 'negocio' ? '/icons/neg-192.png' : '/icons/app-192.png'} alt="" width={64} height={64} />
+        <img src={ICON[kind]} alt="" width={64} height={64} />
         <h2>Instalá {name}</h2>
         <ol>
           {steps.map((s, n) => (

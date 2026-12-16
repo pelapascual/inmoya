@@ -3,7 +3,7 @@ const V = 'iy-v1';
 const STATIC = V + '-static';
 const PAGES = V + '-pages';
 const OFFLINE = '/offline.html';
-const PRIVATE = /^\/(panel|admin|entrar|sumate|api)(\/|$)/;
+const PRIVATE = /^\/(panel|gestion|admin|entrar|sumate|api)(\/|$)/;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(STATIC).then((c) => c.addAll([OFFLINE, '/icons/app-192.png', '/brand/isotipo.svg'])).then(() => self.skipWaiting()));

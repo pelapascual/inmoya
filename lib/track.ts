@@ -48,8 +48,17 @@ function flush() {
   if (!ok) fetch('/api/track', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'application/json' } }).catch(() => {});
 }
 
+// Acciones que también se mandan a Google Analytics (si está prendido) como "eventos clave".
+const GA_EVENTS: Record<string, string> = { lead: 'consulta', whatsapp: 'whatsapp', llamar: 'llamada', temp_consulta: 'consulta_temporario', compartir: 'compartir', pwa_instalada: 'app_instalada', aviso_baja_creado: 'alerta_precio' };
+function toGA(t: string, data?: Record<string, unknown>, prop?: number) {
+  const g = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
+  const name = GA_EVENTS[t === 'click' ? String(data?.name) : t];
+  if (g && name) g('event', name, prop ? { propiedad: prop } : {});
+}
+
 export function track(t: string, data?: Record<string, unknown>, prop?: number) {
   if (typeof window === 'undefined') return;
+  toGA(t, data, prop);
   queue.push({ t, ts: Date.now(), path: location.pathname + location.search, prop, data });
   if (!timer) timer = setTimeout(flush, 4000);
 }

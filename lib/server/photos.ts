@@ -36,6 +36,9 @@ export async function deletePhotos(urls: string[]) {
   for (const u of urls) {
     const m = u.match(/^\/media\/(\d+)\/([\w-]+)$/);
     if (!m) continue;
-    for (const s of ['800', '1600']) await fs.promises.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, m[1], `${m[2]}-${s}.webp`), { force: true });
+    const dir = path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, m[1]);
+    // Las dos medidas y, si las hubo, las copias con marca de agua.
+    const files = await fs.promises.readdir(dir).catch(() => [] as string[]);
+    for (const f of files) if (f.startsWith(m[2] + '-')) await fs.promises.rm(path.join(dir, f), { force: true });
   }
 }

@@ -1,4 +1,5 @@
 'use client';
+import { fitsPeople } from '@/lib/capacity';
 import { tipoDef } from '@/lib/tipos';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -149,13 +150,12 @@ export function BuscaTuCasa() {
   const toggleNear = (id: string) => set({ near: s.near.includes(id) ? s.near.filter((x) => x !== id) : [...s.near, id] });
   const toggle = (k: 'moves' | 'likes', id: ZoneId) => set({ [k]: s[k].includes(id) ? s[k].filter((x) => x !== id) : [...s[k], id] } as Partial<S>);
   const isV = s.op === 'venta';
-  const minDorms = s.people <= 2 ? 1 : s.people === 3 ? 2 : 3;
   const fmt = (v: number) => (isV ? fmtC(v, 'USD') : fmtC(v, 'ARS') + '/mes');
 
   const zoneEval = useMemo(() => ZONES.map((z) => ({ z, e: evalPoint({ x: z.x, y: z.y, zone: z.id, sch: 0.7, park: 0.7, pi: 0.6 }, s) })), [s]);
   const best = [...zoneEval].sort((a, b) => b.e.match - a.e.match)[0];
   const pool = PROPS.filter((p) => p.op === s.op && tipoDef(p.tipo).group === 'vivienda');
-  const fit = pool.filter((p) => p.price <= s.budget && p.dorms >= minDorms && (!s.pets || p.pets));
+  const fit = pool.filter((p) => p.price <= s.budget && fitsPeople(p, s.people) && (!s.pets || p.pets));
   const ranked = useMemo(
     () => fit.map((p) => ({ p, e: evalPoint({ ...p, zone: p.zona }, s) })).sort((a, b) => b.e.match - a.e.match),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -206,7 +206,7 @@ export function BuscaTuCasa() {
         </div>
         <div className="step">
           <h2><span>2</span>¿Quiénes viven?</h2>
-          <Stepper label="Personas" value={s.people} min={1} max={8} onChange={(people) => set({ people })} unit={`personas · mín. ${minDorms} dorm.`} />
+          <Stepper label="Personas" value={s.people} min={1} max={8} onChange={(people) => set({ people })} unit="personas" />
           <div className="chips" style={{ marginTop: 10 }}>
             <button className="chip" aria-pressed={s.kids} onClick={() => set({ kids: !s.kids })}>Con chicos</button>
             <button className="chip" aria-pressed={s.pets} onClick={() => set({ pets: !s.pets })}>Con mascota</button>

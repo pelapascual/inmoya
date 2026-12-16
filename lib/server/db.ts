@@ -117,6 +117,146 @@ const MIGRATIONS: string[] = [
      status TEXT NOT NULL DEFAULT 'enviada', targets INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
      received INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, author TEXT, created_at INTEGER NOT NULL);
    CREATE TABLE push_sent (ref TEXT PRIMARY KEY, ts INTEGER NOT NULL);`,
+  // Destacados: orden en la portada y el historial de quién destacó qué, cuándo y hasta cuándo.
+  `ALTER TABLE listings ADD COLUMN featured_pos INTEGER;
+   CREATE TABLE featured_log (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL, business_id INTEGER, action TEXT NOT NULL,
+     source TEXT NOT NULL, until INTEGER, author TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX featured_log_l ON featured_log(listing_id, ts);`,
+  // Refresh: "subir al principio" de las más nuevas sin tocar la fecha real de publicación.
+  `ALTER TABLE listings ADD COLUMN bumped_at INTEGER;
+   ALTER TABLE businesses ADD COLUMN bump_credits INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE bumps (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     listing_id INTEGER NOT NULL, source TEXT NOT NULL, ts INTEGER NOT NULL);
+   CREATE INDEX bumps_biz ON bumps(business_id, ts);
+   CREATE INDEX bumps_listing ON bumps(listing_id, ts);`,
+  // Reseñas de propiedades: entran pendientes y se publican cuando las aprueba el super admin. El contacto nunca se muestra.
+  `CREATE TABLE reviews (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+     business_id INTEGER NOT NULL, stars INTEGER NOT NULL, name TEXT NOT NULL, contact TEXT, text TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX reviews_l ON reviews(listing_id, status);
+   CREATE INDEX reviews_b ON reviews(business_id, status);`,
+  // Facturas electrónicas ARCA (una por cobro pagado) y avisos pausados por falta de pago del plan.
+  `CREATE TABLE invoices (id INTEGER PRIMARY KEY, charge_id INTEGER UNIQUE NOT NULL, business_id INTEGER NOT NULL,
+     tipo INTEGER NOT NULL, pv INTEGER NOT NULL, numero INTEGER, cae TEXT, cae_vto TEXT, total REAL NOT NULL,
+     doc_tipo INTEGER NOT NULL, doc_nro TEXT NOT NULL, cond INTEGER NOT NULL, fecha TEXT, concept TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'pendiente', error TEXT, tries INTEGER NOT NULL DEFAULT 0, token TEXT NOT NULL,
+     prod INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, issued_at INTEGER);
+   CREATE INDEX invoices_status ON invoices(status);
+   CREATE INDEX invoices_biz ON invoices(business_id);
+   ALTER TABLE listings ADD COLUMN paused_by TEXT;`,
+  // Inmoya Gestión: administración de alquileres (propiedades administradas, personas, contratos, cuotas, impuestos y mensajes).
+  // Las fechas van como texto AAAA-MM-DD (hora de Argentina) y los períodos como AAAA-MM.
+  `ALTER TABLE businesses ADD COLUMN gestion_status TEXT;
+   ALTER TABLE businesses ADD COLUMN gestion_until INTEGER;
+   CREATE TABLE g_people (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     role TEXT NOT NULL DEFAULT 'inquilino', name TEXT NOT NULL, doc TEXT, cuit TEXT, whatsapp TEXT, email TEXT, address TEXT,
+     notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_people_b ON g_people(business_id, role);
+   CREATE TABLE g_units (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     owner_id INTEGER REFERENCES g_people(id) ON DELETE SET NULL, listing_id INTEGER, name TEXT NOT NULL, tipo TEXT NOT NULL DEFAULT 'Depto',
+     modalidad TEXT NOT NULL DEFAULT 'mensual', address TEXT, zona TEXT, notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_units_b ON g_units(business_id);
+   CREATE TABLE g_contracts (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, tenant_id INTEGER REFERENCES g_people(id) ON DELETE SET NULL,
+     guarantors TEXT NOT NULL DEFAULT '[]', start TEXT NOT NULL, end TEXT NOT NULL, rent REAL NOT NULL, currency TEXT NOT NULL DEFAULT 'ARS',
+     deposit REAL NOT NULL DEFAULT 0, pay_day INTEGER NOT NULL DEFAULT 10, index_kind TEXT NOT NULL DEFAULT 'ipc', index_every INTEGER NOT NULL DEFAULT 3,
+     index_pct REAL NOT NULL DEFAULT 0, last_adjust TEXT, commission REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'vigente',
+     file TEXT, notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_contracts_b ON g_contracts(business_id, status);
+   CREATE TABLE g_rents (id INTEGER PRIMARY KEY, contract_id INTEGER NOT NULL REFERENCES g_contracts(id) ON DELETE CASCADE,
+     business_id INTEGER NOT NULL, period TEXT NOT NULL, amount REAL NOT NULL, due TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pendiente',
+     paid REAL NOT NULL DEFAULT 0, paid_at INTEGER, method TEXT, note TEXT, UNIQUE (contract_id, period));
+   CREATE INDEX g_rents_b ON g_rents(business_id, period);
+   CREATE TABLE g_adjustments (id INTEGER PRIMARY KEY, contract_id INTEGER NOT NULL REFERENCES g_contracts(id) ON DELETE CASCADE,
+     date TEXT NOT NULL, from_amount REAL NOT NULL, to_amount REAL NOT NULL, pct REAL NOT NULL, index_kind TEXT NOT NULL, note TEXT, ts INTEGER NOT NULL);
+   CREATE TABLE g_bills (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, kind TEXT NOT NULL, period TEXT, amount REAL NOT NULL DEFAULT 0,
+     due TEXT, payer TEXT NOT NULL DEFAULT 'inquilino', status TEXT NOT NULL DEFAULT 'pendiente', paid_at INTEGER, receipt TEXT, note TEXT,
+     created_at INTEGER NOT NULL);
+   CREATE INDEX g_bills_b ON g_bills(business_id, status);
+   CREATE TABLE g_msgs (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     person_id INTEGER, contract_id INTEGER, kind TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL);
+   CREATE INDEX g_msgs_b ON g_msgs(business_id, ts);`,
+  // Gestión, etapa 2: índices oficiales (IPC, ICL, CER, Casa Propia), plantillas de contrato, recibos numerados y liquidaciones.
+  `CREATE TABLE g_index (kind TEXT NOT NULL, date TEXT NOT NULL, value REAL NOT NULL, source TEXT NOT NULL DEFAULT 'auto', PRIMARY KEY (kind, date));
+   CREATE TABLE g_templates (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+   ALTER TABLE g_rents ADD COLUMN receipt_no INTEGER;
+   CREATE TABLE g_settlements (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     owner_id INTEGER NOT NULL, period TEXT NOT NULL, income REAL NOT NULL, commission REAL NOT NULL, expenses REAL NOT NULL, total REAL NOT NULL,
+     detail TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'pendiente', paid_at INTEGER, created_at INTEGER NOT NULL,
+     UNIQUE (business_id, owner_id, period));`,
+  // Gestión, etapa 3: link privado del inquilino (datos, garante, pagos), cobro por Mercado Pago de la inmobiliaria y reservas temporarias.
+  `CREATE TABLE g_portal (token TEXT PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     contract_id INTEGER NOT NULL REFERENCES g_contracts(id) ON DELETE CASCADE, person_id INTEGER, created_at INTEGER NOT NULL,
+     filled_at INTEGER, seen_at INTEGER, own_guarantors TEXT NOT NULL DEFAULT '[]');
+   CREATE UNIQUE INDEX g_portal_c ON g_portal(contract_id);
+   ALTER TABLE businesses ADD COLUMN gestion_conf TEXT NOT NULL DEFAULT '{}';
+   ALTER TABLE g_rents ADD COLUMN notified_at INTEGER;
+   ALTER TABLE g_rents ADD COLUMN mp_payment TEXT;
+   CREATE TABLE g_bookings (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, guest TEXT NOT NULL, guest_wa TEXT, guests INTEGER NOT NULL DEFAULT 1,
+     start TEXT NOT NULL, end TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'ARS', paid REAL NOT NULL DEFAULT 0,
+     channel TEXT NOT NULL DEFAULT 'directo', status TEXT NOT NULL DEFAULT 'confirmada', notes TEXT, created_at INTEGER NOT NULL);
+   CREATE INDEX g_bookings_u ON g_bookings(unit_id, start);`,
+  // Bonificaciones y canjes del canon: lo que no se cobró en plata, mes a mes.
+  `CREATE TABLE bonus_log (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL, period TEXT NOT NULL, plan TEXT, list_price INTEGER NOT NULL DEFAULT 0,
+     cash INTEGER NOT NULL DEFAULT 0, canje INTEGER NOT NULL DEFAULT 0, why TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX bonus_log_b ON bonus_log(business_id, period);`,
+  // Tasación online: pedidos de dueños que quieren que una inmobiliaria de la zona les tase.
+  `CREATE TABLE tasaciones (id INTEGER PRIMARY KEY, op TEXT NOT NULL, tipo TEXT NOT NULL, zona TEXT NOT NULL, barrio TEXT, m2 REAL, dorms INTEGER,
+     est_low REAL, est_high REAL, currency TEXT, name TEXT NOT NULL, contact TEXT NOT NULL, note TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX tasaciones_zona ON tasaciones(zona, ts);`,
+  // Gestión: gastos por categoría, también cargados por el inquilino (quedan para aprobar).
+  `ALTER TABLE g_bills ADD COLUMN category TEXT NOT NULL DEFAULT 'otros';
+   ALTER TABLE g_bills ADD COLUMN source TEXT NOT NULL DEFAULT 'admin';
+   ALTER TABLE g_bills ADD COLUMN approval TEXT NOT NULL DEFAULT 'aprobado';
+   ALTER TABLE g_bills ADD COLUMN contract_id INTEGER;
+   ALTER TABLE g_bills ADD COLUMN review_note TEXT;
+   UPDATE g_bills SET category = CASE WHEN kind IN ('municipal','rentas') THEN 'impuestos' WHEN kind IN ('agua','luz','gas','internet') THEN 'servicios'
+     WHEN kind IN ('expensas','seguro') THEN 'gastos' ELSE 'otros' END;
+   CREATE INDEX g_bills_ap ON g_bills(business_id, approval);
+   CREATE TABLE g_reports (token TEXT PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL, person_id INTEGER NOT NULL, period TEXT NOT NULL, created_at INTEGER NOT NULL, sent_at INTEGER, seen_at INTEGER,
+     UNIQUE (business_id, kind, person_id, period));`,
+  // Gestión: vincular personas (copropietarios, inquilinos, garantes, encargados, etc.) con propiedades.
+  `CREATE TABLE g_links (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     unit_id INTEGER NOT NULL REFERENCES g_units(id) ON DELETE CASCADE, person_id INTEGER NOT NULL REFERENCES g_people(id) ON DELETE CASCADE,
+     role TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, UNIQUE (unit_id, person_id, role));
+   CREATE INDEX g_links_p ON g_links(person_id);`,
+  // Opiniones de inmoya (del sitio, no de una propiedad): las deja quien compró, vendió, alquiló, publicó…
+  // Entran pendientes y se publican cuando las aprueba el super admin. El contacto nunca se muestra.
+  `CREATE TABLE site_reviews (id INTEGER PRIMARY KEY, stars INTEGER NOT NULL, name TEXT NOT NULL, contact TEXT,
+     did TEXT NOT NULL, place TEXT, text TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL, published_at INTEGER);
+   CREATE INDEX site_reviews_s ON site_reviews(status, ts);`,
+  // Importador: el super admin lo prende o apaga por negocio, y cada importación guarda la aceptación de responsabilidad.
+  `ALTER TABLE businesses ADD COLUMN import_off INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL, method TEXT NOT NULL, version TEXT NOT NULL, text TEXT NOT NULL, ip TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX import_consents_b ON import_consents(business_id, ts);`,
+  // Fotos importadas de portales que ponen su marca de agua: quedan en pausa (no se publican) hasta que la inmobiliaria decida.
+  `ALTER TABLE listings ADD COLUMN photos_held TEXT NOT NULL DEFAULT '[]';`,
+  // Envíos de mail del super admin: un mensaje propio a todos o a un grupo, en tandas, con baja y historial.
+  `CREATE TABLE mail_campaigns (id INTEGER PRIMARY KEY, subject TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+     button_label TEXT, button_url TEXT, audience TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'borrador',
+     targets INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0,
+     author TEXT, created_at INTEGER NOT NULL, started_at INTEGER, finished_at INTEGER);
+   CREATE TABLE mail_campaign_to (campaign_id INTEGER NOT NULL REFERENCES mail_campaigns(id) ON DELETE CASCADE, email TEXT NOT NULL,
+     name TEXT, grp TEXT, status TEXT NOT NULL DEFAULT 'pendiente', error TEXT, ts INTEGER, PRIMARY KEY (campaign_id, email));
+   CREATE INDEX mail_campaign_to_s ON mail_campaign_to(campaign_id, status);
+   CREATE TABLE mail_optout (email TEXT PRIMARY KEY, ts INTEGER NOT NULL, source TEXT);`,
+  // Datos de cada foto: portada y, más adelante, el espacio (living, cocina…). Clave = la foto.
+  `ALTER TABLE listings ADD COLUMN photo_meta TEXT;`,
+  // Historial de cambios a una propiedad hechos por el super admin (desde su panel o entrando como el negocio).
+  `CREATE TABLE listing_edits (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE, business_id INTEGER,
+     user_id INTEGER, author TEXT, by_admin INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL DEFAULT '[]', ts INTEGER NOT NULL);
+   CREATE INDEX listing_edits_l ON listing_edits(listing_id, ts);`,
+  // Varios administradores por negocio: además del dueño de la cuenta, otras personas entran con su mail y su contraseña.
+  `CREATE TABLE business_admins (business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, added_by INTEGER, created_at INTEGER NOT NULL,
+     PRIMARY KEY (business_id, user_id));
+   CREATE INDEX business_admins_u ON business_admins(user_id);`,
 ];
 
 function seedRegions(db: DatabaseSync) {
