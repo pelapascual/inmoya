@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Gallery } from './Gallery';
+import { FotosGaleria, Portada, QrBox } from './Gallery';
 import { MediaCard } from './ExternalMedia';
 import { Badges, FavButton, priceLines } from './PropertyCard';
 import { ZoneShapes } from './ZoneArt';
@@ -86,14 +86,13 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const waNum = (p.business?.whatsapp || '').replace(/\D/g, '');
   const wa = (name: string) => `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.`)}`;
 
+  const fotos = galleryPhotos(p.photos, p.photoMeta, p.title || propTitle(p));
+
   return (
     <article aria-label="Ficha de la propiedad">
-      <Gallery
-        photos={galleryPhotos(p.photos, p.photoMeta, p.title || propTitle(p))}
+      <Portada
+        photos={fotos}
         title={`${p.title || propTitle(p)} · ${p.barrio}`}
-        path={`/propiedad/${propSlug(p)}`}
-        kind={p.tipo === 'Fondo' ? 'este negocio' : 'esta propiedad'}
-        campaign={p.op}
         propId={p.id}
         fallback={
           <div className="gal-art" style={{ background: ZONE_ART[p.zona].bg }}>
@@ -154,6 +153,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               ))}
             </div>
           </div>
+          <FotosGaleria photos={fotos} title={`${p.title || propTitle(p)} · ${p.barrio}`} propId={p.id} />
           <div>
             <h3 style={{ margin: '0 0 8px', fontSize: 17 }}>Descripción</h3>
             <p style={{ margin: 0, lineHeight: 1.65, color: '#3C3755' }}>{desc}</p>
@@ -237,6 +237,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               );
             })}
           </div>
+          <QrBox path={`/propiedad/${propSlug(p)}`} kind={p.tipo === 'Fondo' ? 'este negocio' : 'esta propiedad'} campaign={p.op} propId={p.id} />
           {p.business && <LeadForm p={p} />}
           <div className="box">
             <strong>Ubicación aproximada</strong>

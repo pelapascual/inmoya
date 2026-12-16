@@ -8,107 +8,118 @@ import { track } from '@/lib/track';
 const img = (src: string, w: 800 | 1600) => `${src}-${w}.webp`;
 const srcSet = (src: string) => `${img(src, 800)} 800w, ${img(src, 1600)} 1600w`;
 
+export type GalOpen = null | { at: number | null };
+
 /**
- * Galería de fotos para fichas de propiedades, negocios y servicios.
- * Arriba: las fotos de portada (una grande y hasta cuatro chicas). Al tocar se abre la galería completa
- * con todas las fotos, una vista de a una (se desliza con el dedo o con flechas) y el QR de la página.
+ * Portada de la ficha: solo las fotos que quien publica marcó como portada (si no marcó ninguna, la primera).
+ * Con una sola es una foto grande; con varias, un carrusel que se desliza. Tocando una se abre la galería.
  */
-export function Gallery({
-  photos,
-  title,
-  path,
-  kind = 'esta publicación',
-  campaign = 'galeria',
-  propId,
-  fallback,
-  overlay,
+export function Portada({
+  photos, title, propId, fallback, overlay,
 }: {
   photos: GalleryPhoto[];
   title: string;
-  /** Ruta de la página (ej. /propiedad/123-casa): el QR lleva acá. */
-  path: string;
-  /** "esta propiedad", "este negocio", "este servicio". */
-  kind?: string;
-  campaign?: string;
   propId?: number;
-  /** Lo que se muestra arriba si no hay fotos. */
+  /** Lo que se muestra si no hay fotos. */
   fallback?: ReactNode;
   /** Botones encima de la foto (insignias, guardar, cerrar). */
   overlay?: ReactNode;
 }) {
-  const [open, setOpen] = useState<null | { at: number | null; qr?: boolean }>(null);
+  const [open, setOpen] = useState<GalOpen>(null);
+  const [i, setI] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
   const top = portada(photos);
-  const rest = photos.length - top.length;
-  const show = (at: number | null, qr?: boolean) => {
-    setOpen({ at, qr });
-    track(qr ? 'galeria_qr' : 'galeria_abrir', { n: photos.length, at }, propId);
+  const go = (n: number) => {
+    const el = trackRef.current;
+    if (el) el.scrollTo({ left: Math.max(0, Math.min(top.length - 1, n)) * el.clientWidth, behavior: 'smooth' });
   };
-
-  // En la compu van abajo a la derecha de toda la galería; en el celu, sobre la foto grande.
-  const actions = (
-    <div className="gal-actions">
-      <button type="button" className="gal-chip" onClick={() => show(null, true)} aria-label={`Ver el QR de ${kind}`}>
-        <IconQr size={18} /> <span>QR</span>
-      </button>
-      {photos.length > 0 && (
-        <button type="button" className="gal-chip" onClick={() => show(null)}>
-          <IconGrid size={18} /> {photos.length === 1 ? 'Ver la foto' : `Ver las ${photos.length} fotos`}
-        </button>
-      )}
-    </div>
-  );
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el || top.length < 2) return;
+    let t = 0;
+    const on = () => {
+      cancelAnimationFrame(t);
+      t = requestAnimationFrame(() => setI(Math.round(el.scrollLeft / el.clientWidth)));
+    };
+    el.addEventListener('scroll', on, { passive: true });
+    return () => el.removeEventListener('scroll', on);
+  }, [top.length]);
 
   return (
-    <div className="gal-wrap">
+    <div className="pt-wrap">
       {top.length ? (
-        <div className={`gal gal-n${top.length}`} style={{ ['--k' as string]: Math.max(1, top.length - 1) }}>
+        <div className="pt-track" ref={trackRef} aria-roledescription={top.length > 1 ? 'carrusel' : undefined} aria-label="Fotos de portada">
           {top.map(({ photo, index }, k) => (
-            <div key={photo.src} className={'gal-tile' + (k === 0 ? ' main' : '')}>
-              <button type="button" className="gal-hit" onClick={() => show(index)} aria-label={`Ver foto ${index + 1} de ${photos.length}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={img(photo.src, k === 0 ? 1600 : 800)}
-                  srcSet={k === 0 ? srcSet(photo.src) : undefined}
-                  sizes={k === 0 ? '(max-width: 720px) 100vw, 640px' : undefined}
-                  alt={photo.alt}
-                  loading={k === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={k === 0 ? 'high' : undefined}
-                  decoding="async"
-                />
-                {k === top.length - 1 && rest > 0 && k > 0 && <span className="gal-more">+{rest}</span>}
-              </button>
-              {k === 0 && actions}
-            </div>
+            <button key={photo.src} type="button" className="pt-slide" onClick={() => { setOpen({ at: index }); track('galeria_abrir', { from: 'portada', at: index }, propId); }} aria-label={`Ampliar foto ${k + 1} de ${top.length}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img(photo.src, 1600)} srcSet={srcSet(photo.src)} sizes="(max-width: 900px) 100vw, 1200px" alt={photo.alt} loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : undefined} decoding="async" />
+            </button>
           ))}
         </div>
       ) : (
-        <div className="gal gal-empty" style={{ ['--k' as string]: 1 }}><div className="gal-tile main">{fallback}{actions}</div></div>
+        <div className="pt-track">{fallback}</div>
       )}
       {overlay && <div className="gal-top">{overlay}</div>}
-      {open && (
-        <Lightbox
-          photos={photos}
-          title={title}
-          path={path}
-          kind={kind}
-          campaign={campaign}
-          propId={propId}
-          start={open.at}
-          toQr={!!open.qr}
-          onClose={() => setOpen(null)}
-        />
+      {top.length > 1 && (
+        <>
+          {i > 0 && <button type="button" className="story-nav prev" onClick={() => go(i - 1)} aria-label="Foto anterior">‹</button>}
+          {i < top.length - 1 && <button type="button" className="story-nav next" onClick={() => go(i + 1)} aria-label="Foto siguiente">›</button>}
+          <div className="pt-dots" aria-hidden="true">{top.map((x, k) => <span key={x.photo.src} className={k === i ? 'on' : ''} />)}</div>
+        </>
       )}
+      {photos.length > 1 && (
+        <a className="gal-chip pt-all" href="#fotos" onClick={() => track('galeria_ir', { n: photos.length }, propId)}>
+          <IconGrid size={18} /> Ver las {photos.length} fotos
+        </a>
+      )}
+      {open && <Lightbox photos={photos} title={title} propId={propId} start={open.at} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
+/** Cuántas fotos se ven en el cuerpo de la ficha antes de "Ver las N fotos". */
+const EN_CUERPO = 9;
+
+/** Galería del cuerpo de la ficha: todas las fotos en grilla (por espacio cuando lo carguen). */
+export function FotosGaleria({ photos, title, propId }: { photos: GalleryPhoto[]; title: string; propId?: number }) {
+  const [open, setOpen] = useState<GalOpen>(null);
+  if (!photos.length) return null;
+  const groups = groupBySpace(photos.slice(0, EN_CUERPO));
+  const show = (at: number | null) => { setOpen({ at }); track('galeria_abrir', { from: 'cuerpo', at }, propId); };
+  return (
+    <section id="fotos" className="fg" aria-label="Fotos">
+      <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Fotos <span className="fg-n">{photos.length}</span></h3>
+      {groups.map((g) => (
+        <div key={g.key}>
+          {g.name && <h4 className="fg-h">{g.name}</h4>}
+          <div className="fg-grid">
+            {g.items.map(({ photo, index }) => (
+              <button key={photo.src} type="button" className="fg-item" onClick={() => show(index)} aria-label={`Ampliar foto ${index + 1} de ${photos.length}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img(photo.src, 800)} alt={photo.alt} loading="lazy" decoding="async" />
+                {photo.cover && <span className="fg-tag">Portada</span>}
+                {index === EN_CUERPO - 1 && photos.length > EN_CUERPO && <span className="gal-more">+{photos.length - EN_CUERPO}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {photos.length > 1 && (
+        <button type="button" className="btn btn-line" style={{ marginTop: 10 }} onClick={() => show(null)}>
+          <IconGrid size={18} /> Ver las {photos.length} fotos en grande
+        </button>
+      )}
+      {open && <Lightbox photos={photos} title={title} propId={propId} start={open.at} onClose={() => setOpen(null)} />}
+    </section>
+  );
+}
+
 function Lightbox({
-  photos, title, path, kind, campaign, propId, start, toQr, onClose,
+  photos, title, propId, start, onClose,
 }: {
-  photos: GalleryPhoto[]; title: string; path: string; kind: string; campaign: string; propId?: number; start: number | null; toQr: boolean; onClose: () => void;
+  photos: GalleryPhoto[]; title: string; propId?: number; start: number | null; onClose: () => void;
 }) {
   const [at, setAt] = useState<number | null>(start);
-  const qrRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const groups = groupBySpace(photos);
 
@@ -122,9 +133,6 @@ function Lightbox({
       back?.focus?.();
     };
   }, []);
-  useEffect(() => {
-    if (toQr) qrRef.current?.scrollIntoView({ block: 'center' });
-  }, [toQr]);
 
   // Esc: de la foto vuelve a la grilla; de la grilla cierra. Se toma antes que la ventana de la ficha del buscador.
   useEffect(() => {
@@ -156,9 +164,7 @@ function Lightbox({
         {at != null ? (
           <button type="button" className="galx-btn" onClick={onClose} aria-label="Cerrar galería"><IconClose size={18} /></button>
         ) : (
-          <button type="button" className="galx-btn" onClick={() => qrRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
-            <IconQr size={18} /> <span>QR</span>
-          </button>
+          <span style={{ width: 40 }} />
         )}
       </div>
       {at != null ? (
@@ -169,7 +175,7 @@ function Lightbox({
             <div className="galx-photos">
               {photos.length === 0 && <p className="small" style={{ margin: 0 }}>Esta publicación todavía no tiene fotos.</p>}
               {groups.map((g) => (
-                <section key={g.space ?? 'todas'} aria-label={g.name || 'Todas las fotos'}>
+                <section key={g.key} aria-label={g.name || 'Todas las fotos'}>
                   {g.name && <h3 className="galx-h">{g.name} <span>{g.items.length}</span></h3>}
                   <div className="galx-grid">
                     {g.items.map(({ photo, index }, k) => (
@@ -183,9 +189,6 @@ function Lightbox({
                 </section>
               ))}
             </div>
-            <aside className="galx-side">
-              <QrCard ref={qrRef} path={path} kind={kind} campaign={campaign} propId={propId} />
-            </aside>
           </div>
         </div>
       )}
@@ -254,18 +257,21 @@ function Viewer({ photos, at, setAt, propId }: { photos: GalleryPhoto[]; at: num
   );
 }
 
-function QrCard({ ref, path, kind, campaign, propId }: { ref: React.Ref<HTMLDivElement>; path: string; kind: string; campaign: string; propId?: number }) {
+/** QR al link de la página (propiedad, negocio o servicio): va abajo de quién la publica. */
+export function QrBox({ path, kind, campaign = 'ficha', propId }: { path: string; kind: string; campaign?: string; propId?: number }) {
   const [copied, setCopied] = useState(false);
   const qs = `p=${encodeURIComponent(path)}&c=${encodeURIComponent(campaign)}`;
-  const shown = typeof location !== 'undefined' ? location.host + path : path;
   return (
-    <div className="galx-qr" ref={ref}>
-      <strong>Abrí {kind} en el celu</strong>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/qr?${qs}`} alt={`Código QR que lleva a ${kind}`} width={176} height={176} />
-      <span className="tiny">Escaneá el código con la cámara. También sirve para imprimirlo y pegarlo en la vidriera o en el cartel.</span>
-      <span className="galx-url">{shown}</span>
-      <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+    <div className="box qr-box">
+      <div className="qr-row">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/qr?${qs}`} alt={`Código QR que lleva a ${kind}`} width={112} height={112} loading="lazy" />
+        <div>
+          <strong>Abrí {kind} en el celu</strong>
+          <p className="tiny" style={{ margin: '4px 0 0' }}>Escaneá el código con la cámara. También sirve para imprimirlo y pegarlo en la vidriera o en el cartel.</p>
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
           className="btn btn-line"
@@ -273,16 +279,16 @@ function QrCard({ ref, path, kind, campaign, propId }: { ref: React.Ref<HTMLDivE
           onClick={() => {
             const u = new URL(path, location.origin);
             u.searchParams.set('utm_source', 'qr');
-            u.searchParams.set('utm_medium', 'galeria');
+            u.searchParams.set('utm_medium', 'ficha');
             u.searchParams.set('utm_campaign', campaign);
             navigator.clipboard?.writeText(u.toString()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }, () => null);
-            track('galeria_copiar', undefined, propId);
+            track('qr_copiar', undefined, propId);
           }}
         >
           {copied ? '¡Copiado!' : 'Copiar link'}
         </button>
-        <a className="btn btn-line" style={{ flex: 1, minHeight: 38, fontSize: 13 }} href={`/qr?${qs}&dl=1`} download onClick={() => track('galeria_qr_bajar', undefined, propId)}>
-          Bajar QR
+        <a className="btn btn-line" style={{ flex: 1, minHeight: 38, fontSize: 13 }} href={`/qr?${qs}&dl=1`} download onClick={() => track('qr_bajar', undefined, propId)}>
+          <IconQr size={16} /> Bajar QR
         </a>
       </div>
     </div>
