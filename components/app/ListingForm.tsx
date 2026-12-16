@@ -1,6 +1,7 @@
 'use client';
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
-import { saveListing } from '@/lib/server/actions/panel';
+import { adminSaveListing, saveListing } from '@/lib/server/actions/panel';
+import { STATUS_LABEL } from '@/lib/plans';
 import { ZONES } from '@/lib/data';
 import { liveRegions } from '@/lib/geo';
 import { parseMedia } from '@/lib/media';
@@ -17,6 +18,8 @@ export type ListingInit = {
   calef: string; orient: string; description: string; feats: Record<string, boolean>; photos: string[]; photoMeta?: Record<string, PhotoMeta>; media: MediaLink[]; instagram: string;
   status?: string; source?: string; attrs?: Attrs;
 };
+
+const ADMIN_STATUSES = ['activa', 'revision', 'borrador', 'pausada', 'reservada', 'vendida', 'rechazada'];
 
 const FEATS: [string, string][] = [
   ['patio', 'Patio'], ['pileta', 'Pileta'], ['parrilla', 'Parrilla'], ['aire', 'Aire acondicionado'],
@@ -39,8 +42,9 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBarrios = [], regions }: { init: ListingInit; bizInstagram: string | null; bizName: string; offZones?: string[]; offBarrios?: string[]; regions?: string[] }) {
-  const [state, action, pending] = useActionState(saveListing, undefined);
+/** `admin`: lo edita el super admin desde su panel (cualquier propiedad del sitio, sin los topes del plan y eligiendo el estado). */
+export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBarrios = [], regions, admin = false }: { init: ListingInit; bizInstagram: string | null; bizName: string; offZones?: string[]; offBarrios?: string[]; regions?: string[]; admin?: boolean }) {
+  const [state, action, pending] = useActionState(admin ? adminSaveListing : saveListing, undefined);
   const [op, setOp] = useState(init.op);
   const [tipo, setTipo] = useState(init.tipo as Tipo);
   const td = tipoDef(tipo);
@@ -87,6 +91,8 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
     for (const f of list) {
       const fd = new FormData();
       fd.append('file', await shrink(f), f.name);
+      // El super admin sube las fotos a la carpeta del negocio dueño de la propiedad.
+      if (admin && init.id) fd.append('listing', String(init.id));
       const r = await fetch('/api/panel/photo', { method: 'POST', body: fd }).catch(() => null);
       if (r?.ok) {
         const { url } = await r.json();
@@ -294,11 +300,27 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
           {upErr && <div className="err" role="alert">{upErr}</div>}
           {state?.error && <div className="err" role="alert">{state.error}</div>}
           <section className="card">
-            <div className="row">
-              <button className="btn btn-primary" name="intent" value="publish" disabled={pending || uploading > 0}>{init.status === 'activa' ? 'Guardar cambios' : 'Publicar'}</button>
-              {(!init.status || ['borrador', 'rechazada'].includes(init.status)) && <button className="btn btn-line" name="intent" value="draft" disabled={pending || uploading > 0}>Guardar borrador</button>}
-            </div>
-            <span className="small muted">{uploading ? 'Esperá que terminen de subir las fotos.' : `Publica ${bizName}.`}</span>
+            {admin ? (
+              <>
+                <label className="fld"><span>Estado</span>
+                  <select className="inp" name="status" defaultValue={init.status ?? 'borrador'}>
+                    {[...ADMIN_STATUSES, ...(init.status && !ADMIN_STATUSES.includes(init.status) ? [init.status] : [])].map((s) => <option key={s} value={s}>{STATUS_LABEL[s] ?? s}</option>)}
+                  </select>
+                </label>
+                <div className="row">
+                  <button className="btn btn-primary" name="intent" value="admin" disabled={pending || uploading > 0}>{pending ? 'Guardando…' : 'Guardar cambios'}</button>
+                </div>
+                <span className="small muted">{uploading ? 'Esperá que terminen de subir las fotos.' : `La publica ${bizName}. El cambio queda registrado a nombre del equipo de inmoya.`}</span>
+              </>
+            ) : (
+              <>
+                <div className="row">
+                  <button className="btn btn-primary" name="intent" value="publish" disabled={pending || uploading > 0}>{init.status === 'activa' ? 'Guardar cambios' : 'Publicar'}</button>
+                  {(!init.status || ['borrador', 'rechazada'].includes(init.status)) && <button className="btn btn-line" name="intent" value="draft" disabled={pending || uploading > 0}>Guardar borrador</button>}
+                </div>
+                <span className="small muted">{uploading ? 'Esperá que terminen de subir las fotos.' : `Publica ${bizName}.`}</span>
+              </>
+            )}
           </section>
         </div>
       </div>

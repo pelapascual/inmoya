@@ -28,6 +28,8 @@ export default async function Editar({ params, searchParams }: { params: Promise
   const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(Number((await params).id), biz.id) as ListingRow | undefined;
   if (!l) notFound();
   const tips = qualityTips(l);
+  // Si el equipo de inmoya la editó, el negocio lo ve (con qué cambió).
+  const ed = db().prepare('SELECT fields, ts FROM listing_edits WHERE listing_id = ? AND by_admin = 1 ORDER BY ts DESC LIMIT 1').get(l.id) as { fields: string; ts: number } | undefined;
   const held = parseJSON<{ u: string; from: string }[]>(l.photos_held ?? '[]', []);
   const gv = geoNow();
   return (
@@ -45,6 +47,12 @@ export default async function Editar({ params, searchParams }: { params: Promise
           <a href={`https://wa.me/?text=${encodeURIComponent(`Te paso cómo viene tu propiedad en inmoya (visitas, consultas y desde dónde la miran): ${SITE()}${reportPath(l.id)}`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-line">Mandarlo por WhatsApp</a>
         </div>
       </div>
+      {ed && (
+        <div className="notice" role="status">
+          El equipo de inmoya editó esta propiedad el {new Date(ed.ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Mendoza' })}
+          {parseJSON<string[]>(ed.fields, []).length ? ` (cambió ${parseJSON<string[]>(ed.fields, []).join(', ')})` : ''}. Si algo no te cierra, escribinos.
+        </div>
+      )}
       {sp0.ok === 'gratis' && <div className="okmsg" role="status">¡Listo! Tu primer aviso es gratis y ya quedó {l.status === 'activa' ? 'publicado' : 'enviado a revisión'}.</div>}
       {sp0.foto && FOTO_MSG[sp0.foto] && <div className={['falta', 'pesada', 'mala'].includes(sp0.foto) ? 'err' : 'okmsg'} role="status">{FOTO_MSG[sp0.foto]}</div>}
       {held.length > 0 && (

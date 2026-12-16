@@ -248,6 +248,10 @@ const MIGRATIONS: string[] = [
    CREATE TABLE mail_optout (email TEXT PRIMARY KEY, ts INTEGER NOT NULL, source TEXT);`,
   // Datos de cada foto: portada y, más adelante, el espacio (living, cocina…). Clave = la foto.
   `ALTER TABLE listings ADD COLUMN photo_meta TEXT;`,
+  // Historial de cambios a una propiedad hechos por el super admin (desde su panel o entrando como el negocio).
+  `CREATE TABLE listing_edits (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE, business_id INTEGER,
+     user_id INTEGER, author TEXT, by_admin INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL DEFAULT '[]', ts INTEGER NOT NULL);
+   CREATE INDEX listing_edits_l ON listing_edits(listing_id, ts);`,
 ];
 
 function seedRegions(db: DatabaseSync) {
