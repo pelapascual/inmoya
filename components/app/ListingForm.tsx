@@ -168,7 +168,7 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
 
           <section className="card">
             <div className="row sb"><h2>Fotos</h2><span className="small muted">{photos.length}/30 · {covers.length ? `${covers.length} de portada` : 'la primera es la portada'}</span></div>
-            <p className="small muted" style={{ margin: '-4px 0 10px' }}>Tocá la ☆ en hasta {MAX_PORTADA} fotos para que vayan arriba de la ficha. Si no marcás ninguna, van las primeras. Todas las fotos aparecen en la galería.</p>
+            <p className="small muted" style={{ margin: '-4px 0 10px' }}>Tocá la ☆ de hasta {MAX_PORTADA} fotos para que vayan arriba de la ficha. Si no marcás ninguna, van las primeras. Todas las fotos aparecen en la galería.</p>
             <div
               className={'slot' + (drag ? ' drag' : '')}
               role="button"
@@ -189,7 +189,7 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p + '-800.webp'} alt={`Foto ${i + 1}`} />
                     <button type="button" className={'cover-btn' + (meta[p]?.cover ? ' on' : '')} aria-pressed={!!meta[p]?.cover} aria-label={meta[p]?.cover ? `Sacar la foto ${i + 1} de la portada` : `Poner la foto ${i + 1} en la portada`} title="Portada: va arriba de la ficha" onClick={() => toggleCover(p)}>
-                      {meta[p]?.cover ? `★ Portada ${covers.indexOf(p) + 1}` : !covers.length && i === 0 ? '☆ Portada' : '☆'}
+                      {meta[p]?.cover ? `★ ${covers.indexOf(p) + 1}` : '☆'}
                     </button>
                     <button type="button" className="x" aria-label={`Quitar foto ${i + 1}`} onClick={() => setPhotos((x) => x.filter((y) => y !== p))}>×</button>
                     <div className="mv">
