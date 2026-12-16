@@ -64,7 +64,8 @@ export async function landingMetadata(op: Op, { params }: LandingParams): Promis
     : `${title}: mirá las propiedades de todas las inmobiliarias en un solo lugar, con el precio del m² comparado con el barrio. Creá una alerta gratis y te avisamos cuando aparezca una nueva.`;
   const path = landingPath(l);
   return {
-    title: n ? `${title} (${n})` : title,
+    // En el título de Google sumamos "Mendoza" a la zona: quien busca desde Buenos Aires o desde afuera escribe "casas en venta en Chacras de Coria Mendoza".
+    title: (l.zona ? `${title}, Mendoza` : title) + (n ? ` (${n})` : ''),
     description,
     alternates: { canonical: path },
     robots: indexable(l, n) ? undefined : { index: false, follow: true },
