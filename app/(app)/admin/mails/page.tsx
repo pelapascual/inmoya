@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { requireAdmin } from '@/lib/server/auth';
 import { adminInbox, mailHost, mailLog, mailReady, mailUser } from '@/lib/server/mail';
 import { testMail } from '@/lib/server/actions/mails';
@@ -10,6 +11,7 @@ const KIND: Record<string, string> = {
   bienvenida: 'Bienvenida', aviso_registro: 'Aviso de registro', pago_recibido: 'Comprobante recibido', aviso_pago: 'Pago para revisar',
   pago_aprobado: 'Pago aprobado', pago_rechazado: 'Pago rechazado', vencimiento: 'Vencimiento de pago', aviso_vence: 'Aviso por vencer',
   alerta: 'Alerta de búsqueda', favorito: 'Novedad de favorito', prueba: 'Prueba',
+  campana: 'Mail a usuarios', campana_prueba: 'Prueba de mail a usuarios', semanal: 'Resumen semanal', semanal_biz: 'Resumen semanal de negocio',
 };
 
 export default async function Mails({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
@@ -21,7 +23,8 @@ export default async function Mails({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <div className="ap-head">
-        <div><h1>Mails</h1><p>Lo que el sitio manda por mail: bienvenida, pagos, vencimientos, alertas y bajas de precio. Todos llevan el logo y la invitación a instalar la app.</p></div>
+        <div><h1>Mails automáticos</h1><p>Lo que el sitio manda por mail: bienvenida, pagos, vencimientos, alertas y bajas de precio. Todos llevan el logo y la invitación a instalar la app.</p></div>
+        <Link className="btn btn-primary" href="/admin/envios?nuevo=1">Escribir un mail a usuarios</Link>
       </div>
       {sp.ok && <div className="okmsg" role="status">¡Mail de prueba enviado! Revisá la bandeja (y por las dudas, spam).</div>}
       {sp.err && <div className="err" role="status">{sp.err}</div>}
