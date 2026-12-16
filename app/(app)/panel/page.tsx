@@ -185,6 +185,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                               {feat && <span className="pill m">Destacada</span>}
                               {media.map((m, i) => <span key={i} className="pill n" style={{ fontSize: 11 }}>{parseMedia(m.url).label}</span>)}
                               {l.instagram && <span className="pill n" style={{ fontSize: 11 }}>Instagram</span>}
+                              {l.photos_held && l.photos_held !== '[]' && <Link href={`/panel/propiedades/${l.id}`} className="pill w" style={{ fontSize: 11, textDecoration: 'none' }} title="Fotos importadas de otro portal: revisalas antes de publicarlas">Fotos en pausa</Link>}
                             </div>
                           </div>
                         </div>

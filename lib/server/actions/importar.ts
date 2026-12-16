@@ -1,12 +1,14 @@
 'use server';
+import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db, now } from '../db';
 import { requireBusiness } from '../auth';
-import { parseJSON } from '../listings';
+import { parseJSON, PUBLIC_OFFSET } from '../listings';
+import { deletePhotos, savePhoto } from '../photos';
 import { safeFetch } from '../fetch';
 import { fromPage, fromRecord, fromText, parseCSV } from '../importers';
-import { logImport, syncFeed, upsertDraft } from '../importSync';
+import { logImport, syncFeed, upsertDraft, type HeldPhoto } from '../importSync';
 import type { FormState } from './auth';
 import { IMPORT_CONSENT_TEXT, IMPORT_CONSENT_VERSION } from '@/lib/importConsent';
 
@@ -97,4 +99,35 @@ export async function syncNow() {
   const { biz, off } = await importer();
   if (!off) await syncFeed(biz.id);
   redirect('/panel/importar?m=feed');
+}
+
+/**
+ * Fotos en pausa (importadas de un portal que les pone su marca de agua): la inmobiliaria la cambia por la original,
+ * la borra o confirma que no tiene marca. Solo las que pasan por acá se publican.
+ */
+export async function heldPhoto(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const id = Number(fd.get('id'));
+  const u = String(fd.get('u') || '');
+  const what = String(fd.get('do') || '');
+  const back = `/panel/propiedades/${id}`;
+  const l = db().prepare('SELECT photos, photos_held FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { photos: string; photos_held: string } | undefined;
+  if (!l) redirect('/panel');
+  const held = parseJSON<HeldPhoto[]>(l.photos_held, []);
+  if (!held.some((h) => h.u === u)) redirect(back);
+  const photos = parseJSON<string[]>(l.photos, []);
+  let add: string | null = null;
+  if (what === 'cambiar') {
+    const f = fd.get('file');
+    if (!(f instanceof File) || !f.size) redirect(`${back}?foto=falta`);
+    if (f.size > 20e6) redirect(`${back}?foto=pesada`);
+    try { add = await savePhoto(biz.id, Buffer.from(await f.arrayBuffer())); } catch { redirect(`${back}?foto=mala`); }
+  } else if (what === 'usar') add = u;
+  else if (what !== 'borrar') redirect(back);
+  const rest = held.filter((h) => h.u !== u);
+  db().prepare('UPDATE listings SET photos = ?, photos_held = ?, updated_at = ? WHERE id = ?')
+    .run(JSON.stringify(add && photos.length < 30 ? [...photos, add] : photos), JSON.stringify(rest), now(), id);
+  if (what !== 'usar') await deletePhotos([u]);
+  revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);
+  redirect(`${back}?foto=${what}`);
 }

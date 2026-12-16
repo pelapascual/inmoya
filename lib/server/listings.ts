@@ -19,6 +19,8 @@ export interface ListingRow {
   calef: string | null; orient: string | null; piso: number; description: string | null; photos: string; media: string;
   instagram: string | null; source: string; external_id: string | null; featured_until: number | null;
   created_at: number; updated_at: number; published_at: number | null; bumped_at?: number | null; prev_price: number | null; lat?: number | null; lon?: number | null; attrs?: string | null;
+  /** Fotos importadas de portales con marca de agua, en pausa (JSON de {u, from}). */
+  photos_held?: string;
 }
 
 export type Feats = Partial<Record<'patio' | 'pileta' | 'parrilla' | 'pets' | 'credito' | 'amob' | 'aire' | 'priv', boolean>>;

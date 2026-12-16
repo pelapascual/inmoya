@@ -12,6 +12,8 @@ export interface Draft {
   external_id?: string; op: Op; tipo: Tipo; title?: string; zona: string; barrio?: string; calle?: string;
   price: number; exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number;
   description?: string; feats: Record<string, boolean>; photoUrls: string[]; media: { url: string }[]; missing: string[];
+  /** Página de donde salió el aviso (importar por link). */
+  sourceUrl?: string;
   /** Datos extra (temporario: limpieza, huéspedes, link de Airbnb...). */
   attrs?: Record<string, string | number | boolean>;
 }
@@ -140,6 +142,7 @@ export function fromPage(html: string, url: string): Draft {
   const seeds = [...images].filter((u) => /^https?:\/\//.test(u)).map((u) => new URL(u, url).toString());
   d.photoUrls = pickGallery(seeds, galleryCandidates(html, url), url);
   d.external_id = url;
+  d.sourceUrl = url;
   // Airbnb, Booking, Vrbo...: siempre es temporario; guardamos el link para mostrar "también en Airbnb".
   let host = '';
   try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}

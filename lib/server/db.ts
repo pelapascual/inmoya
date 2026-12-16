@@ -212,6 +212,8 @@ const MIGRATIONS: string[] = [
    CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
      user_id INTEGER NOT NULL, method TEXT NOT NULL, version TEXT NOT NULL, text TEXT NOT NULL, ip TEXT, ts INTEGER NOT NULL);
    CREATE INDEX import_consents_b ON import_consents(business_id, ts);`,
+  // Fotos importadas de portales que ponen su marca de agua: quedan en pausa (no se publican) hasta que la inmobiliaria decida.
+  `ALTER TABLE listings ADD COLUMN photos_held TEXT NOT NULL DEFAULT '[]';`,
 ];
 
 function seedRegions(db: DatabaseSync) {
