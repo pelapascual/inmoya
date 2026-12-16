@@ -53,7 +53,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     `${tipoLargo(p.tipo)} de ${p.amb} ambientes en ${p.barrio}, ${zn}.`,
     `${p.m2} m² cubiertos${p.m2t > p.m2 ? ` sobre ${p.m2t} m² totales` : ''}, con ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'} y ${p.baths} ${p.baths > 1 ? 'baños' : 'baño'}.`,
     extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
-    `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, orientación ${p.orient.toLowerCase()}, calefacción por ${p.calef.toLowerCase()}.`,
+    `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, ${p.orient ? `orientación ${p.orient.toLowerCase()}, ` : ''}calefacción por ${p.calef.toLowerCase()}.`,
     p.priv ? 'Dentro de barrio privado con seguridad las 24 horas.' : '',
     p.op === 'alquiler' ? (p.amob ? 'Se alquila amoblado.' : 'Se alquila sin muebles.') : '',
     isT ? `Para ${tempInfo(p).huespedes || p.dorms * 2 || 2} personas, mínimo ${tempInfo(p).minNoches} ${tempInfo(p).minNoches > 1 ? 'noches' : 'noche'}.` : '',
@@ -71,7 +71,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     ['Baños', String(p.baths)],
     ['Cocheras', String(p.cochera)],
     ['Antigüedad', p.antig === 0 ? 'A estrenar' : p.antig + ' años'],
-    ['Orientación', p.orient],
+    ...(p.orient ? ([['Orientación', p.orient]] as [string, string][]) : []),
     ...(p.piso ? ([['Piso', p.piso + 'º']] as [string, string][]) : []),
   ];
   const yes = (on: boolean, label: string) => ({ on, label });

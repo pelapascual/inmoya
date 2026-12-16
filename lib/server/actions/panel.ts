@@ -19,6 +19,7 @@ import { attrsFor, isTipo, type Attrs } from '@/lib/tipos';
 import type { FormState } from './auth';
 import { opFrom, parseBusy, busyToStr } from '@/lib/temporario';
 import { syncListingIcal } from '../ical';
+import { normOrient } from '@/lib/orient';
 
 const num = (v: FormDataEntryValue | null, max = 1e12) => {
   const n = Number(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
@@ -110,7 +111,7 @@ export async function saveListing(_: FormState, fd: FormData): Promise<FormState
     op, tipo, zona, title: txt(fd.get('title'), 90), barrio: txt(fd.get('barrio'), 60), calle: txt(fd.get('calle'), 90), price, currency: native,
     exp: num(fd.get('exp')), m2: num(fd.get('m2'), 1e6), m2t: num(fd.get('m2t'), 1e7), amb: num(fd.get('amb'), 50), dorms: num(fd.get('dorms'), 50),
     baths: num(fd.get('baths'), 50), cochera: num(fd.get('cochera'), 50), antig: num(fd.get('antig'), 300), piso: num(fd.get('piso'), 200),
-    calef: txt(fd.get('calef'), 40), orient: txt(fd.get('orient'), 20), description: txt(fd.get('description'), 5000),
+    calef: txt(fd.get('calef'), 40), orient: normOrient(fd.get('orient')) || null, description: txt(fd.get('description'), 5000),
     feats: JSON.stringify(feats), photos: JSON.stringify(photos), media: JSON.stringify(media),
     instagram: ig && /^https:\/\/(www\.)?instagram\.com\//.test(ig) ? ig : null,
     attrs: JSON.stringify(attrs),
