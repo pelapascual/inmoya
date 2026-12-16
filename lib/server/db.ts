@@ -230,6 +230,24 @@ const MIGRATIONS: string[] = [
      did TEXT NOT NULL, place TEXT, text TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
      status TEXT NOT NULL DEFAULT 'pendiente', reply TEXT, ts INTEGER NOT NULL, published_at INTEGER);
    CREATE INDEX site_reviews_s ON site_reviews(status, ts);`,
+  // Importador: el super admin lo prende o apaga por negocio, y cada importación guarda la aceptación de responsabilidad.
+  `ALTER TABLE businesses ADD COLUMN import_off INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE import_consents (id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL, method TEXT NOT NULL, version TEXT NOT NULL, text TEXT NOT NULL, ip TEXT, ts INTEGER NOT NULL);
+   CREATE INDEX import_consents_b ON import_consents(business_id, ts);`,
+  // Fotos importadas de portales que ponen su marca de agua: quedan en pausa (no se publican) hasta que la inmobiliaria decida.
+  `ALTER TABLE listings ADD COLUMN photos_held TEXT NOT NULL DEFAULT '[]';`,
+  // Envíos de mail del super admin: un mensaje propio a todos o a un grupo, en tandas, con baja y historial.
+  `CREATE TABLE mail_campaigns (id INTEGER PRIMARY KEY, subject TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+     button_label TEXT, button_url TEXT, audience TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'borrador',
+     targets INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0,
+     author TEXT, created_at INTEGER NOT NULL, started_at INTEGER, finished_at INTEGER);
+   CREATE TABLE mail_campaign_to (campaign_id INTEGER NOT NULL REFERENCES mail_campaigns(id) ON DELETE CASCADE, email TEXT NOT NULL,
+     name TEXT, grp TEXT, status TEXT NOT NULL DEFAULT 'pendiente', error TEXT, ts INTEGER, PRIMARY KEY (campaign_id, email));
+   CREATE INDEX mail_campaign_to_s ON mail_campaign_to(campaign_id, status);
+   CREATE TABLE mail_optout (email TEXT PRIMARY KEY, ts INTEGER NOT NULL, source TEXT);`,
+  // Datos de cada foto: portada y, más adelante, el espacio (living, cocina…). Clave = la foto.
+  `ALTER TABLE listings ADD COLUMN photo_meta TEXT;`,
   // Historial de cambios a una propiedad hechos por el super admin (desde su panel o entrando como el negocio).
   `CREATE TABLE listing_edits (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE, business_id INTEGER,
      user_id INTEGER, author TEXT, by_admin INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL DEFAULT '[]', ts INTEGER NOT NULL);

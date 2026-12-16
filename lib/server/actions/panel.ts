@@ -19,6 +19,7 @@ import { attrsFor, isTipo, type Attrs } from '@/lib/tipos';
 import type { FormState } from './auth';
 import { opFrom, parseBusy, busyToStr } from '@/lib/temporario';
 import { syncListingIcal } from '../ical';
+import { cleanPhotoMeta, coversFirst } from '@/lib/gallery';
 import { normOrient } from '@/lib/orient';
 
 const num = (v: FormDataEntryValue | null, max = 1e12) => {
@@ -123,7 +124,10 @@ async function writeListing(fd: FormData, ctx: { biz: Business; prev?: ListingRo
   // El sitio muestra venta en dólares y alquiler en pesos: si lo cargaron en la otra moneda, lo pasamos al dólar de referencia.
   const native = op === 'venta' ? 'USD' : 'ARS';
   if (cur !== native) price = native === 'USD' ? Math.round(price / DOLAR) : Math.round(price * DOLAR);
-  const photos = parseJSON<string[]>(String(fd.get('photos') || '[]'), []).filter((u) => /^\/media\/\d+\/[\w-]+$/.test(u)).slice(0, 30);
+  const photos0 = parseJSON<string[]>(String(fd.get('photos') || '[]'), []).filter((u) => /^\/media\/\d+\/[\w-]+$/.test(u)).slice(0, 30);
+  // Portada (y más adelante espacio) de cada foto. Las portadas van primero: la primera es la de tarjetas y redes.
+  const photoMeta = cleanPhotoMeta(parseJSON<unknown>(String(fd.get('photo_meta') || '{}'), {}), photos0);
+  const photos = coversFirst(photos0, (u) => !!photoMeta[u]?.cover);
   const media = cleanMedia(String(fd.get('media') || '[]'));
   const ig = txt(fd.get('instagram'), 300);
   const feats = Object.fromEntries(FEATS.map(([k]) => [k, fd.get('f_' + k) === 'on']));
@@ -160,7 +164,7 @@ async function writeListing(fd: FormData, ctx: { biz: Business; prev?: ListingRo
   const t = now();
   const newId = tx(() => {
     const lid = write();
-    db().prepare('UPDATE listings SET attrs = ? WHERE id = ?').run(v.attrs, lid);
+    db().prepare('UPDATE listings SET attrs = ?, photo_meta = ? WHERE id = ?').run(v.attrs, Object.keys(photoMeta).length ? JSON.stringify(photoMeta) : null, lid);
     return lid;
   });
   function write() {
@@ -226,7 +230,7 @@ export async function setStatus(fd: FormData) {
   if (!l) return;
   if (to === 'borrar') {
     db().prepare('DELETE FROM listings WHERE id = ?').run(id);
-    await deletePhotos(parseJSON<string[]>(l.photos, []));
+    await deletePhotos([...parseJSON<string[]>(l.photos, []), ...parseJSON<{ u: string }[]>(l.photos_held ?? '[]', []).map((h) => h.u)]);
   } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
     if (to === 'activa' && l.status === 'pausada' && (l as { paused_by?: string | null }).paused_by === 'impago') redirect('/panel?ok=impago');
     if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');

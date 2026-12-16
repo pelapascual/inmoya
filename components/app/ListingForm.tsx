@@ -9,12 +9,13 @@ import type { MediaLink, Tipo } from '@/lib/types';
 import { GROUPS, TIPOS, attrsFor, tipoDef, type Attrs } from '@/lib/tipos';
 import { TempCalendar, daysToRanges } from '../TempCalendar';
 import { addDays, busyToStr, parseBusy } from '@/lib/temporario';
+import { MAX_PORTADA, coversFirst, type PhotoMeta } from '@/lib/gallery';
 import { ORIENTS, normOrient } from '@/lib/orient';
 
 export type ListingInit = {
   id?: number; op: string; tipo: string; title: string; zona: string; barrio: string; calle: string; price: number; currency: string;
   exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; piso: number;
-  calef: string; orient: string; description: string; feats: Record<string, boolean>; photos: string[]; media: MediaLink[]; instagram: string;
+  calef: string; orient: string; description: string; feats: Record<string, boolean>; photos: string[]; photoMeta?: Record<string, PhotoMeta>; media: MediaLink[]; instagram: string;
   status?: string; source?: string; attrs?: Attrs;
 };
 
@@ -51,6 +52,18 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
   const a0 = init.attrs ?? {};
   const [zona, setZona] = useState(init.zona);
   const [photos, setPhotos] = useState<string[]>(init.photos);
+  // Fotos marcadas como portada (van arriba de la ficha). Todas igual quedan en la galería.
+  const [meta, setMeta] = useState<Record<string, PhotoMeta>>(init.photoMeta ?? {});
+  const covers = photos.filter((u) => meta[u]?.cover);
+  const toggleCover = (u: string) => {
+    const on = !meta[u]?.cover;
+    if (on && covers.length >= MAX_PORTADA) return setUpErr(`Podés marcar hasta ${MAX_PORTADA} fotos como portada. Desmarcá alguna primero.`);
+    setUpErr('');
+    const next = { ...meta, [u]: { ...meta[u], cover: on } };
+    setMeta(next);
+    // Las portadas van primero, en el orden en que están: la primera es la de tarjetas y redes.
+    setPhotos((p) => coversFirst(p, (x) => !!next[x]?.cover));
+  };
   const [uploading, setUploading] = useState(0);
   const [upErr, setUpErr] = useState('');
   const [media, setMedia] = useState<MediaLink[]>(init.media);
@@ -94,7 +107,7 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
       const j = i + d;
       if (j < 0 || j >= n.length) return p;
       [n[i], n[j]] = [n[j], n[i]];
-      return n;
+      return coversFirst(n, (x) => !!meta[x]?.cover);
     });
   const addMedia = () => {
     const u = mUrl.trim();
@@ -109,6 +122,7 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
     <form action={action} className="ap-main">
       {init.id && <input type="hidden" name="id" value={init.id} />}
       <input type="hidden" name="photos" value={JSON.stringify(photos)} />
+      <input type="hidden" name="photo_meta" value={JSON.stringify(Object.fromEntries(photos.filter((u) => meta[u]).map((u) => [u, meta[u]])))} />
       <input type="hidden" name="media" value={JSON.stringify(media)} />
       {init.source && <input type="hidden" name="source" value={init.source} />}
 
@@ -160,7 +174,8 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
           {op === 'temporario' && <TempFields id={init.id} a0={a0} />}
 
           <section className="card">
-            <div className="row sb"><h2>Fotos</h2><span className="small muted">{photos.length}/30 · la primera es la portada</span></div>
+            <div className="row sb"><h2>Fotos</h2><span className="small muted">{photos.length}/30 · {covers.length ? `${covers.length} de portada` : 'la primera es la portada'}</span></div>
+            <p className="small muted" style={{ margin: '-4px 0 10px' }}>Tocá la ☆ de hasta {MAX_PORTADA} fotos para que vayan arriba de la ficha. Si no marcás ninguna, van las primeras. Todas las fotos aparecen en la galería.</p>
             <div
               className={'slot' + (drag ? ' drag' : '')}
               role="button"
@@ -180,7 +195,9 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
                   <div className="ph" key={p}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p + '-800.webp'} alt={`Foto ${i + 1}`} />
-                    {i === 0 && <span className="cover-tag">Portada</span>}
+                    <button type="button" className={'cover-btn' + (meta[p]?.cover ? ' on' : '')} aria-pressed={!!meta[p]?.cover} aria-label={meta[p]?.cover ? `Sacar la foto ${i + 1} de la portada` : `Poner la foto ${i + 1} en la portada`} title="Portada: va arriba de la ficha" onClick={() => toggleCover(p)}>
+                      {meta[p]?.cover ? `★ ${covers.indexOf(p) + 1}` : '☆'}
+                    </button>
                     <button type="button" className="x" aria-label={`Quitar foto ${i + 1}`} onClick={() => setPhotos((x) => x.filter((y) => y !== p))}>×</button>
                     <div className="mv">
                       <button type="button" aria-label="Mover antes" onClick={() => move(i, -1)}>‹</button>

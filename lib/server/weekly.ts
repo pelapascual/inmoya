@@ -55,7 +55,8 @@ export function unsubscribe(email: string, t: string) {
 
 /** A quién le llega el resumen de clientes: los que dejaron mail en alertas, favoritos o el CRM con permiso, menos los que se dieron de baja. */
 export function weeklyClientList() {
-  const bajas = new Set(getSetting<string[]>('semanal_bajas', []));
+  // También quedan afuera los que se dieron de baja de los mails del super admin.
+  const bajas = new Set([...getSetting<string[]>('semanal_bajas', []), ...(db().prepare('SELECT email FROM mail_optout').all() as { email: string }[]).map((r) => r.email)]);
   const rows = db().prepare(
     `SELECT lower(email) e FROM alerts WHERE status = 'activa' AND email LIKE '%@%'
      UNION SELECT lower(email) FROM watches WHERE active = 1 AND email LIKE '%@%'

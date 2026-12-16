@@ -15,6 +15,7 @@ import { syncAllIcal } from '@/lib/server/ical';
 import { weeklyCron } from '@/lib/server/weekly';
 import { updateIndices } from '@/lib/server/indices';
 import { autoReports } from '@/lib/server/report-mail';
+import { campaignsCron } from '@/lib/server/campaigns';
 
 // Tarea diaria: sincroniza los feeds de todos los negocios. En cPanel se agenda en "Trabajos de cron":
 //   curl -s "https://inmoya.com.ar/api/cron?key=TU_CLAVE" > /dev/null
@@ -25,7 +26,7 @@ export const maxDuration = 300;
 export async function GET(req: NextRequest) {
   const key = process.env.CRON_KEY;
   if (!key || req.nextUrl.searchParams.get('key') !== key) return new Response('No autorizado', { status: 401 });
-  const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND settings LIKE '%feedUrl%'").all() as { id: number }[];
+  const bizs = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND import_off = 0 AND settings LIKE '%feedUrl%'").all() as { id: number }[];
   const out: string[] = [`Avisos vencidos: ${expireListings()}`, `Coincidencias de alertas: ${matchNew()}`];
   expireBanners();
   out.push(`Favoritos con novedades: ${checkWatches()}`);
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
   out.push(`Notificaciones personales: ${await personalPushes()}`);
   out.push(`Mails enviados: ${await dailyMails()}`);
   out.push(`Resumen semanal: ${await weeklyCron()}`);
+  out.push(`Mails a usuarios: ${campaignsCron()}`);
   // Planes impagos (solo si el interruptor está prendido en Cobro automático) y facturas que quedaron sin emitir.
   const mc = mpConf();
   if (mc.pause_on) { const p = pauseUnpaid(mc.grace_days); p.forEach(mailPausedUnpaid); out.push(`Negocios pausados por falta de pago: ${p.length}`); }
