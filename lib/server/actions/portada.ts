@@ -46,6 +46,7 @@ export async function saveHome(fd: FormData) {
     servicios: { show: on(fd, 's_show'), eyebrow: t(fd, 's_eyebrow', 40), title: or(t(fd, 's_title', 80), d.servicios.title), sub: t(fd, 's_sub', 200), items: services },
     vistos: { show: on(fd, 'v_show'), title: or(t(fd, 'v_title', 80), d.vistos.title) },
     puntuados: { show: on(fd, 'p_show'), title: or(t(fd, 'p_title', 80), d.puntuados.title) },
+    opiniones: { show: on(fd, 'op_show'), title: or(t(fd, 'op_title', 80), d.opiniones.title) },
     descubri: { show: on(fd, 'r_show'), title: or(t(fd, 'r_title', 80), d.descubri.title) },
     social: {
       instagram: (t(fd, 'ig_user', 60).replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?#].*$/, '')) || d.social.instagram,

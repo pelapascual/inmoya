@@ -53,6 +53,7 @@ export default async function AdminHome() {
         <Link href="/admin/cobros"><b>{n("SELECT COUNT(*) n FROM charges WHERE status = 'informado'")}</b> comprobantes de pago</Link>
         <Link href="/admin/negocios"><b>{n('SELECT COUNT(*) n FROM businesses WHERE verified = 0 AND cuit IS NOT NULL')}</b> negocios por verificar</Link>
         <Link href="/admin/resenas"><b>{n("SELECT COUNT(*) n FROM reviews WHERE status = 'pendiente'")}</b> reseñas por aprobar</Link>
+        <Link href="/admin/opiniones"><b>{n("SELECT COUNT(*) n FROM site_reviews WHERE status = 'pendiente'")}</b> opiniones de inmoya por aprobar</Link>
       </div></section>
     ) },
     { id: 'visitas', title: 'Visitas a fichas por día', def: 'm', node: <section className="card"><h2>Visitas a fichas por día</h2><p className="small muted" style={{ margin: 0 }}>{k.views.toLocaleString('es-AR')} en 30 días · {delta(k.views, k.prevViews) ?? 'sin datos previos'}</p><Cols rows={daily({ days: 30 })} /></section> },
