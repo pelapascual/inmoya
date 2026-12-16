@@ -8,8 +8,8 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number]['id'];
 export const roleLabel = (r: string) => ROLES.find((x) => x.id === r)?.label ?? r;
 
-export const UNIT_TIPOS = ['Casa', 'Depto', 'PH', 'Oficina', 'Local', 'Consultorio', 'Cochera', 'Galpon', 'Quinta', 'Cabaña', 'Terreno', 'Otro'] as const;
-export const unitTipoLabel = (t: string) => ({ Depto: 'Departamento', Galpon: 'Galpón o depósito', Quinta: 'Casa de fin de semana' } as Record<string, string>)[t] ?? t;
+export const UNIT_TIPOS = ['Casa', 'Depto', 'PH', 'Oficina', 'Local', 'Consultorio', 'Cochera', 'Galpon', 'Fondo', 'Quinta', 'Cabaña', 'Finca', 'Terreno', 'Otro'] as const;
+export const unitTipoLabel = (t: string) => ({ Depto: 'Departamento', Galpon: 'Galpón o depósito', Quinta: 'Casa de fin de semana', Fondo: 'Fondo de comercio o negocio', Finca: 'Finca o campo' } as Record<string, string>)[t] ?? t;
 
 export const MODALIDADES = [
   { id: 'mensual', label: 'Alquiler mensual' },

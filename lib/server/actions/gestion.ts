@@ -114,7 +114,7 @@ export async function deleteUnit(fd: FormData) {
 }
 
 // ——— Contratos ———
-const LISTING_TIPO: Record<string, string> = { Casa: 'Casa', Depto: 'Depto', PH: 'PH', Oficina: 'Oficina', Local: 'Local', Consultorio: 'Consultorio', Cochera: 'Cochera', Galpon: 'Galpon', Quinta: 'Quinta', Hotel: 'Cabaña', Terreno: 'Terreno' };
+const LISTING_TIPO: Record<string, string> = { Casa: 'Casa', Depto: 'Depto', PH: 'PH', Oficina: 'Oficina', Local: 'Local', Consultorio: 'Consultorio', Cochera: 'Cochera', Galpon: 'Galpon', Quinta: 'Quinta', Hotel: 'Cabaña', Terreno: 'Terreno', Fondo: 'Fondo', Finca: 'Finca', Estancia: 'Finca' };
 
 /** Crea (o reusa) la propiedad administrada a partir de un aviso del negocio. */
 function unitFromListing(bizId: number, listingId: number) {
@@ -125,7 +125,7 @@ function unitFromListing(bizId: number, listingId: number) {
   const tipo = LISTING_TIPO[l.tipo] ?? 'Otro';
   const name = (l.title || `${tipo === 'Depto' ? 'Depto' : tipo} ${l.calle || l.barrio || ''}`).trim().slice(0, 120);
   return Number(db().prepare('INSERT INTO g_units (business_id, listing_id, name, tipo, modalidad, address, zona, created_at) VALUES (?,?,?,?,?,?,?,?)').run(
-    bizId, l.id, name, tipo, ['Oficina', 'Local', 'Consultorio', 'Galpon'].includes(tipo) ? 'comercial' : 'mensual', l.calle, l.barrio, now(),
+    bizId, l.id, name, tipo, ['Oficina', 'Local', 'Consultorio', 'Galpon', 'Fondo'].includes(tipo) ? 'comercial' : 'mensual', l.calle, l.barrio, now(),
   ).lastInsertRowid);
 }
 
