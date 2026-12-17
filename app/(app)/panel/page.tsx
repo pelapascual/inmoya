@@ -16,7 +16,7 @@ import { AppCard } from '@/components/pwa/InstallApp';
 import { gestionState } from '@/lib/server/gestion';
 import { PanelGestionOffer } from '@/components/gestion/Promo';
 import { activateTrial, hideGestionOffer, matchTenant, subscribeGestion } from '@/lib/server/actions/gestion';
-import { gestionPrice, prices } from '@/lib/server/billing';
+import { gestionPriceFor, prices } from '@/lib/server/billing';
 import { ivaLabel } from '@/lib/server/payconf';
 import { PushButton } from '@/components/pwa/PushButton';
 
@@ -106,7 +106,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
       })()}
       {sp.ok && OK[sp.ok] && <div className={['limite', 'impago', 'sin-destacados', 'sin-refresh', 'espera', 'no-activa'].includes(sp.ok) ? 'err' : 'okmsg'} role="status">{OK[sp.ok]}</div>}
       {!ges.active && st.gesOffer !== 'oculta' && (
-        <PanelGestionOffer price={gestionPrice()} iva={ivaLabel()} trial={prices().gestion_trial || 30} canTrial={!ges.status} onTrial={activateTrial} onBuy={subscribeGestion} onHide={hideGestionOffer} />
+        <PanelGestionOffer price={gestionPriceFor(biz.settings)} iva={ivaLabel()} trial={prices().gestion_trial || 30} canTrial={!ges.status} onTrial={activateTrial} onBuy={subscribeGestion} onHide={hideGestionOffer} />
       )}
       <AppCard />
       <div className="row" style={{ alignItems: 'center', gap: 10 }}><PushButton kind="negocio" className="btn btn-line sm" label="Avisarme cada consulta en este dispositivo" /></div>

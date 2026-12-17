@@ -257,6 +257,9 @@ const MIGRATIONS: string[] = [
      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, added_by INTEGER, created_at INTEGER NOT NULL,
      PRIMARY KEY (business_id, user_id));
    CREATE INDEX business_admins_u ON business_admins(user_id);`,
+  // Gestión: administraciones que ya venían de antes. "since" = desde cuándo la administramos (AAAA-MM-DD);
+  // las cuotas se arman desde ahí. NULL = desde que se cargó el contrato, como hasta ahora.
+  `ALTER TABLE g_contracts ADD COLUMN since TEXT;`,
 ];
 
 function seedRegions(db: DatabaseSync) {

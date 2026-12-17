@@ -27,13 +27,14 @@ export async function adminCreateBusiness(_: FormState, fd: FormData): Promise<F
   const zones = fd.getAll('zones').map(String).filter((z) => ZONES.some((x) => x.id === z));
   const whatsapp = String(fd.get('whatsapp') || '').replace(/[^\d+]/g, '').slice(0, 20);
   const verified = fd.get('verified') === '1' ? 1 : 0;
-  const gestion = fd.get('gestion') === 'on';
+  // inmoya Gestión: nada, prueba gratis o de regalo (sin vencimiento; el plazo se cambia en Bonificaciones).
+  const gestion = String(fd.get('gestion') || (kind === 'gestion' ? 'prueba' : ''));
   const then = String(fd.get('then') || 'cargar');
 
   if (name.length < 2) return { error: 'Poné el nombre del negocio.' };
   if (!emailOk(email)) return { error: 'Ese email no parece válido. Es el que va a usar para entrar.' };
-  if (!KINDS.some((k) => k.id === kind)) return { error: 'Elegí qué tipo de negocio es.' };
-  if (!(PLAN_IDS as string[]).includes(plan)) return { error: 'Elegí un plan.' };
+  if (!KINDS.some((k) => k.id === kind) && kind !== 'gestion') return { error: 'Elegí qué tipo de negocio es.' };
+  if (kind !== 'gestion' && !(PLAN_IDS as string[]).includes(plan)) return { error: 'Elegí un plan.' };
   const existing = db().prepare('SELECT id FROM users WHERE email = ?').get(email) as { id: number } | undefined;
   if (existing && db().prepare('SELECT 1 FROM businesses WHERE owner_id = ?').get(existing.id)) {
     return { error: 'Ese email ya tiene un negocio. Buscalo en la lista de Negocios.' };
@@ -54,16 +55,24 @@ export async function adminCreateBusiness(_: FormState, fd: FormData): Promise<F
     const id = Number(db().prepare(
           `INSERT INTO businesses (owner_id, name, slug, kind, country, province, region, zones, whatsapp, email, plan, verified, created_at)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        ).run(uid, name, slug, kind, country, province, region, JSON.stringify(zones), whatsapp || null, email, plan, verified, now()).lastInsertRowid);
+        ).run(uid, name, slug, kind, country, province, region, JSON.stringify(zones), whatsapp || null, email, kind === 'gestion' ? 'inicial' : plan, verified, now()).lastInsertRowid);
     touchContact({ kind: 'negocio', name, whatsapp: whatsapp || null, email, source: 'alta-admin', businessId: id, consent: false });
     return id;
   });
-  if (gestion) startTrial(bizId);
+  if (gestion === 'prueba') startTrial(bizId);
+  if (gestion === 'regalo') {
+    db().prepare("UPDATE businesses SET gestion_status = 'cortesia', gestion_until = NULL, settings = json_set(COALESCE(NULLIF(settings, ''), '{}'), '$.gbonus', json(?)) WHERE id = ?")
+      .run(JSON.stringify({ pct: 100, until: null, note: 'Regalada al crearle la cuenta', at: Date.now() }), bizId);
+  }
   revalidatePath('/admin/negocios');
 
   if (then === 'invitar') {
     const r = await sendInvite(bizId);
     redirect(`/admin/negocios/nuevo?creado=${bizId}&inv=${r}`);
+  }
+  if (then === 'cargar' && kind === 'gestion') {
+    (await cookies()).set('iy_as', String(bizId), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 3600 });
+    redirect(gestion ? '/gestion' : `/admin/negocios/nuevo?creado=${bizId}`);
   }
   if (then === 'cargar') {
     // Entra "como" el negocio, directo a cargar la primera propiedad.

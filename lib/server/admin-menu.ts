@@ -34,7 +34,7 @@ export function adminMenu() {
     { href: '/admin/cobro-automatico', label: 'Mercado Pago y factura', icon: '💳', group: N, keys: 'mp arca afip certificado suscripciones cobro automático',
       subs: sub('/admin/cobro-automatico?tab=', ['mp', 'Mercado Pago'], ['arca', 'Factura ARCA'], ['facturas', 'Facturas emitidas'], ['guia', 'Guía paso a paso']) },
     { href: '/admin/planes', label: 'Planes y precios', icon: '🏷️', group: N, keys: 'abono lanzamiento descuento' },
-    { href: '/admin/bonificaciones', label: 'Bonificaciones y canjes', icon: '🎁', group: N, keys: 'regalo gratis canje' },
+    { href: '/admin/bonificaciones', label: 'Bonificaciones y canjes', icon: '🎁', group: N, keys: 'regalo gratis canje gestion bonificar' },
     { href: '/admin/indices', label: 'Índices de alquiler', icon: '📈', group: N, keys: 'ipc icl cer casa propia aumentos' },
     { href: '/admin/opiniones', label: 'Opiniones de inmoya', icon: '💬', count: c.op, group: W, keys: 'reseñas del sitio testimonios comentarios moderar',
       subs: sub('/admin/opiniones?v=', ['pendiente', 'Opiniones de inmoya para revisar'], ['publicada', 'Opiniones de inmoya publicadas'], ['oculta', 'Opiniones de inmoya ocultas']) },

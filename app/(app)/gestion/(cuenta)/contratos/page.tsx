@@ -14,7 +14,10 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
     <>
       <div className="ap-head">
         <div><h1>Contratos</h1><p>Plazos, montos, ajustes y el contrato firmado de cada alquiler.</p></div>
-        <Link href="/gestion/contratos/nuevo" className="btn btn-primary">Nuevo contrato</Link>
+        <div className="row">
+          <Link href="/gestion/contratos/nuevo?antes=1" className="btn btn-line" title="Una administración que ya llevabas: cuotas e historial desde la fecha que pongas">Pasar una de antes</Link>
+          <Link href="/gestion/contratos/nuevo" className="btn btn-primary">Nuevo contrato</Link>
+        </div>
       </div>
       {sp.ok === 'borrado' && <div className="okmsg" role="status">Listo, lo borramos.</div>}
       <nav className="gtabs" aria-label="Filtrar">

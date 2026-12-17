@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, now } from '../db';
 import { requireBusiness } from '../auth';
-import { createCharge, gestionPrice, waLink } from '../billing';
+import { createCharge, gestionBonusOf, gestionPriceFor, waLink } from '../billing';
 import { assignReceipt, settlementsFor } from '../gestion-docs';
 import { BUILTIN } from '@/lib/gestion-templates';
 import { gconf, inviteText, portalFor, portalUrl } from '../portal';
@@ -11,8 +11,8 @@ import { savePhoto } from '../photos';
 import { gmpWhoAmI } from '../gestion-mp';
 import { mailReport } from '../report-mail';
 import { sendLater } from '../mail';
-import { type GPerson, ensureRents, logMsg, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
-import { BILLS, CHANNELS, catOf, addDays, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, today } from '@/lib/gestion';
+import { type GPerson, ensureRents, logMsg, markPastRentsPaid, PAST_NOTE, requireGestion, saveGFile, startTrial, type GContract } from '../gestion';
+import { BILLS, CHANNELS, catOf, addDays, CURRENCIES, EVERY, INDICES, MODALIDADES, PAYERS, ROLES, UNIT_TIPOS, addMonths, isDate, thisPeriod, today } from '@/lib/gestion';
 
 const t = (fd: FormData, k: string, max = 120) => String(fd.get(k) ?? '').trim().slice(0, max);
 const opt = (fd: FormData, k: string, max = 120) => t(fd, k, max) || null;
@@ -48,8 +48,13 @@ export async function subscribeGestion() {
   const { biz } = await requireBusiness('/gestion/alta');
   const open = db().prepare("SELECT id FROM charges WHERE business_id = ? AND kind = 'gestion' AND status IN ('pendiente','rechazado','informado')").get(biz.id) as { id: number } | undefined;
   const label = new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
-  const gp = gestionPrice();
-  const cid = open?.id ?? createCharge({ bizId: biz.id, kind: 'gestion', concept: `inmoya Gestión · ${label}${gp.off ? ` (${gp.off}% off)` : ''}`, amount: gp.final, dueDays: 5 });
+  const gp = gestionPriceFor(biz.settings);
+  // 100% bonificado: no hay nada que pagar, queda activo como de regalo.
+  if (!open && gp.bonus >= 100) {
+    db().prepare("UPDATE businesses SET gestion_status = 'cortesia', gestion_until = ? WHERE id = ?").run(gestionBonusOf(biz.settings)?.until ?? null, biz.id);
+    redirect('/gestion');
+  }
+  const cid = open?.id ?? createCharge({ bizId: biz.id, kind: 'gestion', concept: `inmoya Gestión · ${label}${gp.bonus ? ` (${gp.bonus}% bonificado)` : gp.off ? ` (${gp.off}% off)` : ''}`, amount: gp.final, dueDays: 5 });
   redirect(`/gestion/pagos?c=${cid}`);
 }
 
@@ -202,20 +207,38 @@ export async function saveContract(fd: FormData) {
   const end = isDate(t(fd, 'end', 10)) ? t(fd, 'end', 10) : isDate(start) && months ? addMonths(start, months) : '';
   const rent = Math.round(num(fd, 'rent'));
   if (!isDate(start) || !isDate(end) || end <= start || rent <= 0) redirect(withOk(back(fd, '/gestion/contratos/nuevo'), 'faltan-datos'));
+  // Administración que venía de antes: desde cuándo la administramos (las cuotas arrancan ahí), el último aumento y el alquiler al empezar.
+  const sinceRaw = t(fd, 'since', 10);
+  const since = isDate(sinceRaw) && sinceRaw < end ? sinceRaw : null;
+  const laRaw = t(fd, 'last_adjust', 10);
+  const lastAdjust = isDate(laRaw) && laRaw > start && laRaw < end ? laRaw : null;
+  const rentStart = Math.round(num(fd, 'rent_start'));
   const guarantors = fd.getAll('guarantors').map(Number).filter((g) => g && db().prepare('SELECT 1 FROM g_people WHERE id = ? AND business_id = ?').get(g, biz.id));
   const every = Number(fd.get('index_every'));
   const v = [
     unit, tenant, JSON.stringify(guarantors), start, end, rent, pick(CURRENCIES, t(fd, 'currency'), 'ARS'), Math.round(num(fd, 'deposit')),
     Math.max(1, Math.min(28, Number(fd.get('pay_day')) || 10)), pick(INDICES, t(fd, 'index_kind'), 'ipc'), (EVERY as readonly number[]).includes(every) ? every : 3,
-    Math.max(0, Math.min(500, num(fd, 'index_pct'))), Math.max(0, Math.min(100, num(fd, 'commission'))), opt(fd, 'notes', 4000),
+    Math.max(0, Math.min(500, num(fd, 'index_pct'))), Math.max(0, Math.min(100, num(fd, 'commission'))), opt(fd, 'notes', 4000), since, lastAdjust,
   ];
   let cid = id;
   if (id) {
-    db().prepare('UPDATE g_contracts SET unit_id=?, tenant_id=?, guarantors=?, start=?, end=?, rent=?, currency=?, deposit=?, pay_day=?, index_kind=?, index_every=?, index_pct=?, commission=?, notes=? WHERE id = ? AND business_id = ?').run(...v, id, biz.id);
+    db().prepare('UPDATE g_contracts SET unit_id=?, tenant_id=?, guarantors=?, start=?, end=?, rent=?, currency=?, deposit=?, pay_day=?, index_kind=?, index_every=?, index_pct=?, commission=?, notes=?, since=?, last_adjust=? WHERE id = ? AND business_id = ?').run(...v, id, biz.id);
     // Las cuotas que todavía no se pagaron toman el monto nuevo.
     db().prepare("UPDATE g_rents SET amount = ? WHERE contract_id = ? AND status = 'pendiente' AND period >= ?").run(rent, id, today().slice(0, 7));
+    ensureRents(biz.id);
   } else {
-    cid = Number(db().prepare('INSERT INTO g_contracts (unit_id, tenant_id, guarantors, start, end, rent, currency, deposit, pay_day, index_kind, index_every, index_pct, commission, notes, business_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...v, biz.id, now()).lastInsertRowid);
+    cid = Number(db().prepare('INSERT INTO g_contracts (unit_id, tenant_id, guarantors, start, end, rent, currency, deposit, pay_day, index_kind, index_every, index_pct, commission, notes, since, last_adjust, business_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...v, biz.id, now()).lastInsertRowid);
+    ensureRents(biz.id);
+    if (since && since.slice(0, 7) < thisPeriod()) {
+      // Si cambió de monto en el último aumento, los meses de antes van con el alquiler de entonces y el aumento queda en el historial.
+      if (lastAdjust && rentStart > 0 && rentStart !== rent) {
+        db().prepare('INSERT INTO g_adjustments (contract_id, date, from_amount, to_amount, pct, index_kind, note, ts) VALUES (?,?,?,?,?,?,?,?)')
+          .run(cid, lastAdjust, rentStart, rent, Math.round((rent / rentStart - 1) * 10000) / 100, String(v[9]), 'Cargado al pasar la administración a inmoya', now());
+        db().prepare("UPDATE g_rents SET amount = ? WHERE contract_id = ? AND status != 'pagado' AND period < ?").run(rentStart, cid, lastAdjust.slice(0, 7));
+      }
+      // Los meses anteriores a este ya se cobraron por fuera: quedan como cobrados (se pueden desmarcar uno por uno).
+      if (fd.get('past_paid') === 'on') markPastRentsPaid(biz.id, cid);
+    }
   }
   const file = fd.get('file');
   if (file instanceof File && file.size) {
@@ -226,7 +249,6 @@ export async function saveContract(fd: FormData) {
       redirect(`/gestion/contratos/${cid}?ok=archivo-mal`);
     }
   }
-  ensureRents(biz.id);
   revalidatePath('/gestion', 'layout');
   redirect(`/gestion/contratos/${cid}?ok=guardado`);
 }
@@ -275,15 +297,27 @@ export async function applyAdjustment(fd: FormData) {
   let pct = num(fd, 'pct');
   if (from > 0 && to > 0) pct = (to / from - 1) * 100;
   const date = isDate(t(fd, 'date', 10)) ? t(fd, 'date', 10) : today();
+  // Un aumento viejo (anterior al último cargado, típico al pasar una administración que venía de antes) parte del monto
+  // de ese mes y solo cambia las cuotas hasta el aumento siguiente; el alquiler actual del contrato no se toca.
+  const later = c.last_adjust && date < c.last_adjust
+    ? (db().prepare('SELECT MIN(date) d FROM g_adjustments WHERE contract_id = ? AND date > ?').get(id, date) as { d: string | null }).d ?? c.last_adjust
+    : null;
+  const base = later ? ((db().prepare('SELECT amount FROM g_rents WHERE contract_id = ? AND period = ?').get(id, date.slice(0, 7)) as { amount: number } | undefined)?.amount ?? c.rent) : c.rent;
   const manual = Math.round(num(fd, 'new_amount'));
-  const next = manual > 0 ? manual : Math.round(c.rent * (1 + pct / 100));
-  if (manual > 0) pct = (manual / c.rent - 1) * 100;
+  const next = manual > 0 ? manual : Math.round(base * (1 + pct / 100));
+  if (manual > 0) pct = (manual / base - 1) * 100;
   if (!(next > 0) || Math.abs(pct) > 1000) redirect(`/gestion/contratos/${id}?ok=ajuste-mal`);
-  db().prepare('UPDATE g_contracts SET rent = ?, last_adjust = ? WHERE id = ?').run(next, date, id);
-  db().prepare('INSERT INTO g_adjustments (contract_id, date, from_amount, to_amount, pct, index_kind, note, ts) VALUES (?,?,?,?,?,?,?,?)').run(id, date, c.rent, next, Math.round(pct * 100) / 100, c.index_kind, opt(fd, 'note', 300), now());
-  db().prepare("UPDATE g_rents SET amount = ? WHERE contract_id = ? AND status = 'pendiente' AND period >= ?").run(next, id, date.slice(0, 7));
+  if (!later) db().prepare('UPDATE g_contracts SET rent = ?, last_adjust = ? WHERE id = ?').run(next, date, id);
+  // El aumento siguiente ahora parte de este monto: se corrige su "antes" y su porcentaje.
+  else db().prepare('UPDATE g_adjustments SET from_amount = ?1, pct = ROUND((to_amount / ?1 - 1) * 10000) / 100 WHERE contract_id = ?2 AND date = ?3').run(next, id, later);
+  db().prepare('INSERT INTO g_adjustments (contract_id, date, from_amount, to_amount, pct, index_kind, note, ts) VALUES (?,?,?,?,?,?,?,?)').run(id, date, base, next, Math.round(pct * 100) / 100, c.index_kind, opt(fd, 'note', 300), now());
+  // Toma el monto nuevo lo pendiente y lo que se marcó como cobrado al pasar la administración (no tiene recibo de inmoya).
+  db().prepare(
+    `UPDATE g_rents SET amount = ?1, paid = CASE WHEN status = 'pagado' THEN ?1 ELSE paid END
+     WHERE contract_id = ?2 AND period >= ?3 AND period < ?4 AND (status = 'pendiente' OR (status = 'pagado' AND receipt_no IS NULL AND note = ?5))`,
+  ).run(next, id, date.slice(0, 7), later ? later.slice(0, 7) : '9999-99', PAST_NOTE);
   revalidatePath('/gestion', 'layout');
-  redirect(`/gestion/contratos/${id}?ok=ajuste&msg=aumento`);
+  redirect(later ? `/gestion/contratos/${id}?ok=ajuste-viejo` : `/gestion/contratos/${id}?ok=ajuste&msg=aumento`);
 }
 
 // ——— Cuotas ———
@@ -298,6 +332,15 @@ export async function payRent(fd: FormData) {
   }
   revalidatePath('/gestion', 'layout');
   redirect(withOk(back(fd, '/gestion/cobros'), 'cobrado'));
+}
+
+/** Administraciones que venían de antes: marcar de una todas las cuotas anteriores a este mes como cobradas. */
+export async function payPastRents(fd: FormData) {
+  const { biz } = await requireGestion();
+  const id = Number(fd.get('id'));
+  if (db().prepare('SELECT 1 FROM g_contracts WHERE id = ? AND business_id = ?').get(id, biz.id)) markPastRentsPaid(biz.id, id);
+  revalidatePath('/gestion', 'layout');
+  redirect(`/gestion/contratos/${id}?ok=historial`);
 }
 
 export async function unpayRent(fd: FormData) {

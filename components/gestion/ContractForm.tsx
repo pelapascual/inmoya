@@ -4,14 +4,14 @@ import type { GContract, GPerson, GUnit } from '@/lib/server/gestion';
 
 export type FromListing = { id: number; name: string; unit: number | null; rent: number; currency: string; leads: { id: number; name: string; contact: string }[] };
 
-export function ContractForm({ c, units, people, unit, from }: { c?: GContract; units: GUnit[]; people: GPerson[]; unit?: number; from?: FromListing }) {
+export function ContractForm({ c, units, people, unit, from, before }: { c?: GContract; units: GUnit[]; people: GPerson[]; unit?: number; from?: FromListing; before?: boolean }) {
   const tenants = people.filter((p) => p.role === 'inquilino');
   const guarantors = people.filter((p) => p.role === 'garante');
   const gsel: number[] = c ? JSON.parse(c.guarantors || '[]') : [];
   return (
     <form action={saveContract} style={{ display: 'grid', gap: 16 }}>
       {c && <input type="hidden" name="id" value={c.id} />}
-      <input type="hidden" name="back" value={c ? `/gestion/contratos/${c.id}` : from ? `/gestion/contratos/nuevo?listing=${from.id}` : `/gestion/contratos/nuevo${unit ? `?unit=${unit}` : ''}`} />
+      <input type="hidden" name="back" value={c ? `/gestion/contratos/${c.id}` : from ? `/gestion/contratos/nuevo?listing=${from.id}` : `/gestion/contratos/nuevo?${unit ? `unit=${unit}&` : ''}${before ? 'antes=1' : ''}`} />
       <section className="card">
         <h2>Propiedad e inquilino</h2>
         <div className="f2">
@@ -57,13 +57,24 @@ export function ContractForm({ c, units, people, unit, from }: { c?: GContract; 
             </label>
           )}
           {!c && <label className="fld"><span>Termina (opcional)</span><input className="inp" type="date" name="end" /></label>}
-          <label className="fld"><span>Alquiler mensual</span><input className="inp" name="rent" inputMode="numeric" defaultValue={c?.rent ?? (from?.rent || undefined)} placeholder="450000" required /></label>
+          <label className="fld"><span>{before || c?.since ? 'Alquiler mensual (el de hoy)' : 'Alquiler mensual'}</span><input className="inp" name="rent" inputMode="numeric" defaultValue={c?.rent ?? (from?.rent || undefined)} placeholder="450000" required /></label>
           <label className="fld"><span>Moneda</span><select className="inp" name="currency" defaultValue={c?.currency ?? (from?.currency === 'USD' ? 'USD' : 'ARS')}>{CURRENCIES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
           <label className="fld"><span>Se paga hasta el día</span><input className="inp" type="number" min={1} max={28} name="pay_day" defaultValue={c?.pay_day ?? 10} /></label>
           <label className="fld"><span>Depósito</span><input className="inp" name="deposit" inputMode="numeric" defaultValue={c?.deposit || ''} placeholder="Un mes de alquiler" /></label>
           <label className="fld"><span>Comisión de administración (%)</span><input className="inp" name="commission" inputMode="decimal" defaultValue={c?.commission || ''} placeholder="Ej: 5" /></label>
         </div>
       </section>
+      <details className="card gantes" open={before || !!c?.since || !!c?.last_adjust}>
+        <summary><h2 style={{ display: 'inline' }}>¿Ya la venías administrando?</h2></summary>
+        <p className="small muted" style={{ margin: 0 }}>Para pasar a inmoya una administración de antes: poné desde cuándo la llevás y las cuotas se arman desde ese mes, con su historial.</p>
+        <div className="f2">
+          <label className="fld"><span>La administramos desde</span><input className="inp" type="date" name="since" defaultValue={c?.since ?? ''} /><small>Vacío = desde hoy.</small></label>
+          <label className="fld"><span>Último aumento (fecha)</span><input className="inp" type="date" name="last_adjust" defaultValue={c?.last_adjust ?? ''} /><small>Para saber cuándo toca el próximo.</small></label>
+          {!c && <label className="fld"><span>Alquiler antes del último aumento</span><input className="inp" name="rent_start" inputMode="numeric" placeholder="Ej: 380000" /><small>Opcional: los meses de antes del aumento van con este monto.</small></label>}
+        </div>
+        {!c && <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="past_paid" defaultChecked /> Los meses anteriores a este ya están cobrados (quedan como cobrados; si alguno se debe, lo desmarcás)</label>}
+        {!c && <p className="small muted" style={{ margin: 0 }}>Si hubo más aumentos en el medio, cargalos después en el contrato, en «Aumento», con su fecha.</p>}
+      </details>
       <section className="card">
         <h2>Ajustes</h2>
         <p className="small muted" style={{ margin: 0 }}>Desde fines de 2023 el índice y cada cuánto se ajusta lo pactan las partes. Te avisamos cuando toca y te ayudamos con la cuenta.</p>
