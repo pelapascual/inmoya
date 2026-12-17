@@ -20,7 +20,7 @@ import { BannerSlot, BannerView, useBanners } from '../ads/Banner';
 import { useRealSpots } from '@/lib/places-client';
 import { PLACE_CATS } from '@/lib/places-cats';
 import { GROUPS, TIPOS, attrsFor, tipoDef, ATTRS } from '@/lib/tipos';
-import type { Tipo } from '@/lib/types';
+import type { Currency, Tipo } from '@/lib/types';
 import { EXTRAS, ORIENTS, Filters, displayPrice, filtersFromParams, filtersToQuery, freshFilters, passes, search, distFrom, type Extra } from '@/lib/search';
 import { track } from '@/lib/track';
 import { OP_TXT, addDays } from '@/lib/temporario';
@@ -48,7 +48,17 @@ function useAnimatedNumber(n: number) {
   return v;
 }
 
-export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number, number> }) {
+/** Montos de ejemplo para el texto de ayuda del precio, según operación y moneda. */
+const PRICE_EG: Record<Filters['op'], Record<Currency, string>> = {
+  venta: { USD: '150.000', ARS: '200.000.000' },
+  alquiler: { ARS: '800.000', USD: '600' },
+  temporario: { ARS: '80.000', USD: '60' },
+};
+/** De a cuánto se redondean los montos al convertirlos o al tocar una barra del histograma. */
+const priceUnit = (cur: Currency, venta: boolean) => (cur === 'USD' ? (venta ? 1000 : 10) : venta ? 1_000_000 : 10_000);
+
+export function SearchApp({ geo, views, dolar }: { geo?: GeoView; views?: Record<number, number>; /** Dólar del día (blue); si no vino, el de referencia. */ dolar?: number }) {
+  const rate = dolar && dolar > 0 ? dolar : DOLAR;
   // Zonas y barrios apagados desde el super admin: se esconden antes de calcular nada.
   if (geo) setGeoHide(geo.offZones, geo.offBarrios);
   const regions = geo?.regions ?? liveRegions().map((r) => ({ slug: r.region.slug, name: r.region.name }));
@@ -60,11 +70,17 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
   const [shown, setShown] = useState(PER);
   const [drawer, setDrawer] = useState(false);
   const [alert, setAlert] = useState<'' | 'boton' | 'sin_resultados'>('');
+  const [priceNote, setPriceNote] = useState('');
   const openedHere = useRef(false);
 
   const set = useCallback(
     (patch: Partial<Filters>) => {
       const next = { ...f, ...patch };
+      // Desde mayor que hasta: en vez de quedarse sin resultados, se da vuelta el rango y se avisa.
+      if (('pmin' in patch || 'pmax' in patch) && next.pmin != null && next.pmax != null && next.pmin > next.pmax) {
+        [next.pmin, next.pmax] = [next.pmax, next.pmin];
+        setPriceNote('El “desde” era mayor que el “hasta”: los dimos vuelta.');
+      } else if ('pmin' in patch || 'pmax' in patch || 'cur' in patch) setPriceNote('');
       setShown(PER);
       router.replace(path + filtersToQuery(next), { scroll: false });
       track('filter', { patch });
@@ -78,7 +94,7 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
   const near = useNearMe();
   const origin = f.sort === 'cerca' ? near.origin : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const list = useMemo(() => search(f, { origin, views }), [f, live, realSpots, origin, views]);
+  const list = useMemo(() => search(f, { origin, views, rate }), [f, live, realSpots, origin, views, rate]);
   const adCtx = useMemo(() => ({ zonas: f.zonas, op: f.op, tipo: f.tipo === 'all' ? undefined : f.tipo }), [f.zonas, f.op, f.tipo]);
   const inline = useBanners('buscar_lista', adCtx, 3);
   const count = useAnimatedNumber(list.length);
@@ -144,12 +160,12 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
     const keepB = f.barrio && (zonas.length === 0 || zonas.some((z) => ZONES.find((x) => x.id === z)!.barrios.includes(f.barrio)));
     set({ zonas, barrio: keepB ? f.barrio : '' });
   };
-  const zoneCount = (id: ZoneId) => base.filter((p) => p.zona === id && passes(p, f, { skipZona: true })).length;
+  const zoneCount = (id: ZoneId) => base.filter((p) => p.zona === id && passes(p, f, { skipZona: true, rate })).length;
   const visibleZones = f.zonas.length ? RZ.filter((z) => f.zonas.includes(z.id)) : RZ;
 
   // ——— Histograma de precios ———
-  const hAll = base.map((p) => displayPrice(p, cur));
-  const hv = base.filter((p) => passes(p, f, { skipPrice: true })).map((p) => displayPrice(p, cur));
+  const hAll = base.map((p) => displayPrice(p, cur, rate));
+  const hv = base.filter((p) => passes(p, f, { skipPrice: true, rate })).map((p) => displayPrice(p, cur, rate));
   const lo = Math.min(...hAll);
   const hi = Math.max(...hAll);
   const NB = 14;
@@ -158,8 +174,15 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
   const maxC = Math.max(1, ...counts);
   const pmn = f.pmin ?? -Infinity;
   const pmx = f.pmax ?? Infinity;
-  const unit = cur === 'USD' ? (isV ? 1000 : 10) : isV ? 1_000_000 : 10_000;
+  const unit = priceUnit(cur, isV);
   const roundTo = (v: number) => Math.round(v / unit) * unit;
+  // Al cambiar de moneda, los montos elegidos se pasan a la otra moneda (redondeados) en vez de borrarse.
+  const pickCur = (c: Currency) => {
+    if (c === cur) return;
+    const u = priceUnit(c, isV);
+    const cv = (v: number | null) => (v == null ? null : Math.max(u, Math.round(conv(v, cur, c, rate) / u) * u));
+    set({ cur: c, pmin: cv(f.pmin), pmax: cv(f.pmax) });
+  };
   const rangeLabel = f.pmin == null && f.pmax == null ? 'Cualquier precio' : f.pmin == null ? 'Hasta ' + fmtC(f.pmax!, cur) : f.pmax == null ? 'Desde ' + fmtC(f.pmin, cur) : fmtC(f.pmin, cur) + ' a ' + fmtC(f.pmax, cur);
 
   // ——— Chips activos ———
@@ -194,7 +217,7 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
     ...f.extras.map((k) => EXTRAS.find((e) => e[0] === k)?.[1].toLowerCase() ?? ''),
     f.orient.length ? 'orientación ' + f.orient.map((o) => o.toLowerCase()).join(' o ') : '',
   ].filter(Boolean).join(', ');
-  const stats = RZ.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const stats = RZ.map((z) => ({ z, v: conv(avgM2(f.op, z.id), isV ? 'USD' : 'ARS', cur, rate) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const maxV = stats[0]?.v ?? 1;
   const listIds = new Set(list.map((p) => p.id));
 
@@ -291,7 +314,7 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
             <div className="row">
               <div className="field">
                 <span className="lbl">Moneda</span>
-                <Seg label="Moneda" options={[['ARS', 'Pesos'], ['USD', 'Dólares']]} value={cur} onChange={(c) => set({ cur: c, pmin: null, pmax: null })} />
+                <Seg label="Moneda" options={[['ARS', 'Pesos'], ['USD', 'Dólares']]} value={cur} onChange={pickCur} />
               </div>
               <div className="field">
                 <span className="lbl">Tipo</span>
@@ -398,6 +421,8 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
                 <PriceInput label="Hasta" value={f.pmax} onCommit={(v) => set({ pmax: v })} />
                 <span className="tiny">{cur === 'USD' ? 'en dólares' : 'en pesos'}{OP_TXT[f.op].per === '/mes' ? ' por mes' : isT ? ' por noche' : ''}</span>
               </div>
+              <p className="tiny" style={{ margin: 0 }}>Escribí el monto completo, ej. {PRICE_EG[f.op][cur]}</p>
+              {priceNote && <p className="tiny" role="status" style={{ margin: 0, color: 'var(--ink)', fontWeight: 600 }}>{priceNote}</p>}
             </div>
 
             <div className="chips" style={{ alignItems: 'center' }}>
@@ -504,7 +529,7 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
                 const ad = (i + 1) % 9 === 0 && i + 1 < list.length ? inline[((i + 1) / 9 - 1) % Math.max(1, inline.length)] : undefined;
                 return (
                   <Fragment key={p.id}>
-                    <PropertyCard p={p} cur={cur} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} dist={origin ? (distLabel(distFrom(p, origin)) && distLabel(distFrom(p, origin)) + ' ' + fromTxt) || undefined : undefined} />
+                    <PropertyCard p={p} cur={cur} rate={rate} onOpen={openFicha} selected={p.id === fichaId} index={i % PER} dist={origin ? (distLabel(distFrom(p, origin)) && distLabel(distFrom(p, origin)) + ' ' + fromTxt) || undefined : undefined} />
                     {ad && <BannerView b={ad} slot="buscar_lista" shape="card" />}
                   </Fragment>
                 );
@@ -522,7 +547,7 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
           {!isT && <div className="panel bars" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <h2 className="display" style={{ margin: 0, fontSize: 18 }}>Precio promedio del m²</h2>
             <p className="small" style={{ margin: '0 0 8px' }}>
-              {isV ? 'Venta' : 'Alquiler mensual'}, en {cur === 'USD' ? 'dólares' : 'pesos'} por m². Dólar de referencia: $ {DOLAR.toLocaleString('es-AR')}.
+              {isV ? 'Venta' : 'Alquiler mensual'}, en {cur === 'USD' ? 'dólares' : 'pesos'} por m². {dolar ? 'Dólar blue de hoy' : 'Dólar de referencia'}: $ {Math.round(rate).toLocaleString('es-AR')}.
             </p>
             {stats.map(({ z, v }) => (
               <button key={z.id} className="r" onClick={() => toggleZone(z.id)} style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', fontWeight: f.zonas.includes(z.id) ? 700 : 400 }}>
@@ -546,7 +571,7 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
       {ficha && (
         <div className="scrim" onClick={(e) => e.target === e.currentTarget && closeFicha()}>
           <div className="sheet" role="dialog" aria-modal="true">
-            <Ficha p={ficha} onClose={closeFicha} initialCur={cur} />
+            <Ficha p={ficha} onClose={closeFicha} initialCur={cur} rate={rate} />
           </div>
         </div>
       )}

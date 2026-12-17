@@ -24,6 +24,8 @@ export interface Origin {
 export interface SortCtx {
   origin?: Origin | null;
   views?: Record<number, number>;
+  /** Dólar para pasar de una moneda a la otra (el del día, si lo tenemos). */
+  rate?: number;
 }
 
 export { ORIENTS };
@@ -158,11 +160,11 @@ export function filtersToQuery(f: Partial<Filters> & { op: Op }): string {
   return s ? '?' + s : '';
 }
 
-export const displayPrice = (p: Prop, cur: Currency) => conv(p.price, native(p), cur);
+export const displayPrice = (p: Prop, cur: Currency, rate?: number) => conv(p.price, native(p), cur, rate);
 
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPrice?: boolean } = {}) {
+export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPrice?: boolean; rate?: number } = {}) {
   if (p.op !== f.op) return false;
   if ((p.region || 'gran-mendoza') !== (f.region || 'gran-mendoza')) return false;
   // "Todos" muestra todos los tipos: casas, terrenos, fincas, locales, galpones, hoteles, cocheras...
@@ -172,9 +174,11 @@ export function passes(p: Prop, f: Filters, opts: { skipZona?: boolean; skipPric
   if (!opts.skipZona && f.zonas.length && !f.zonas.includes(p.zona)) return false;
   if (f.barrio && p.barrio !== f.barrio) return false;
   if ((f.tipo === 'all' || tipoDef(f.tipo).rooms) && p.dorms < f.dorm) return false;
-  const dp = displayPrice(p, f.cur);
-  if (!opts.skipPrice && f.pmin != null && dp < f.pmin) return false;
-  if (!opts.skipPrice && f.pmax != null && dp > f.pmax) return false;
+  const dp = displayPrice(p, f.cur, opts.rate);
+  // Si el rango vino dado vuelta (por ejemplo desde un link viejo), se usa al derecho.
+  const [lo, hi] = f.pmin != null && f.pmax != null && f.pmin > f.pmax ? [f.pmax, f.pmin] : [f.pmin, f.pmax];
+  if (!opts.skipPrice && lo != null && dp < lo) return false;
+  if (!opts.skipPrice && hi != null && dp > hi) return false;
   if (!f.extras.every((k) => Boolean(p[k]))) return false;
   if (f.orient?.length && !f.orient.includes(normOrient(p.orient) as Orient)) return false;
   if (f.near.length && !f.near.every((c) => nearKm(p, c) <= NEAR_KM)) return false;
@@ -215,8 +219,8 @@ export function distFrom(p: Prop, o: Origin): number {
 export const surface = (p: Prop) => Math.max(p.m2 || 0, p.m2t || 0, Number(p.attrs?.ha ?? 0) * 10000);
 
 export function search(f: Filters, ctx: SortCtx = {}): Prop[] {
-  const list = allProps().filter((p) => passes(p, f));
-  const dp = (p: Prop) => displayPrice(p, f.cur);
+  const list = allProps().filter((p) => passes(p, f, { rate: ctx.rate }));
+  const dp = (p: Prop) => displayPrice(p, f.cur, ctx.rate);
   const m2r = (p: Prop) => (p.m2 ? p.price / p.m2 / (avgM2(p.op, p.zona) || 1) : 9);
   const sorters: Record<Sort, (a: Prop, b: Prop) => number> = {
     rel: (a, b) => relevance(b) - relevance(a),

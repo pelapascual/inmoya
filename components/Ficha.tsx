@@ -13,14 +13,14 @@ import { ShareButton } from './ShareButton';
 import { ZONE_ART } from '@/lib/zone-art';
 import { regionName } from '@/lib/geo';
 import { SITE_URL } from '@/lib/seo';
-import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
+import { ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
 import { attrsFor, tipoDef } from '@/lib/tipos';
 import { OP_TXT, addDays, isFree, nightsBetween, tempInfo } from '@/lib/temporario';
 import { TempCalendar } from './TempCalendar';
 
-export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => void; initialCur?: Currency }) {
+export function Ficha({ p, onClose, initialCur, rate }: { p: Prop; onClose?: () => void; initialCur?: Currency; rate?: number }) {
   const nat = native(p);
   useEffect(() => fichaView(p.id, !!onClose), [p.id, onClose]);
   const [cur, setCur] = useState<Currency>(initialCur ?? nat);
@@ -28,17 +28,17 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const isT = p.op === 'temporario';
   const zn = zoneName(p.zona);
   const cap = capacity(p);
-  const { main, alt } = priceLines(p, cur);
+  const { main, alt } = priceLines(p, cur, rate);
   const bAvg = avgM2Barrio(p.op, p.barrio);
   const zAvg = avgM2(p.op, p.zona);
   const td = tipoDef(p.tipo);
   const forHome = td.group === 'vivienda' && p.m2 > 0 && zAvg > 0 && !isT;
   const mine = p.m2 ? p.price / p.m2 : 0;
   const mx = Math.max(bAvg, zAvg, mine);
-  const c2 = (v: number) => fmtC(conv(v, nat, cur, DOLAR), cur) + '/m²';
+  const c2 = (v: number) => fmtC(conv(v, nat, cur, rate), cur) + '/m²';
   const ratio = mine / zAvg;
   const pct = Math.round(Math.abs(1 - ratio) * 100);
-  const loan = conv(p.price, nat, cur) * 0.7;
+  const loan = conv(p.price, nat, cur, rate) * 0.7;
   const r = 0.05 / 12;
   const quota = (loan * r) / (1 - Math.pow(1 + r, -240));
   const extrasTxt = [p.pileta && 'pileta', p.parrilla && 'parrilla', p.patio && 'patio', p.cochera && (p.cochera > 1 ? p.cochera + ' cocheras' : 'cochera')].filter(Boolean);
@@ -202,7 +202,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             <div style={{ background: 'var(--green-bg)', borderRadius: 12, padding: 12, marginTop: 6 }}>
               <div style={{ fontSize: 12, color: 'var(--green-dd)' }}>{isV ? 'Cuota estimada con 30 % de ahorro a 20 años' : 'Costo mensual total'}</div>
               <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--green-dd)' }}>
-                {isV ? fmtC(quota, cur) + '/mes' : fmtC(conv(p.price + p.exp, 'ARS', cur), cur) + '/mes'}
+                {isV ? fmtC(quota, cur) + '/mes' : fmtC(conv(p.price + p.exp, 'ARS', cur, rate), cur) + '/mes'}
               </div>
               <div style={{ fontSize: 12, color: '#23463B' }}>{isV ? 'Tasa supuesta del 5 % anual. Solo de referencia.' : 'Alquiler más expensas.'}</div>
             </div>
@@ -220,7 +220,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
                 <div key={n} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: '#FBF7F1', borderRadius: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
                     <strong style={{ fontSize: 14 }}>{n}</strong>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: i === 0 ? 'var(--green-d)' : 'var(--muted)' }}>{fmtC(conv(v, nat, cur), cur)}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: i === 0 ? 'var(--green-d)' : 'var(--muted)' }}>{fmtC(conv(v, nat, cur, rate), cur)}</span>
                   </div>
                   <span className="tiny">
                     {i === 0 ? (p.inmos.length > 1 ? 'Mejor precio publicado · matrícula verificada' : 'Matrícula verificada · responde en el día') : `Publica la misma propiedad ${Math.round(i * 1.5 * 10) / 10} % más cara`}

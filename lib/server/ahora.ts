@@ -125,3 +125,17 @@ export async function getAhora(): Promise<Ahora> {
   const [clima, cot] = await Promise.all([fresh(weather, WEATHER_TTL, loadWeather), fresh(dolar, DOLAR_TTL, loadDolar)]);
   return { ciudad: CITY.name, clima, dolar: cot };
 }
+
+/**
+ * Dólar del día para convertir precios en el buscador: el blue (venta), que es el que se usa
+ * en la calle para operaciones inmobiliarias. Si la cotización no llega rápido, devuelve null
+ * y el buscador sigue con el dólar de referencia fijo: nunca se hace esperar al visitante.
+ */
+export async function dolarDelDia(espera = 800): Promise<{ valor: number; fecha: string } | null> {
+  const cot = await Promise.race([
+    fresh(dolar, DOLAR_TTL, loadDolar),
+    new Promise<null>((r) => setTimeout(() => r(null), espera)),
+  ]).catch(() => null);
+  const blue = cot?.find((c) => c.casa === 'blue');
+  return blue?.venta ? { valor: blue.venta, fecha: blue.fecha } : null;
+}
