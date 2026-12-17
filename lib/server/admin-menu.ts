@@ -29,6 +29,7 @@ export function adminMenu() {
     { href: '/admin/destacados', label: 'Destacados', icon: '🌟', count: c.dv, group: P, keys: 'destacar vencen' },
     { href: '/admin/crm', label: 'CRM', icon: '👥', group: N, keys: 'contactos clientes inquilinos propietarios garantes cumpleaños seguimiento gestión' },
     { href: '/admin/negocios', label: 'Negocios', icon: '🏢', group: N, keys: 'inmobiliarias cuentas entrar como' },
+    { href: '/admin/gestion', label: 'Clientes de Gestión', icon: '🔑', group: N, keys: 'inmoya gestión administraciones abono regalar meses usuarios alquileres' },
     { href: '/admin/cobros', label: 'Cobros', icon: '💵', count: c.pay, group: N, keys: 'pagos transferencias comprobantes deudas cuotas',
       subs: sub('/admin/cobros?tab=', ['revisar', 'Comprobantes por revisar'], ['deudas', 'Estado de cuenta'], ['todos', 'Todos los cobros'], ['ajustes', 'Alias y precios']) },
     { href: '/admin/cobro-automatico', label: 'Mercado Pago y factura', icon: '💳', group: N, keys: 'mp arca afip certificado suscripciones cobro automático',

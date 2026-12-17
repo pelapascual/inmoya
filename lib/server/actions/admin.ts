@@ -63,6 +63,31 @@ export async function setGestion(fd: FormData) {
   if (mode === 'activa') db().prepare("UPDATE businesses SET gestion_status = 'activa', gestion_until = MAX(COALESCE(gestion_until, 0), ?) WHERE id = ?").run(t + 30 * DAY, id);
   if (mode === 'no') db().prepare('UPDATE businesses SET gestion_status = NULL, gestion_until = NULL WHERE id = ?').run(id);
   revalidatePath('/admin/negocios');
+  revalidatePath('/admin/gestion');
+}
+
+/**
+ * Regalar meses de inmoya Gestión: se suman a lo que ya tiene (prueba, abono pago o regalo con fecha). Si no la tenía
+ * o la había dado de baja, queda de regalo por esos meses. Con abono pago, esos meses no se le cobran (el cierre
+ * mensual no genera la cuota mientras le queden más de 20 días).
+ */
+export async function giftGestionMonths(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const months = Math.max(1, Math.min(24, Number(fd.get('months')) || 1));
+  const b = db().prepare('SELECT gestion_status, gestion_until, settings FROM businesses WHERE id = ?').get(id) as { gestion_status: string | null; gestion_until: number | null; settings: string } | undefined;
+  if (!b) redirect('/admin/gestion');
+  const DAY = 864e5;
+  const t = now();
+  if (b.gestion_status === 'cortesia' && !b.gestion_until) redirect('/admin/gestion?ok=ya-regalo');
+  const keep = ['prueba', 'activa', 'cortesia'].includes(b.gestion_status ?? '') && (b.gestion_until ?? 0) > t;
+  const until = (keep ? b.gestion_until! : t) + months * 30 * DAY;
+  const status = keep ? b.gestion_status : 'cortesia';
+  const st = JSON.parse(b.settings || '{}');
+  st.ggift = { months: (st.ggift?.until > t ? st.ggift.months : 0) + months, until, at: t };
+  db().prepare('UPDATE businesses SET gestion_status = ?, gestion_until = ?, settings = ? WHERE id = ?').run(status, until, JSON.stringify(st), id);
+  revalidatePath('/admin/gestion');
+  redirect(`/admin/gestion?ok=meses-${months}`);
 }
 
 /** Todo lo publicado: pausar, volver a activar o bajar una propiedad desde el super admin. */

@@ -193,8 +193,15 @@ export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)
   // Con bonificación del super admin paga menos (y si queda en 0 no se le genera cobro: se anota y se le extiende el mes).
   const gpr = gestionPrice();
   if (gpr.final > 0) {
-    const ges = db().prepare("SELECT id, settings FROM businesses WHERE status = 'activo' AND gestion_status = 'activa'").all() as { id: number; settings: string }[];
+    const ges = db().prepare("SELECT id, settings, gestion_until FROM businesses WHERE status = 'activo' AND gestion_status = 'activa'").all() as { id: number; settings: string; gestion_until: number | null }[];
     for (const b of ges) {
+      // Con meses de regalo (o pagado por adelantado) no se genera la cuota mientras le queden más de 20 días.
+      if ((b.gestion_until ?? 0) > now() + 20 * DAY) {
+        const gift = (() => { try { return (JSON.parse(b.settings || '{}') as { ggift?: { until: number } }).ggift; } catch { return undefined; } })();
+        if (gift && gift.until >= (b.gestion_until ?? 0) - DAY && !db().prepare("SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ? AND plan = 'gestion'").get(b.id, period))
+          db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, 'gestion', gpr.final, 0, 0, 'Gestión: meses de regalo', now());
+        continue;
+      }
       const g = gestionPriceFor(b.settings, new Date(y, m - 1, 1).getTime());
       const fresh = !!g.bonus && !db().prepare("SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ? AND plan = 'gestion'").get(b.id, period);
       if (fresh) db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, 'gestion', gpr.final, g.final, 0, `Gestión ${g.bonus >= 100 ? 'de regalo' : `${g.bonus}% bonificada`}`, now());
