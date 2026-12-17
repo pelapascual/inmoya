@@ -81,6 +81,19 @@ export const PAYERS = [
   { id: 'inmobiliaria', label: 'Lo pagamos nosotros' },
 ] as const;
 export const payerLabel = (p: string) => PAYERS.find((x) => x.id === p)?.label ?? p;
+/** Un gasto se puede repartir entre inquilino y propietario: quien lo paga se hace cargo de su % y el resto le toca al otro. */
+export const otherPayer = (p: string) => (p === 'inquilino' ? 'propietario' : p === 'propietario' ? 'inquilino' : null);
+const shareOf = (b: { payer: string; share?: number | null }) => (b.share == null || b.share >= 100 || !otherPayer(b.payer) ? 100 : Math.max(0, Math.round(b.share)));
+/** Cuánto de un gasto le toca a alguien (inquilino, propietario o inmobiliaria). */
+export function billPart(b: { payer: string; amount: number; share?: number | null }, who: string) {
+  const mine = Math.round((b.amount * shareOf(b)) / 100);
+  return who === b.payer ? mine : who === otherPayer(b.payer) ? b.amount - mine : 0;
+}
+/** "Inquilino" o, si está repartido, "Inquilino 70% · Propietario 30%". */
+export const payerText = (b: { payer: string; share?: number | null }) => {
+  const s = shareOf(b);
+  return s >= 100 ? payerLabel(b.payer) : `${payerLabel(b.payer)} ${s}% · ${payerLabel(otherPayer(b.payer)!)} ${100 - s}%`;
+};
 
 export const CURRENCIES = [{ id: 'ARS', label: 'Pesos' }, { id: 'USD', label: 'Dólares' }] as const;
 export const money = (n: number, cur = 'ARS') => (cur === 'USD' ? 'US$ ' : '$ ') + Math.round(n).toLocaleString('es-AR');

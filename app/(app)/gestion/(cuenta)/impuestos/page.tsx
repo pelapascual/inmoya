@@ -8,7 +8,7 @@ import { EXPENSE_CATS, money, today } from '@/lib/gestion';
 export const metadata = { title: 'Gastos e impuestos' };
 
 const OK: Record<string, [string, string]> = {
-  boleta: ['okmsg', 'Listo, lo cargamos.'], pagada: ['okmsg', 'Marcado como pagado.'], repetida: ['okmsg', 'Copiado para el mes que viene.'],
+  boleta: ['okmsg', 'Listo, lo cargamos.'], pagada: ['okmsg', 'Marcado como pagado.'], repetida: ['okmsg', 'Copiado para el mes que viene.'], reparto: ['okmsg', 'Listo, cambiamos quién lo paga y cuánto le toca a cada uno.'],
   aprobado: ['okmsg', 'Aprobado. Le avisamos al inquilino en su app.'], rechazado: ['okmsg', 'Rechazado. El inquilino lo ve en su app con el motivo.'],
   'falta-propiedad': ['err', 'Elegí la propiedad.'], 'archivo-mal': ['err', 'No pudimos leer el archivo. Subí una foto o un PDF de hasta 8 MB.'],
 };

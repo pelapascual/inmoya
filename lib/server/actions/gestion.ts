@@ -26,6 +26,8 @@ const back = (fd: FormData, d: string) => {
   const b = t(fd, 'back', 200);
   return b.startsWith('/gestion') ? b : d;
 };
+/** % del gasto que le toca a quien lo paga (1 a 100; vacío = todo). */
+const shareOf = (fd: FormData) => { const n = Math.round(num(fd, 'share')); return n >= 1 && n <= 100 ? n : 100; };
 const withOk = (url: string, ok: string) => url + (url.includes('?') ? '&' : '?') + 'ok=' + ok;
 
 // ——— Alta del módulo ———
@@ -366,8 +368,8 @@ export async function saveBill(fd: FormData) {
   const period = /^\d{4}-\d{2}$/.test(t(fd, 'period', 7)) ? t(fd, 'period', 7) : due?.slice(0, 7) ?? null;
   const paid = fd.get('paid') === 'on';
   const kind = pick(BILLS, t(fd, 'kind'), 'otro');
-  const r = db().prepare('INSERT INTO g_bills (category, business_id, unit_id, kind, period, amount, due, payer, status, paid_at, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(
-    catOf(kind), biz.id, unit, kind, period, Math.round(num(fd, 'amount')), due, pick(PAYERS, t(fd, 'payer'), 'inquilino'), paid ? 'pagado' : 'pendiente', paid ? now() : null, opt(fd, 'note', 300), now(),
+  const r = db().prepare('INSERT INTO g_bills (category, business_id, unit_id, kind, period, amount, due, payer, share, status, paid_at, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    catOf(kind), biz.id, unit, kind, period, Math.round(num(fd, 'amount')), due, pick(PAYERS, t(fd, 'payer'), 'inquilino'), shareOf(fd), paid ? 'pagado' : 'pendiente', paid ? now() : null, opt(fd, 'note', 300), now(),
   );
   const file = fd.get('receipt');
   if (file instanceof File && file.size) {
@@ -409,14 +411,22 @@ export async function unpayBill(fd: FormData) {
   redirect(back(fd, '/gestion/impuestos'));
 }
 
+/** Cambiar quién paga un gasto y cuánto le toca (el resto va a la otra parte). */
+export async function setBillPayer(fd: FormData) {
+  const { biz } = await requireGestion();
+  db().prepare('UPDATE g_bills SET payer = ?, share = ? WHERE id = ? AND business_id = ?').run(pick(PAYERS, t(fd, 'payer'), 'inquilino'), shareOf(fd), Number(fd.get('id')), biz.id);
+  revalidatePath('/gestion', 'layout');
+  redirect(withOk(back(fd, '/gestion/impuestos'), 'reparto'));
+}
+
 /** Copia la boleta para el mes siguiente (mismo impuesto, misma propiedad, vencimiento un mes después). */
 export async function repeatBill(fd: FormData) {
   const { biz } = await requireGestion();
-  const b = db().prepare('SELECT * FROM g_bills WHERE id = ? AND business_id = ?').get(Number(fd.get('id')), biz.id) as { unit_id: number; kind: string; category: string; period: string | null; amount: number; due: string | null; payer: string; note: string | null; contract_id: number | null } | undefined;
+  const b = db().prepare('SELECT * FROM g_bills WHERE id = ? AND business_id = ?').get(Number(fd.get('id')), biz.id) as { unit_id: number; kind: string; category: string; period: string | null; amount: number; due: string | null; payer: string; share: number; note: string | null; contract_id: number | null } | undefined;
   if (b) {
     const due = b.due ? addMonths(b.due, 1) : null;
     const period = b.period ? addMonths(b.period + '-01', 1).slice(0, 7) : due?.slice(0, 7) ?? null;
-    db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, category, period, amount, due, payer, note, contract_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(biz.id, b.unit_id, b.kind, b.category, period, b.amount, due, b.payer, b.note, b.contract_id, now());
+    db().prepare('INSERT INTO g_bills (business_id, unit_id, kind, category, period, amount, due, payer, share, note, contract_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(biz.id, b.unit_id, b.kind, b.category, period, b.amount, due, b.payer, b.share ?? 100, b.note, b.contract_id, now());
   }
   revalidatePath('/gestion', 'layout');
   redirect(withOk(back(fd, '/gestion/impuestos'), 'repetida'));
@@ -431,7 +441,7 @@ export async function reviewBill(fd: FormData) {
   if (b) {
     // Al aprobar se puede corregir quién lo paga (por ejemplo, una reparación que corre por cuenta del dueño).
     const payer = PAYERS.some((p) => p.id === t(fd, 'payer')) ? t(fd, 'payer') : null;
-    db().prepare('UPDATE g_bills SET approval = ?, review_note = ?, payer = COALESCE(?, payer) WHERE id = ?').run(ok ? 'aprobado' : 'rechazado', opt(fd, 'review_note', 300), ok ? payer : null, id);
+    db().prepare('UPDATE g_bills SET approval = ?, review_note = ?, payer = COALESCE(?, payer), share = COALESCE(?, share) WHERE id = ?').run(ok ? 'aprobado' : 'rechazado', opt(fd, 'review_note', 300), ok ? payer : null, ok && fd.has('share') ? shareOf(fd) : null, id);
     const c = b.contract_id ? (db().prepare('SELECT tenant_id FROM g_contracts WHERE id = ? AND business_id = ?').get(b.contract_id, biz.id) as { tenant_id: number | null } | undefined) : undefined;
     logMsg(biz.id, { person: c?.tenant_id ?? null, contract: b.contract_id, kind: 'gasto', text: `${ok ? 'Aprobado' : 'Rechazado'}: ${BILLS.find((x) => x.id === b.kind)?.label ?? b.kind} de ${b.unit}${b.amount ? ` por $ ${Math.round(b.amount).toLocaleString('es-AR')}` : ''}.${t(fd, 'review_note', 300) ? ` ${t(fd, 'review_note', 300)}` : ''}` });
   }

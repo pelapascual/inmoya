@@ -3,7 +3,7 @@ import { db } from './db';
 import type { Business } from './auth';
 import type { GContract, GPerson, GUnit } from './gestion';
 import { BUILTIN, enLetras } from '@/lib/gestion-templates';
-import { BILLS, daysBetween, everyLabel, indexLabel, unitTipoLabel } from '@/lib/gestion';
+import { BILLS, billPart, daysBetween, money, everyLabel, indexLabel, unitTipoLabel } from '@/lib/gestion';
 
 export type GTemplate = { id: string; name: string; body: string; own: boolean; updated_at?: number };
 
@@ -83,12 +83,17 @@ export function settlementsFor(bizId: number, period: string, ownerId?: number):
        WHERE r.business_id = ? AND u.owner_id = ? AND r.period = ? AND r.status IN ('pagado','parcial') ORDER BY u.name`,
     ).all(bizId, owner.id, period) as { paid: number; status: string; commission: number; currency: string; unit: string; tenant: string | null }[];
     const bills = db().prepare(
-      `SELECT b.kind, b.amount, b.note, u.name unit FROM g_bills b JOIN g_units u ON u.id = b.unit_id
-       WHERE b.business_id = ? AND u.owner_id = ? AND b.payer = 'propietario' AND b.status = 'pagado' AND b.approval = 'aprobado' AND b.period = ? ORDER BY u.name`,
-    ).all(bizId, owner.id, period) as { kind: string; amount: number; note: string | null; unit: string }[];
+      // Lo que le toca al dueño: los gastos a su cargo y su parte de los que están repartidos con el inquilino.
+      `SELECT b.kind, b.amount, b.payer, b.share, b.note, u.name unit FROM g_bills b JOIN g_units u ON u.id = b.unit_id
+       WHERE b.business_id = ? AND u.owner_id = ? AND (b.payer = 'propietario' OR (b.payer = 'inquilino' AND b.share < 100)) AND b.status = 'pagado' AND b.approval = 'aprobado' AND b.period = ? ORDER BY u.name`,
+    ).all(bizId, owner.id, period) as { kind: string; amount: number; payer: string; share: number; note: string | null; unit: string }[];
     const lines: SettleLine[] = [
       ...rents.map((r) => ({ kind: 'alquiler' as const, label: `Alquiler ${r.unit}${r.tenant ? ` (${r.tenant})` : ''}${r.status === 'parcial' ? ' · pago parcial' : ''}`, amount: r.paid, commission: Math.round((r.paid * r.commission) / 100), currency: r.currency })),
-      ...bills.map((b) => ({ kind: 'gasto' as const, label: `${BILLS.find((x) => x.id === b.kind)?.label ?? b.kind} · ${b.unit}${b.note ? ` (${b.note})` : ''}`, amount: b.amount, currency: 'ARS' })),
+      ...bills.map((b) => {
+        const part = billPart(b, 'propietario');
+        const pct = b.amount ? Math.round((part / b.amount) * 100) : 100;
+        return { kind: 'gasto' as const, label: `${BILLS.find((x) => x.id === b.kind)?.label ?? b.kind} · ${b.unit}${pct < 100 ? ` (le toca el ${pct}% de ${money(b.amount)})` : ''}${b.note ? ` (${b.note})` : ''}`, amount: part, currency: 'ARS' };
+      }),
     ];
     const income = lines.filter((l) => l.kind === 'alquiler').reduce((s, l) => s + l.amount, 0);
     const commission = lines.reduce((s, l) => s + (l.commission ?? 0), 0);

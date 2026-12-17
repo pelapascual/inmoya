@@ -61,6 +61,7 @@ export function BillForm({ units, unit, back }: { units?: { id: number; name: st
         <label className="fld"><span>Monto</span><input className="inp" name="amount" inputMode="numeric" placeholder="18500" /></label>
         <label className="fld"><span>Vence</span><input className="inp" name="due" type="date" /></label>
         <label className="fld"><span>Lo paga</span><select className="inp" name="payer">{PAYERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+        <label className="fld"><span>¿Cuánto le toca? (%)</span><input className="inp" name="share" type="number" min={1} max={100} defaultValue={100} /><small>100 = todo. Si ponés 70, el otro 30% le toca al propietario (o al inquilino, si lo paga el propietario).</small></label>
       </div>
       <div className="f2">
         <label className="fld"><span>Boleta o comprobante (opcional)</span><input className="inp" name="receipt" type="file" accept="image/*,application/pdf" /></label>

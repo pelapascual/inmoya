@@ -18,7 +18,7 @@ export type GContract = {
   status: string; file: string | null; notes: string | null; created_at: number; since?: string | null;
 };
 export type GRent = { id: number; contract_id: number; business_id: number; period: string; amount: number; due: string; status: string; paid: number; paid_at: number | null; method: string | null; note: string | null; receipt_no?: number | null };
-export type GBill = { id: number; business_id: number; unit_id: number; kind: string; period: string | null; amount: number; due: string | null; payer: string; status: string; paid_at: number | null; receipt: string | null; note: string | null; created_at: number };
+export type GBill = { id: number; business_id: number; unit_id: number; kind: string; period: string | null; amount: number; due: string | null; payer: string; share?: number; status: string; paid_at: number | null; receipt: string | null; note: string | null; created_at: number };
 export type GMsg = { id: number; business_id: number; person_id: number | null; contract_id: number | null; kind: string; text: string; ts: number };
 
 const DAY = 864e5;
