@@ -92,7 +92,7 @@ export function WatermarkCard(p: { admin: boolean; on: boolean; pos: string; inm
                 <input type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
               </label>
             </div>
-            {!logo && <p className="tiny muted" style={{ margin: '4px 0 0' }}>Sin logo usamos el nombre de tu negocio.</p>}
+            {!logo && <p className="tiny muted" style={{ margin: '4px 0 0' }}>Sin logo, tus fotos salen solo con el logo de inmoya, más chico. Subí el tuyo para que aparezca abajo a la izquierda.</p>}
           </div>
         </div>
       </div>

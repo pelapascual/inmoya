@@ -1,5 +1,5 @@
 import 'server-only';
-// Marca de agua en las fotos: logo de inmoya abajo a la derecha + logo (o nombre) del negocio abajo a la izquierda,
+// Marca de agua en las fotos: logo de inmoya abajo a la derecha + logo del negocio abajo a la izquierda (si no cargó logo, solo el de inmoya, más chico),
 // cada uno en una pastilla semitransparente. Las fotos originales nunca se tocan: la versión con marca se genera
 // la primera vez que alguien la pide y queda guardada. Al cambiar algo sube la versión (v) y las fotos públicas cambian de dirección.
 import fs from 'node:fs';
@@ -116,14 +116,17 @@ export async function applyWatermark(b: BizRow, input: Buffer, wm: Pick<WmConfig
   const { width = 1600, height = 1000 } = await img.metadata();
   const groups = new Map<WmPos, Kind[]>();
   if (wm.inmoya) groups.set(wm.inmoyaPos, ['inmoya']);
-  if (wm.logo) groups.set(wm.pos, [...(groups.get(wm.pos) ?? []), 'biz']);
+  // Sin logo cargado no va el nombre del negocio: sale solo el de inmoya, más chico (pedido de Pela, 17/12).
+  const bizLogo = wm.logo && !!b.logo;
+  if (bizLogo) groups.set(wm.pos, [...(groups.get(wm.pos) ?? []), 'biz']);
+  const k = bizLogo ? 1 : 0.65;
   const wide = width >= height;
   const pad = Math.round(width * 0.025);
   const layers: { input: Buffer; left: number; top: number }[] = [];
   for (const [pos, kinds] of groups) {
     // Las pastillas miden ~6,5 % del ancho de alto en fotos horizontales y ~9 % en verticales; de ancho, hasta 45 % (juntas, 62 / 90 %).
     const ow = Math.round(width * (kinds.length > 1 ? (wide ? 0.62 : 0.9) : wide ? 0.45 : 0.46));
-    let ov = await overlay(b, kinds, Math.round(width * (wide ? 0.065 : 0.09)), ow);
+    let ov = await overlay(b, kinds, Math.round(width * (wide ? 0.065 : 0.09) * k), ow);
     const om = await sharp(ov).metadata();
     const w = om.width ?? ow;
     const h = om.height ?? 60;
