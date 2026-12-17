@@ -14,12 +14,12 @@ import { observeSeen, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
 import { OP_TXT } from '@/lib/temporario';
 
-export function priceLines(p: Prop, cur: Currency) {
+export function priceLines(p: Prop, cur: Currency, rate = DOLAR) {
   const nat = native(p);
   const per = OP_TXT[p.op].per;
-  const main = fmtC(conv(p.price, nat, cur, DOLAR), cur) + per;
+  const main = fmtC(conv(p.price, nat, cur, rate), cur) + per;
   const other: Currency = cur === 'USD' ? 'ARS' : 'USD';
-  const alt = '≈ ' + fmtC(conv(p.price, nat, other, DOLAR), other) + per;
+  const alt = '≈ ' + fmtC(conv(p.price, nat, other, rate), other) + per;
   return { main, alt };
 }
 
@@ -64,8 +64,11 @@ export function PropertyCard({
   selected,
   index = 0,
   dist,
+  rate,
 }: {
   p: Prop;
+  /** Dólar para convertir el precio (el del día en el buscador). */
+  rate?: number;
   /** "Más cerca mío": texto de la distancia ("a 1,2 km de vos"). */
   dist?: string;
   cur?: Currency;
@@ -74,7 +77,7 @@ export function PropertyCard({
   index?: number;
 }) {
   const c = cur ?? native(p);
-  const { main, alt } = priceLines(p, c);
+  const { main, alt } = priceLines(p, c, rate);
   const cmp = m2Compare(p);
   const hasVideo = p.media.some((m) => !/matterport|360/.test(m.url));
   const has360 = p.media.some((m) => /matterport|360/.test(m.url));
@@ -145,7 +148,7 @@ export function PropertyCard({
         )}
         {cmp && (
           <span className={'m2tag ' + cmp.tone}>
-            {fmtC(conv(p.price, native(p), c) / p.m2, c)}/m² · {cmp.text}
+            {fmtC(conv(p.price, native(p), c, rate) / p.m2, c)}/m² · {cmp.text}
           </span>
         )}
         <span className="tiny">{p.business ? `Publica ${p.business.name}${p.business.verified ? ' · verificada' : ''}` : p.src > 1 ? `La publican ${p.src} inmobiliarias · compará contactos` : 'Publicada por 1 inmobiliaria'}</span>
