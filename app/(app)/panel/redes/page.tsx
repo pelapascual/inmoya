@@ -6,6 +6,7 @@ import { parseMedia } from '@/lib/media';
 import type { MediaLink } from '@/lib/types';
 import { abs } from '@/lib/seo';
 import { CopyButton } from '@/components/app/CopyButton';
+import { IgPostsForm } from '@/components/app/IgPostsForm';
 
 export default async function Redes() {
   const { biz } = await requireBusiness();
@@ -37,6 +38,7 @@ export default async function Redes() {
           <a className="btn sm btn-line" href={bio} target="_blank" rel="noopener">Ver cómo queda</a>
         </div>
       </section>
+      <IgPostsForm posts={parseJSON<{ igPosts?: string[] }>(biz.settings, {}).igPosts ?? []} />
       <div className="halves">
         <section className="card">
           <h2>Crear posteos</h2>

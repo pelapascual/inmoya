@@ -1,7 +1,8 @@
 import { opFrom } from '@/lib/temporario';
 import Link from 'next/link';
 import { geoNow } from '@/lib/server/geo-state';
-import { ListingForm, type ListingInit } from '@/components/app/ListingForm';
+import type { ListingInit } from '@/components/app/ListingForm';
+import { FromInstagram } from '@/components/app/FromInstagram';
 import { requireBusiness } from '@/lib/server/auth';
 import { parseJSON } from '@/lib/server/listings';
 
@@ -17,7 +18,7 @@ export default async function Nueva({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <div className="ap-head"><div><Link href="/panel" className="small">← Propiedades</Link><h1>Cargar propiedad</h1></div></div>
-      <ListingForm offZones={gv.offZones} offBarrios={gv.offBarrios} regions={gv.regions.map((r) => r.slug)} init={init} bizInstagram={biz.instagram} bizName={biz.name} />
+      <FromInstagram offZones={gv.offZones} offBarrios={gv.offBarrios} regions={gv.regions.map((r) => r.slug)} init={init} bizInstagram={biz.instagram} bizName={biz.name} />
     </>
   );
 }

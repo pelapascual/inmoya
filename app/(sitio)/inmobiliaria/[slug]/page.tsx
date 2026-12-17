@@ -7,6 +7,8 @@ import { db } from '@/lib/server/db';
 import { businessProps } from '@/lib/server/listings';
 import { kindLabel } from '@/lib/plans';
 import { ShareButton } from '@/components/ShareButton';
+import { IgPosts } from '@/components/IgPosts';
+import { parseJSON } from '@/lib/server/listings';
 import type { Business } from '@/lib/server/auth';
 import { abs, ldJson } from '@/lib/seo';
 
@@ -66,6 +68,7 @@ export default async function BizPage({ params }: { params: Promise<{ slug: stri
         ) : (
           <p className="muted">Por ahora no tiene propiedades publicadas.</p>
         )}
+        <IgPosts posts={parseJSON<{ igPosts?: string[] }>(b.settings, {}).igPosts ?? []} handle={b.instagram} />
       </section>
     </main>
   );

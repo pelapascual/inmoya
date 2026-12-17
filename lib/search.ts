@@ -237,7 +237,7 @@ export function search(f: Filters, ctx: SortCtx = {}): Prop[] {
 
 // ——— Lenguaje natural simple para el asistente "Moya" ———
 
-const ZONE_WORDS: Record<ZoneId, string[]> = {
+export const ZONE_WORDS: Record<ZoneId, string[]> = {
   ciudad: ['ciudad', 'centro', 'capital', 'seccion', 'civico', 'arístides', 'aristides'],
   gc: ['godoy', 'bombal', 'palmares', 'trapiche', 'hipodromo'],
   guay: ['guaymallen', 'dorrego', 'villa nueva', 'san jose', 'bermejo'],

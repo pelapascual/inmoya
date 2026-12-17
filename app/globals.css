@@ -3367,6 +3367,12 @@ input[type='range'] {
 :root[data-theme='dark'] .oc-sun { --oc-fg: #ffb48a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .oc-sun { --oc-fg: #ffb48a; } }
 
+/* Posteos de Instagram en la página de la inmobiliaria y en su link de la bio */
+.ig-posts { margin-top: 28px; }
+.ig-posts-h { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 20px; margin: 0 0 12px; }
+.ig-posts-h a { color: inherit; }
+.ig-posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.ig-posts-grid iframe { width: 100%; height: 560px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 /* ——— Propiedades por fila (elegido por la persona: 3, 4 o 5) ———
    Pide N columnas, pero nunca más angostas que --cmin: en pantallas chicas entran las que quepan
    (en el celu, 4 y 5 muestran 2 por fila). Sin elegir, cada grilla queda como siempre. */
