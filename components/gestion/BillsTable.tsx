@@ -1,11 +1,11 @@
 import { billState, fileUrl } from '@/lib/server/gestion';
-import { deleteBill, payBill, repeatBill, reviewBill, unpayBill } from '@/lib/server/actions/gestion';
+import { deleteBill, payBill, repeatBill, reviewBill, setBillPayer, unpayBill } from '@/lib/server/actions/gestion';
 import { StatePill } from './Wa';
 import { FilePick } from './FilePick';
-import { PAYERS, billLabel, catLabel, fmtDate, fmtPeriod, money, payerLabel } from '@/lib/gestion';
+import { PAYERS, billLabel, billPart, catLabel, fmtDate, fmtPeriod, money, otherPayer, payerText } from '@/lib/gestion';
 
 export type BillRow = {
-  id: number; kind: string; category?: string; period: string | null; amount: number; due: string | null; payer: string; status: string; receipt: string | null; note: string | null;
+  id: number; kind: string; category?: string; period: string | null; amount: number; due: string | null; payer: string; share?: number | null; status: string; receipt: string | null; note: string | null;
   source?: string; approval?: string; review_note?: string | null; unit?: string;
 };
 
@@ -32,7 +32,20 @@ export function BillsTable({ rows, back, showUnit }: { rows: BillRow[]; back: st
                 {showUnit && <td>{b.unit}</td>}
                 <td className="num">{b.amount ? money(b.amount) : '—'}</td>
                 <td>{fmtDate(b.due)}</td>
-                <td className="small">{payerLabel(b.payer)}</td>
+                <td className="small">
+                  {payerText(b)}
+                  {(b.share ?? 100) < 100 && b.amount > 0 && otherPayer(b.payer) && <div className="muted">{money(billPart(b, b.payer))} y {money(billPart(b, otherPayer(b.payer)!))}</div>}
+                  {!toReview && (
+                    <details className="gmore"><summary className="small">Repartir</summary>
+                      <form action={setBillPayer} className="ginline">{hid(b.id)}
+                        <select className="inp" name="payer" defaultValue={b.payer} aria-label="Quién lo paga">{PAYERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+                        <input className="inp" name="share" type="number" min={1} max={100} defaultValue={b.share ?? 100} style={{ width: 70 }} aria-label="Porcentaje que le toca" />%
+                        <button className="btn btn-line sm">OK</button>
+                      </form>
+                      <small className="muted">El resto le toca al {b.payer === 'propietario' ? 'inquilino' : 'propietario'}.</small>
+                    </details>
+                  )}
+                </td>
                 <td>
                   {toReview ? <span className="pill w">Para aprobar</span> : b.approval === 'rechazado' ? <span className="pill b">Rechazado</span> : <StatePill s={s} />}
                   {b.receipt && <div><a className="small" href={fileUrl(b.receipt)!} target="_blank">Ver comprobante</a></div>}
@@ -42,6 +55,7 @@ export function BillsTable({ rows, back, showUnit }: { rows: BillRow[]; back: st
                     <div style={{ display: 'grid', gap: 6 }}>
                       <form action={reviewBill} className="ginline">{hid(b.id)}<input type="hidden" name="decision" value="aprobar" />
                         <select className="inp" name="payer" defaultValue={b.payer} aria-label="Quién lo paga">{PAYERS.map((p) => <option key={p.id} value={p.id}>Paga: {p.label}</option>)}</select>
+                        <input className="inp" name="share" type="number" min={1} max={100} defaultValue={b.share ?? 100} style={{ width: 70 }} aria-label="Porcentaje que le toca" title="% que le toca; el resto, a la otra parte" />%
                         <button className="btn btn-primary sm">Aprobar</button>
                       </form>
                       <form action={reviewBill} className="ginline">{hid(b.id)}<input type="hidden" name="decision" value="rechazar" />

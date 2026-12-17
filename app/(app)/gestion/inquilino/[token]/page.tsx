@@ -8,7 +8,7 @@ import { KindSelect } from '@/components/gestion/Forms';
 import { FilePick } from '@/components/gestion/FilePick';
 import { waLink } from '@/lib/server/billing';
 import { StatePill } from '@/components/gestion/Wa';
-import { billLabel, catLabel, fmtDate, fmtPeriod, money, today } from '@/lib/gestion';
+import { billLabel, billPart, catLabel, fmtDate, fmtPeriod, money, today } from '@/lib/gestion';
 import { PortalInstall } from '@/components/gestion/PortalInstall';
 import { reportToken } from '@/lib/server/reports';
 import { SITE_URL } from '@/lib/seo';
@@ -61,10 +61,10 @@ export default async function Inquilino({ params, searchParams }: { params: Prom
   const bizWa = biz.whatsapp ? waLink(biz.whatsapp, `Hola, soy ${tenant?.name ?? 'el inquilino'} de ${unit.name}.\n${SITE_URL}/gestion/contratos/${c.id}`) : null;
   const g = (i: number) => guarantors[i];
   const bills = db().prepare(
-    `SELECT id, kind, category, amount, due, payer, status, approval, source, review_note, note FROM g_bills
-     WHERE business_id = ? AND unit_id = ? AND ((payer = 'inquilino' AND approval = 'aprobado' AND (status = 'pendiente' OR paid_at > ?)) OR (contract_id = ? AND source = 'inquilino'))
+    `SELECT id, kind, category, amount, due, payer, share, status, approval, source, review_note, note FROM g_bills
+     WHERE business_id = ? AND unit_id = ? AND (((payer = 'inquilino' OR (payer = 'propietario' AND share < 100)) AND approval = 'aprobado' AND (status = 'pendiente' OR paid_at > ?)) OR (contract_id = ? AND source = 'inquilino'))
      ORDER BY status = 'pagado', COALESCE(due, '9999'), id DESC LIMIT 25`,
-  ).all(biz.id, unit.id, Date.now() - 90 * 864e5, c.id) as { id: number; kind: string; category: string; amount: number; due: string | null; payer: string; status: string; approval: string; source: string; review_note: string | null; note: string | null }[];
+  ).all(biz.id, unit.id, Date.now() - 90 * 864e5, c.id) as { id: number; kind: string; category: string; amount: number; due: string | null; payer: string; share: number; status: string; approval: string; source: string; review_note: string | null; note: string | null }[];
 
   return (
     <div className="gport">
@@ -162,8 +162,8 @@ export default async function Inquilino({ params, searchParams }: { params: Prom
               <ul className="gport-rents">
                 {bills.map((b) => (
                   <li key={b.id}>
-                    <div><b>{billLabel(b.kind)}</b><span className="small muted">{catLabel(b.category)}{b.due ? ` · ${b.status === 'pagado' ? '' : 'vence '}${fmtDate(b.due)}` : ''}{b.payer === 'propietario' ? ' · lo paga el propietario' : ''}</span>{b.note && <span className="small muted">{b.note}</span>}</div>
-                    <div className="gport-amt">{b.amount ? money(b.amount) : '—'}{b.approval === 'pendiente' ? <span className="pill w">En revisión</span> : b.approval === 'rechazado' ? <span className="pill b">Rechazado</span> : <StatePill s={b.status === 'pagado' ? 'pagado' : b.due && b.due < d ? 'vencido' : 'pendiente'} />}</div>
+                    <div><b>{billLabel(b.kind)}</b><span className="small muted">{catLabel(b.category)}{b.due ? ` · ${b.status === 'pagado' ? '' : 'vence '}${fmtDate(b.due)}` : ''}{b.payer === 'propietario' ? (b.share < 100 ? ` · lo paga el propietario; te toca el ${100 - b.share}%` : ' · lo paga el propietario') : b.share < 100 ? ` · te toca el ${b.share}%, el resto lo pone el propietario` : ''}</span>{b.note && <span className="small muted">{b.note}</span>}</div>
+                    <div className="gport-amt">{b.amount ? money(b.source === 'inquilino' && b.payer === 'propietario' ? b.amount : billPart(b, 'inquilino')) : '—'}{b.approval === 'pendiente' ? <span className="pill w">En revisión</span> : b.approval === 'rechazado' ? <span className="pill b">Rechazado</span> : <StatePill s={b.status === 'pagado' ? 'pagado' : b.due && b.due < d ? 'vencido' : 'pendiente'} />}</div>
                     {b.approval === 'rechazado' && b.review_note && <div className="gport-act small muted">Motivo: {b.review_note}</div>}
                     {b.status !== 'pagado' && b.approval === 'aprobado' && b.payer === 'inquilino' && (
                       <form action={tenantPayBill} className="gport-act">

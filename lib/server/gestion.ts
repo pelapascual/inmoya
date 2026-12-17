@@ -15,10 +15,10 @@ export type GUnit = { id: number; business_id: number; owner_id: number | null; 
 export type GContract = {
   id: number; business_id: number; unit_id: number; tenant_id: number | null; guarantors: string; start: string; end: string; rent: number; currency: string;
   deposit: number; pay_day: number; index_kind: string; index_every: number; index_pct: number; last_adjust: string | null; commission: number;
-  status: string; file: string | null; notes: string | null; created_at: number;
+  status: string; file: string | null; notes: string | null; created_at: number; since?: string | null;
 };
 export type GRent = { id: number; contract_id: number; business_id: number; period: string; amount: number; due: string; status: string; paid: number; paid_at: number | null; method: string | null; note: string | null; receipt_no?: number | null };
-export type GBill = { id: number; business_id: number; unit_id: number; kind: string; period: string | null; amount: number; due: string | null; payer: string; status: string; paid_at: number | null; receipt: string | null; note: string | null; created_at: number };
+export type GBill = { id: number; business_id: number; unit_id: number; kind: string; period: string | null; amount: number; due: string | null; payer: string; share?: number; status: string; paid_at: number | null; receipt: string | null; note: string | null; created_at: number };
 export type GMsg = { id: number; business_id: number; person_id: number | null; contract_id: number | null; kind: string; text: string; ts: number };
 
 const DAY = 864e5;
@@ -52,17 +52,36 @@ export function startTrial(bizId: number) {
 // ——— Cuotas del alquiler ———
 
 /**
- * Crea las cuotas que faltan de cada contrato vigente, hasta el mes que viene. Las de antes de cargar el contrato
- * no se generan (si lo cargás a mitad de camino no aparecen meses viejos como deuda).
+ * Crea las cuotas que faltan de cada contrato vigente, hasta el mes que viene. Arrancan desde que la administramos
+ * ("since", para las administraciones que venían de antes) o, si no se puso, desde el mes en que se cargó el contrato
+ * (así, si lo cargás a mitad de camino, no aparecen meses viejos como deuda).
  */
 export function ensureRents(bizId: number) {
-  const cs = db().prepare("SELECT id, start, end, rent, pay_day, created_at FROM g_contracts WHERE business_id = ? AND status = 'vigente'").all(bizId) as Pick<GContract, 'id' | 'start' | 'end' | 'rent' | 'pay_day' | 'created_at'>[];
+  const cs = db().prepare("SELECT id, start, end, rent, pay_day, created_at, since FROM g_contracts WHERE business_id = ? AND status = 'vigente'").all(bizId) as Pick<GContract, 'id' | 'start' | 'end' | 'rent' | 'pay_day' | 'created_at' | 'since'>[];
   const upto = addDays(thisPeriod() + '-01', 40).slice(0, 7);
   const ins = db().prepare('INSERT OR IGNORE INTO g_rents (contract_id, business_id, period, amount, due) VALUES (?,?,?,?,?)');
   for (const c of cs) {
-    const from = new Date(c.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).slice(0, 7);
+    const from = rentsFrom(c);
     for (const p of periods(c.start, c.end, c.pay_day)) if (p.period >= from && p.period <= upto) ins.run(c.id, bizId, p.period, c.rent, p.due);
   }
+}
+
+/** Primer mes (AAAA-MM) con cuota: desde que la administramos o desde que se cargó el contrato. */
+export const rentsFrom = (c: Pick<GContract, 'created_at' | 'since'>) =>
+  c.since ? c.since.slice(0, 7) : new Date(c.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).slice(0, 7);
+
+/**
+ * Marca como cobradas las cuotas de un contrato anteriores a un mes (por defecto, el actual): sirve para las
+ * administraciones que venían de antes, donde esos meses ya se cobraron por fuera. Quedan cobradas en su vencimiento,
+ * sin número de recibo (no se emitieron desde inmoya). Devuelve cuántas marcó.
+ */
+export const PAST_NOTE = 'Cobrada antes de pasarla a inmoya Gestión';
+export function markPastRentsPaid(bizId: number, contractId: number, before = thisPeriod()) {
+  return db().prepare(
+    `UPDATE g_rents SET status = 'pagado', paid = amount, method = NULL, note = COALESCE(note, ?),
+       paid_at = CAST(strftime('%s', due || ' 12:00:00') AS INTEGER) * 1000 + 3 * 3600000
+     WHERE business_id = ? AND contract_id = ? AND period < ? AND status != 'pagado'`,
+  ).run(PAST_NOTE, bizId, contractId, before).changes;
 }
 
 export const rentState = (r: Pick<GRent, 'status' | 'due'>) => (r.status === 'pagado' ? 'pagado' : r.due < today() ? 'vencido' : 'pendiente');

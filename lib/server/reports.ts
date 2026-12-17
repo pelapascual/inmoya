@@ -4,7 +4,7 @@ import { db, now } from './db';
 import type { Business } from './auth';
 import type { GPerson } from './gestion';
 import { settlementsFor } from './gestion-docs';
-import { BILLS, catLabel, fmtPeriod } from '@/lib/gestion';
+import { BILLS, billPart, catLabel, fmtPeriod, money } from '@/lib/gestion';
 import { SITE_URL } from '@/lib/seo';
 
 export type ReportKind = 'propietario' | 'inquilino';
@@ -58,18 +58,21 @@ export function loadReport(token: string): Report | null {
      WHERE r.business_id = ? AND c.tenant_id = ? AND r.period = ?`,
   ).all(biz.id, person.id, r.period) as { amount: number; paid: number; status: string; receipt_no: number | null; currency: string; unit: string }[];
   const bills = db().prepare(
-    `SELECT b.kind, b.category, b.amount, b.status, b.payer, b.approval, b.source, u.name unit FROM g_bills b JOIN g_units u ON u.id = b.unit_id
+    `SELECT b.kind, b.category, b.amount, b.status, b.payer, b.share, b.approval, b.source, u.name unit FROM g_bills b JOIN g_units u ON u.id = b.unit_id
      WHERE b.business_id = ? AND b.approval != 'rechazado' AND (b.period = ? OR (b.period IS NULL AND strftime('%Y-%m', b.created_at / 1000, 'unixepoch') = ?))
-       AND (b.contract_id IN (SELECT id FROM g_contracts WHERE tenant_id = ?) OR (b.payer = 'inquilino' AND b.unit_id IN (SELECT unit_id FROM g_contracts WHERE tenant_id = ? AND status = 'vigente')))`,
-  ).all(biz.id, r.period, r.period, person.id, person.id) as { kind: string; category: string; amount: number; status: string; payer: string; approval: string; source: string; unit: string }[];
+       AND (b.contract_id IN (SELECT id FROM g_contracts WHERE tenant_id = ?) OR ((b.payer = 'inquilino' OR (b.payer = 'propietario' AND b.share < 100)) AND b.unit_id IN (SELECT unit_id FROM g_contracts WHERE tenant_id = ? AND status = 'vigente')))`,
+  ).all(biz.id, r.period, r.period, person.id, person.id) as { kind: string; category: string; amount: number; status: string; payer: string; share: number; approval: string; source: string; unit: string }[];
+  // Del inquilino va solo su parte (en los gastos repartidos con el dueño, su %).
+  const mine = (b: (typeof bills)[number]) => billPart(b, 'inquilino');
+  const pctTxt = (b: (typeof bills)[number]) => (b.amount && mine(b) < b.amount ? ` · tu parte de ${money(b.amount)}` : '');
   const expense: RLine[] = [
     ...rents.filter((x) => x.paid > 0).map((x) => ({ label: `Alquiler ${fmtPeriod(r.period).toLowerCase()} · ${x.unit}`, detail: x.receipt_no ? `Recibo N.º ${String(x.receipt_no).padStart(6, '0')}` : undefined, amount: x.paid, sign: -1 as const })),
-    ...bills.filter((b) => b.status === 'pagado' && b.payer === 'inquilino').map((b) => ({ label: `${billName(b.kind)} · ${b.unit}`, detail: catLabel(b.category), amount: b.amount, sign: -1 as const, state: b.approval === 'pendiente' ? 'En revisión' : undefined })),
+    ...bills.filter((b) => b.status === 'pagado' && mine(b) > 0 && !(b.source === 'inquilino' && b.payer === 'propietario')).map((b) => ({ label: `${billName(b.kind)} · ${b.unit}`, detail: catLabel(b.category) + pctTxt(b), amount: mine(b), sign: -1 as const, state: b.approval === 'pendiente' ? 'En revisión' : undefined })),
   ];
-  const income: RLine[] = bills.filter((b) => b.source === 'inquilino' && b.payer === 'propietario' && b.status === 'pagado').map((b) => ({ label: `Reintegro: ${billName(b.kind)} · ${b.unit}`, detail: catLabel(b.category), amount: b.amount, sign: 1 as const, state: b.approval === 'pendiente' ? 'En revisión' : 'Aprobado' }));
+  const income: RLine[] = bills.filter((b) => b.source === 'inquilino' && b.payer === 'propietario' && b.status === 'pagado').map((b) => ({ label: `Reintegro: ${billName(b.kind)} · ${b.unit}`, detail: catLabel(b.category), amount: billPart(b, 'propietario'), sign: 1 as const, state: b.approval === 'pendiente' ? 'En revisión' : 'Aprobado' }));
   const pending: RLine[] = [
     ...rents.filter((x) => x.status !== 'pagado').map((x) => ({ label: `Alquiler · ${x.unit}`, amount: x.amount - x.paid, sign: -1 as const, state: 'Pendiente' })),
-    ...bills.filter((b) => b.status !== 'pagado' && b.payer === 'inquilino' && b.approval === 'aprobado').map((b) => ({ label: `${billName(b.kind)} · ${b.unit}`, detail: catLabel(b.category), amount: b.amount, sign: -1 as const, state: 'Pendiente' })),
+    ...bills.filter((b) => b.status !== 'pagado' && mine(b) > 0 && b.approval === 'aprobado').map((b) => ({ label: `${billName(b.kind)} · ${b.unit}`, detail: catLabel(b.category) + pctTxt(b), amount: mine(b), sign: -1 as const, state: 'Pendiente' })),
   ];
   const sum = (l: RLine[]) => l.reduce((a, x) => a + x.amount, 0);
   return { ...base, income, expense, pending, totalIn: sum(income), totalOut: sum(expense), currency: rents[0]?.currency ?? 'ARS' };

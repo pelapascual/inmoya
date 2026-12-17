@@ -39,6 +39,11 @@ details.gmore > summary::-webkit-details-marker { display: none; }
 details.gmore > summary::before { content: '+ '; color: var(--green); }
 details.gmore[open] > summary::before { content: '– '; }
 details.gmore[open] > summary { margin-bottom: 12px; }
+details.gantes[open] > * + * { margin-top: 12px; }
+details.gantes > summary { cursor: pointer; list-style: none; }
+details.gantes > summary::-webkit-details-marker { display: none; }
+details.gantes > summary::after { content: ' +'; color: var(--green); font-weight: 700; font-size: 18px; }
+details.gantes[open] > summary::after { content: ' –'; }
 .tbl td.num, .tbl th.num { text-align: right; white-space: nowrap; }
 .auth .ges-side .logo { display: inline-flex; align-items: center; }
 .auth .ges-side .ges-tag { margin-left: 10px; font-family: var(--body, inherit); }

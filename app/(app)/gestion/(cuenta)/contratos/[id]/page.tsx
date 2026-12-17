@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/server/db';
 import { ensureRents, fileUrl, peopleOf, rentState, requireGestion, unitsOf, type GContract, type GMsg, type GRent } from '@/lib/server/gestion';
-import { applyAdjustment, deleteContract, payRent, sendWhatsApp, setContractStatus, setRentAmount, unpayRent, uploadContractFile } from '@/lib/server/actions/gestion';
+import { applyAdjustment, deleteContract, payPastRents, payRent, sendWhatsApp, setContractStatus, setRentAmount, unpayRent, uploadContractFile } from '@/lib/server/actions/gestion';
 import { ContractForm } from '@/components/gestion/ContractForm';
 import { StatePill, WaButton } from '@/components/gestion/Wa';
 import { FilePick } from '@/components/gestion/FilePick';
@@ -19,10 +19,12 @@ export const metadata = { title: 'Contrato' };
 const OK: Record<string, [string, string]> = {
   guardado: ['okmsg', 'Guardado. Las cuotas de cada mes ya están armadas.'],
   ajuste: ['okmsg', 'Aumento aplicado: las cuotas que faltan ya tienen el monto nuevo. Avisale al inquilino con el mensaje de abajo.'],
+  'ajuste-viejo': ['okmsg', 'Aumento de antes cargado: cambiamos los meses hasta el aumento siguiente. El alquiler de hoy quedó igual.'],
   'ajuste-mal': ['err', 'Revisá el porcentaje o los valores del índice.'],
   archivo: ['okmsg', 'Subimos el contrato.'],
   'archivo-mal': ['err', 'No pudimos leer el archivo. Subí una foto (JPG, PNG) o un PDF de hasta 8 MB.'],
   cobrado: ['okmsg', 'Cobro anotado.'],
+  historial: ['okmsg', 'Listo: las cuotas de los meses anteriores quedaron como cobradas.'],
   estado: ['okmsg', 'Listo, cambiamos el estado del contrato.'],
   'sin-whatsapp': ['err', 'El inquilino no tiene WhatsApp cargado.'],
   'faltan-datos': ['err', 'Faltan datos: revisá las fechas y el monto del alquiler.'],
@@ -110,6 +112,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
         <section className="card">
           <h2>Resumen</h2>
           <dl className="gdl">
+            {c.since && <><dt>La administramos desde</dt><dd>{fmtDate(c.since)}</dd></>}
             <dt>Alquiler actual</dt><dd>{money(c.rent, c.currency)} por mes, hasta el día {c.pay_day}</dd>
             <dt>Ajuste</dt><dd>{indexLabel(c.index_kind)}{c.index_kind === 'fijo' ? ` (${c.index_pct}%)` : ''}{c.index_kind !== 'sin' ? ` · ${everyLabel(c.index_every).toLowerCase()}` : ''}</dd>
             <dt>Próximo ajuste</dt><dd>{next ? fmtDate(next) : '—'}</dd>
@@ -158,6 +161,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
                   <label className="fld"><span>Nuevo alquiler</span><input className="inp" name="new_amount" inputMode="numeric" placeholder={String(Math.round(c.rent * 1.1))} /></label>
                 </details>
                 <div><button className="btn btn-primary">Aplicar aumento</button></div>
+                {c.since && <small className="muted">¿Un aumento de antes de pasarla a inmoya? Poné su fecha: cambia solo los meses hasta el aumento siguiente y el alquiler de hoy queda igual.</small>}
               </form>
             </>
           )}
@@ -173,7 +177,17 @@ export default async function Contrato({ params, searchParams }: { params: Promi
 
       <section className="card">
         <h2>Cuotas del alquiler</h2>
-        {!rents.length && <p className="small muted" style={{ margin: 0 }}>Las cuotas aparecen solas desde el mes en que cargaste el contrato.</p>}
+        {!rents.length && <p className="small muted" style={{ margin: 0 }}>Las cuotas aparecen solas desde el mes en que cargaste el contrato{c.since ? ' (o desde que la administrás)' : ''}.</p>}
+        {(() => {
+          const past = rents.filter((r) => r.status !== 'pagado' && r.period < d.slice(0, 7)).length;
+          return past > 1 && c.since ? (
+            <form action={payPastRents} className="row small" style={{ gap: 8 }}>
+              <input type="hidden" name="id" value={c.id} />
+              <span>Hay {past} meses anteriores sin cobrar. Si ya se cobraron antes de pasarla a inmoya:</span>
+              <button className="btn btn-line sm">Marcarlos todos como cobrados</button>
+            </form>
+          ) : null;
+        })()}
         {rents.length > 0 && (
           <div className="tbl-wrap">
             <table className="tbl">

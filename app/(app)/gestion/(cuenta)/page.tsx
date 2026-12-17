@@ -4,12 +4,12 @@ import { contractsOf, ensureRents, requireGestion } from '@/lib/server/gestion';
 import { payRent } from '@/lib/server/actions/gestion';
 import { WaButton } from '@/components/gestion/Wa';
 import { suggestFor } from '@/lib/server/indices';
-import { TEMPLATES, addDays, billLabel, daysBetween, fmtDate, fmtPeriod, indexShort, money, nextAdjust, payerLabel, thisPeriod, today } from '@/lib/gestion';
+import { TEMPLATES, addDays, billLabel, daysBetween, fmtDate, fmtPeriod, billPart, indexShort, money, nextAdjust, payerText, thisPeriod, today } from '@/lib/gestion';
 
 export const metadata = { title: 'Tablero' };
 
 type RentRow = { id: number; contract_id: number; period: string; amount: number; paid: number; due: string; status: string; currency: string; unit: string; tenant_id: number | null; tenant: string | null; wa: string | null };
-type BillRow = { id: number; kind: string; amount: number; due: string; payer: string; unit: string; tenant_id: number | null; tenant: string | null; wa: string | null };
+type BillRow = { id: number; kind: string; amount: number; due: string; payer: string; share: number; unit: string; tenant_id: number | null; tenant: string | null; wa: string | null };
 const tpl = (id: string) => TEMPLATES.find((t) => t.id === id)!.text;
 
 export default async function Tablero({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
@@ -33,7 +33,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   const soon = rents.filter((r) => r.due >= d);
   const debt = late.filter((r) => r.currency === 'ARS').reduce((a, r) => a + r.amount - r.paid, 0);
   const bills = db().prepare(
-    `SELECT b.id, b.kind, b.amount, b.due, b.payer, u.name unit, p.id tenant_id, p.name tenant, p.whatsapp wa FROM g_bills b JOIN g_units u ON u.id = b.unit_id
+    `SELECT b.id, b.kind, b.amount, b.due, b.payer, b.share, u.name unit, p.id tenant_id, p.name tenant, p.whatsapp wa FROM g_bills b JOIN g_units u ON u.id = b.unit_id
      LEFT JOIN g_contracts c ON c.id = (SELECT id FROM g_contracts WHERE unit_id = u.id AND status = 'vigente' ORDER BY start DESC LIMIT 1) LEFT JOIN g_people p ON p.id = c.tenant_id
      WHERE b.business_id = ? AND b.status = 'pendiente' AND b.approval = 'aprobado' AND b.due IS NOT NULL AND b.due <= ? ORDER BY b.due`,
   ).all(biz.id, addDays(d, 7)) as unknown as BillRow[];
@@ -139,9 +139,9 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
           ))}
           {bills.map((b) => (
             <div key={'b' + b.id}>
-              <div className="what"><span className={`ic ${b.due < d ? 'b' : 'w'}`}>🧾</span><div><b>{billLabel(b.kind)} · {b.unit}</b><span>{b.amount ? money(b.amount) + ' · ' : ''}{b.due < d ? 'venció' : 'vence'} el {fmtDate(b.due)} · paga: {payerLabel(b.payer)}</span></div></div>
+              <div className="what"><span className={`ic ${b.due < d ? 'b' : 'w'}`}>🧾</span><div><b>{billLabel(b.kind)} · {b.unit}</b><span>{b.amount ? money(b.amount) + ' · ' : ''}{b.due < d ? 'venció' : 'vence'} el {fmtDate(b.due)} · paga: {payerText(b)}</span></div></div>
               <div className="ginline">
-                {b.payer === 'inquilino' && <WaButton person={b.tenant_id} phone={b.wa} kind="boleta" back="/gestion" label="Recordar" text={tpl('boleta')({ ...ctx(b), bill: billLabel(b.kind).toLowerCase(), amount: b.amount ? money(b.amount) : '', due: fmtDate(b.due) })} />}
+                {billPart(b, 'inquilino') > 0 && <WaButton person={b.tenant_id} phone={b.wa} kind="boleta" back="/gestion" label="Recordar" text={tpl('boleta')({ ...ctx(b), bill: billLabel(b.kind).toLowerCase(), amount: b.amount ? money(billPart(b, 'inquilino')) : '', due: fmtDate(b.due) })} />}
                 <Link className="btn btn-line sm" href="/gestion/impuestos">Ver</Link>
               </div>
             </div>

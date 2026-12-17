@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { db, getSetting } from '@/lib/server/db';
 import { ivaLabel } from '@/lib/server/payconf';
 import { DEFAULT_PLANS, type Plan } from '@/lib/plans';
@@ -42,6 +43,10 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
         )}
       </form>
       {founders.map((b) => <form key={b.id} id={`quitar-${b.id}`} action={removeFounder}><input type="hidden" name="id" value={b.id} /></form>)}
+      <section className="card row sb" style={{ gap: 12 }}>
+        <div><h2 style={{ margin: 0 }}>Regalar o bonificar</h2><p className="small muted" style={{ margin: 0 }}>Darle a alguien un plan o inmoya Gestión gratis, o con un % de descuento, hasta una fecha o sin vencimiento.</p></div>
+        <div className="row"><Link className="btn btn-line" href="/admin/bonificaciones">Plan bonificado</Link><Link className="btn btn-primary" href="/admin/bonificaciones#gestion">inmoya Gestión de regalo</Link></div>
+      </section>
       <PlansForm plans={plans} promo={getSetting('promo', '')} cap={getSetting('unverified_cap', 5)} />
     </>
   );

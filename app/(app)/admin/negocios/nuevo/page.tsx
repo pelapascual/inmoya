@@ -38,16 +38,22 @@ export default async function NuevoNegocio({ searchParams }: { searchParams: Pro
             {b.pass ? 'Ya eligió su contraseña.' : inv?.sent ? `Invitación enviada el ${new Date(inv.ts).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}; todavía no eligió contraseña.` : 'Todavía no le mandaste la invitación, así que no sabe nada.'}
           </p>
           <div className="row" style={{ gap: 8 }}>
-            <form action={viewAs}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="next" value="/panel/propiedades/nueva" /><button className="btn btn-primary">Cargarle una propiedad</button></form>
-            <form action={viewAs}><input type="hidden" name="id" value={b.id} /><button className="btn btn-dark">Ver como negocio</button></form>
+            {b.kind === 'gestion' ? (
+              <form action={viewAs}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="next" value="/gestion" /><button className="btn btn-primary">Abrir su Gestión</button></form>
+            ) : (
+              <>
+                <form action={viewAs}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="next" value="/panel/propiedades/nueva" /><button className="btn btn-primary">Cargarle una propiedad</button></form>
+                <form action={viewAs}><input type="hidden" name="id" value={b.id} /><button className="btn btn-dark">Ver como negocio</button></form>
+              </>
+            )}
             {!b.pass && <form action={adminSendInvite}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="back" value="nuevo" /><button className="btn btn-line">{inv?.sent ? 'Reenviar invitación' : 'Enviar invitación'}</button></form>}
-            <a className="btn btn-line" href={`/inmobiliaria/${b.slug}`} target="_blank">Su página</a>
+            {b.kind !== 'gestion' && <a className="btn btn-line" href={`/inmobiliaria/${b.slug}`} target="_blank">Su página</a>}
             <Link className="btn btn-line" href="/admin/negocios/nuevo">Crear otro</Link>
           </div>
         </section>
       ) : (
         <AdminBizForm
-          kinds={KINDS.map((k) => ({ value: k.id, label: k.label }))}
+          kinds={[...KINDS.map((k) => ({ value: k.id, label: k.label })), { value: 'gestion', label: 'Solo inmoya Gestión (administra alquileres, no publica)' }]}
           plans={plans.map((x) => ({ value: x.id, label: x.name }))}
           regions={regions}
           zones={ZONES.filter((z) => z.region === 'gran-mendoza').map((z) => ({ value: z.id, label: z.name }))}

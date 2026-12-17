@@ -42,7 +42,13 @@ export function AdminBizForm({ kinds, plans, regions, zones }: { kinds: Opt[]; p
         </fieldset>
       )}
       <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="verified" value="1" defaultChecked /> Verificado (lo que le cargues sale publicado al toque, sin revisión)</label>
-      <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="gestion" /> Darle también la prueba gratis de inmoya Gestión</label>
+      <label className="fld"><span>inmoya Gestión</span>
+        <select className="inp" name="gestion" defaultValue={kind === 'gestion' ? 'prueba' : ''} key={kind}>
+          {kind !== 'gestion' && <option value="">No darle Gestión</option>}
+          <option value="prueba">Prueba gratis</option>
+          <option value="regalo">De regalo, sin vencimiento (el plazo o un % lo cambiás en Bonificaciones)</option>
+        </select>
+      </label>
       <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <legend className="lbl" style={{ marginBottom: 6 }}>Después de crearlo</legend>
         <label className="row small" style={{ gap: 8 }}><input type="radio" name="then" value="cargar" defaultChecked /> Entrar como el negocio y cargarle la primera propiedad</label>

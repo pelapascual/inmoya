@@ -10,7 +10,7 @@ const ERR: Record<string, string> = {
   'falta-propiedad': 'Elegí la propiedad.',
 };
 
-export default async function Nuevo({ searchParams }: { searchParams: Promise<{ unit?: string; ok?: string; listing?: string }> }) {
+export default async function Nuevo({ searchParams }: { searchParams: Promise<{ unit?: string; ok?: string; listing?: string; antes?: string }> }) {
   const sp = await searchParams;
   const { biz } = await requireGestion();
   const units = unitsOf(biz.id);
@@ -24,12 +24,12 @@ export default async function Nuevo({ searchParams }: { searchParams: Promise<{ 
   }
   return (
     <>
-      <div className="ap-head"><div><h1>Nuevo contrato</h1><p>{from ? `Del aviso "${from.name}": revisá los datos, completá las fechas y listo.` : 'Con esto te armamos las cuotas de cada mes y los avisos de aumento y de fin de contrato.'}</p></div></div>
+      <div className="ap-head"><div><h1>{sp.antes ? 'Pasar una administración de antes' : 'Nuevo contrato'}</h1><p>{from ? `Del aviso "${from.name}": revisá los datos, completá las fechas y listo.` : sp.antes ? 'Cargá el contrato como está hoy y desde cuándo lo administrás: armamos las cuotas desde ese mes, con su historial.' : 'Con esto te armamos las cuotas de cada mes y los avisos de aumento y de fin de contrato.'}</p></div></div>
       {sp.ok && ERR[sp.ok] && <div className="err" role="alert">{ERR[sp.ok]}</div>}
       {!units.length && !from ? (
         <section className="card"><p style={{ margin: 0 }}>Primero cargá la propiedad que vas a alquilar.</p><div><Link href="/gestion/propiedades?nueva=1" className="btn btn-primary">Cargar propiedad</Link></div></section>
       ) : (
-        <ContractForm units={units} people={peopleOf(biz.id)} unit={Number(sp.unit) || undefined} from={from} />
+        <ContractForm units={units} people={peopleOf(biz.id)} unit={Number(sp.unit) || undefined} from={from} before={!!sp.antes} />
       )}
     </>
   );

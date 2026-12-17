@@ -40,6 +40,26 @@ export function gestionPrice() {
   return { list: p.gestion, off, final: Math.round((p.gestion * (100 - off)) / 100) };
 }
 
+/**
+ * inmoya Gestión bonificada por el super admin a un negocio (Super admin → Bonificaciones). pct 100 = de regalo
+ * (gestion_status 'cortesia'); menos de 100 = paga el abono con ese % menos. until vacío = sin vencimiento.
+ */
+export type GBonus = { pct: number; until: number | null; note: string; at: number };
+export function gestionBonusOf(settings: string | null | undefined, t = Date.now()): GBonus | null {
+  try {
+    const b = (JSON.parse(settings || '{}') as { gbonus?: GBonus }).gbonus;
+    return b && b.pct > 0 && (!b.until || t <= b.until) ? b : null;
+  } catch { return null; }
+}
+/** Abono de Gestión para un negocio en particular: el de lista, con el descuento de lanzamiento y su bonificación si tiene. */
+export function gestionPriceFor(settings: string | null | undefined, t = Date.now()) {
+  const g = gestionPrice();
+  const b = gestionBonusOf(settings, t);
+  if (!b) return { ...g, bonus: 0 };
+  const final = Math.round((g.final * (100 - Math.min(100, b.pct))) / 100);
+  return { list: g.list, off: g.list ? Math.round((1 - final / g.list) * 100) : 0, final, bonus: b.pct };
+}
+
 export type PayInfo = { alias: string; holder: string; bank: string; cvu: string; cuit: string; mp_on: boolean; due_days: number };
 export const payInfo = (): PayInfo => ({ alias: '', holder: '', bank: 'Lemon', cvu: '', cuit: '', mp_on: false, due_days: 10, ...getSetting<Partial<PayInfo>>('pay', {}) });
 
@@ -158,23 +178,45 @@ export function monthlyPlanCharges(period = new Date().toISOString().slice(0, 7)
     const c = planCost(b.settings, p.id, p.price, new Date(y, m - 1, 1).getTime());
     if (!c.cash) {
       // Fundador en su período gratis, 100% bonificado o canje: no se cobra en plata, se anota y el plan sigue vivo.
-      if (c.why !== 'socio fundador' && !db().prepare('SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ?').get(b.id, period)) {
+      if (c.why !== 'socio fundador' && !db().prepare("SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ? AND COALESCE(plan, '') != 'gestion'").get(b.id, period)) {
         db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, p.id, p.price, 0, c.canje, c.why, now());
         const pu = (db().prepare('SELECT plan_until FROM businesses WHERE id = ?').get(b.id) as { plan_until: number | null }).plan_until;
         db().prepare('UPDATE businesses SET plan_until = ? WHERE id = ?').run(Math.max(now(), pu ?? 0) + MONTH, b.id);
       }
       continue;
     }
-    if (c.cash < p.price && c.why && !db().prepare('SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ?').get(b.id, period))
+    if (c.cash < p.price && c.why && !db().prepare("SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ? AND COALESCE(plan, '') != 'gestion'").get(b.id, period))
       db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, p.id, p.price, c.cash, 0, c.why, now());
     if (createCharge({ bizId: b.id, kind: 'plan', concept: `Plan ${p.name} · ${label}${c.why ? ` (${c.why})` : ''}`, amount: c.cash, period, meta: { plan: p.id } })) n++;
   }
   // inmoya Gestión: abono aparte para los que lo contrataron (la prueba gratis no genera cuota).
+  // Con bonificación del super admin paga menos (y si queda en 0 no se le genera cobro: se anota y se le extiende el mes).
   const gpr = gestionPrice();
-  const gp = gpr.final;
-  if (gp > 0) {
-    const ges = db().prepare("SELECT id FROM businesses WHERE status = 'activo' AND gestion_status = 'activa'").all() as { id: number }[];
-    for (const b of ges) if (createCharge({ bizId: b.id, kind: 'gestion', concept: `inmoya Gestión · ${label}${gpr.off ? ` (${gpr.off}% off)` : ''}`, amount: gp, period })) n++;
+  if (gpr.final > 0) {
+    const ges = db().prepare("SELECT id, settings, gestion_until FROM businesses WHERE status = 'activo' AND gestion_status = 'activa'").all() as { id: number; settings: string; gestion_until: number | null }[];
+    for (const b of ges) {
+      // Con meses de regalo (o pagado por adelantado) no se genera la cuota mientras le queden más de 20 días.
+      if ((b.gestion_until ?? 0) > now() + 20 * DAY) {
+        const gift = (() => { try { return (JSON.parse(b.settings || '{}') as { ggift?: { until: number } }).ggift; } catch { return undefined; } })();
+        if (gift && gift.until >= (b.gestion_until ?? 0) - DAY && !db().prepare("SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ? AND plan = 'gestion'").get(b.id, period))
+          db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, 'gestion', gpr.final, 0, 0, 'Gestión: meses de regalo', now());
+        continue;
+      }
+      const g = gestionPriceFor(b.settings, new Date(y, m - 1, 1).getTime());
+      const fresh = !!g.bonus && !db().prepare("SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ? AND plan = 'gestion'").get(b.id, period);
+      if (fresh) db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, 'gestion', gpr.final, g.final, 0, `Gestión ${g.bonus >= 100 ? 'de regalo' : `${g.bonus}% bonificada`}`, now());
+      if (!g.final) {
+        if (fresh) db().prepare('UPDATE businesses SET gestion_until = ? WHERE id = ?').run(Math.max(now(), (db().prepare('SELECT gestion_until u FROM businesses WHERE id = ?').get(b.id) as { u: number | null }).u ?? 0) + MONTH, b.id);
+        continue;
+      }
+      if (createCharge({ bizId: b.id, kind: 'gestion', concept: `inmoya Gestión · ${label}${g.bonus ? ` (${g.bonus}% bonificado)` : gpr.off ? ` (${gpr.off}% off)` : ''}`, amount: g.final, period })) n++;
+    }
+  }
+  // Gestión de regalo (cortesía): no se cobra, pero queda en el historial de bonificaciones de cada mes.
+  const gifts = db().prepare("SELECT id FROM businesses WHERE status = 'activo' AND gestion_status = 'cortesia' AND (gestion_until IS NULL OR gestion_until > ?)").all(now()) as { id: number }[];
+  for (const b of gifts) {
+    if (!db().prepare("SELECT 1 FROM bonus_log WHERE business_id = ? AND period = ? AND plan = 'gestion'").get(b.id, period))
+      db().prepare('INSERT INTO bonus_log (business_id, period, plan, list_price, cash, canje, why, ts) VALUES (?,?,?,?,?,?,?,?)').run(b.id, period, 'gestion', gpr.final, 0, 0, 'Gestión de regalo', now());
   }
   return n;
 }

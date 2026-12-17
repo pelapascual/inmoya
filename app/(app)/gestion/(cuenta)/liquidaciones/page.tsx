@@ -66,7 +66,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
               <tfoot><tr><td><b>Total</b></td><td colSpan={3}></td><td className="num"><b>{money(tot)}</b></td><td colSpan={2}></td></tr></tfoot>
             </table>
           </div>
-          <p className="small muted" style={{ margin: 0 }}>Cuentan los alquileres de {fmtPeriod(period).toLowerCase()} marcados como cobrados, la comisión que pusiste en cada contrato y los impuestos y servicios del mes que paga el propietario y figuran como pagados.</p>
+          <p className="small muted" style={{ margin: 0 }}>Cuentan los alquileres de {fmtPeriod(period).toLowerCase()} marcados como cobrados, la comisión que pusiste en cada contrato y los impuestos y servicios del mes que paga el propietario (o su parte, si están repartidos con el inquilino) y figuran como pagados.</p>
         </section>
       )}
     </>

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin, requireBusiness } from '../auth';
 import { dropFounder, joinFounder, launch, saveLaunch, type Bonus } from '../launch';
 import { db, getSetting, setSetting } from '../db';
+import type { GBonus } from '../billing';
 
 export async function becomeFounder() {
   const { biz } = await requireBusiness();
@@ -62,6 +63,39 @@ export async function removeBonus(fd: FormData) {
   const b = db().prepare('SELECT settings FROM businesses WHERE id = ?').get(id) as { settings: string } | undefined;
   if (b) { const st = JSON.parse(b.settings || '{}'); delete st.bonus; db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify(st), id); }
   redirect('/admin/bonificaciones?ok=quitado');
+}
+
+/**
+ * Regalar o bonificar inmoya Gestión a un negocio (también a las cuentas que son solo de Gestión), sin que pague.
+ * 100% = de regalo: le queda activa ya, hasta la fecha o sin vencimiento. Menos = paga el abono con ese % menos
+ * (en el próximo cobro, o cuando lo contrate). Al vencer la bonificación vuelve al precio normal.
+ */
+export async function saveGestionGift(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('biz'));
+  const b = db().prepare('SELECT settings, gestion_status, gestion_until FROM businesses WHERE id = ?').get(id) as { settings: string; gestion_status: string | null; gestion_until: number | null } | undefined;
+  if (!b) redirect('/admin/bonificaciones?ok=falta#gestion');
+  const pct = fd.get('gmode') === 'regalo' ? 100 : Math.max(1, Math.min(100, Math.round(Number(fd.get('gpct')) || 0)));
+  const raw = String(fd.get('guntil') || '');
+  const until = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T23:59:59-03:00`).getTime() : null;
+  if (until && until < Date.now()) redirect('/admin/bonificaciones?ok=fecha#gestion');
+  const st = JSON.parse(b.settings || '{}');
+  st.gbonus = { pct, until, note: String(fd.get('gnote') || '').slice(0, 300), at: Date.now() } satisfies GBonus;
+  db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify(st), id);
+  if (pct >= 100) db().prepare("UPDATE businesses SET gestion_status = 'cortesia', gestion_until = ? WHERE id = ?").run(until, id);
+  revalidatePath('/admin/negocios');
+  redirect('/admin/bonificaciones?ok=gestion#gestion');
+}
+
+/** Sacarle la Gestión bonificada: si la tenía de regalo, deja de tenerla (lo cargado queda guardado y la puede contratar). */
+export async function removeGestionGift(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const b = db().prepare('SELECT settings FROM businesses WHERE id = ?').get(id) as { settings: string } | undefined;
+  if (b) { const st = JSON.parse(b.settings || '{}'); delete st.gbonus; db().prepare('UPDATE businesses SET settings = ? WHERE id = ?').run(JSON.stringify(st), id); }
+  db().prepare("UPDATE businesses SET gestion_status = 'baja', gestion_until = ? WHERE id = ? AND gestion_status = 'cortesia'").run(Date.now(), id);
+  revalidatePath('/admin/negocios');
+  redirect('/admin/bonificaciones?ok=gestion-quitada#gestion');
 }
 
 /** Sello de inmoya en todas las fotos (prender/apagar). Subir la versión hace que las fotos cambien de dirección y no quede caché vieja. */
