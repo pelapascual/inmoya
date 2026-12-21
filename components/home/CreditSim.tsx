@@ -12,7 +12,7 @@ export function CreditSim() {
   const quota = (loan * r) / (1 - Math.pow(1 + r, -n));
   const f = (v: number) => 'USD ' + Math.round(v).toLocaleString('es-AR');
   return (
-    <div style={{ background: 'var(--ink)', color: '#fff', borderRadius: 22, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div id="simulador" style={{ scrollMarginTop: 110, background: 'var(--ink)', color: '#fff', borderRadius: 22, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <span className="eyebrow" style={{ color: 'var(--mint)' }}>Simulador de crédito</span>
       <strong className="display" style={{ fontSize: 24 }}>¿Cuánto pagarías por mes?</strong>
       <label htmlFor="sp" style={{ fontSize: 13, color: 'var(--soft)', display: 'flex', justifyContent: 'space-between' }}>

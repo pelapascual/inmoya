@@ -18,6 +18,14 @@ const SERVICE_LOOK = [
   { bg: '#E0EEF2', fg: '#1F6378', icon: 'M14 4l6 6-10 10H4v-6zM12 6l6 6' },
 ];
 
+/** Destino de cada servicio cuando no tiene link cargado: solo los que ya existen en el sitio. */
+function serviceLink(title: string): string | null {
+  const t = title.toLowerCase();
+  if (t.includes('tasaci')) return '/tasacion';
+  if (t.includes('crédito') || t.includes('credito') || t.includes('hipotec')) return '#simulador';
+  return null;
+}
+
 export function ServiciosSection({ s }: { s: HomeContent['servicios'] }) {
   const h = { servicios: s };
   // Es el contenido principal de /servicios: el título va como h1.
@@ -33,7 +41,7 @@ export function ServiciosSection({ s }: { s: HomeContent['servicios'] }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 20, alignItems: 'start' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 14 }}>
                {h.servicios.items.map((it, n) => ({ ...SERVICE_LOOK[n % SERVICE_LOOK.length], ...it })).map((v) => (
-                <a key={v.title} href={v.link || '#'} className="pcard" style={{ padding: 16, gap: 8 }} data-track="service" data-label={v.title}>
+                <a key={v.title} href={v.link || serviceLink(v.title) || undefined} aria-disabled={!(v.link || serviceLink(v.title))} className={'pcard' + (v.link || serviceLink(v.title) ? '' : ' svc-soon')} style={{ padding: 16, gap: 8 }} data-track="service" data-label={v.title}>
                   <span style={{ width: 48, height: 48, borderRadius: 14, background: v.bg, display: 'grid', placeItems: 'center' }}>
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={v.fg} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d={v.icon} />
@@ -41,7 +49,7 @@ export function ServiciosSection({ s }: { s: HomeContent['servicios'] }) {
                   </span>
                   <strong style={{ fontSize: 16 }}>{v.title}</strong>
                   <span className="small">{v.text}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--green-d)', marginTop: 'auto' }}>{v.cta} →</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--green-d)', marginTop: 'auto' }}>{v.link || serviceLink(v.title) ? `${v.cta} →` : 'Próximamente'}</span>
                 </a>
               ))}
             </div>

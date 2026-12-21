@@ -3817,3 +3817,15 @@ input[type='range'] {
 @media (max-width:520px){.hdr-cta:has(.who-chip) .hdr-app-pill{display:none}}
 @media (max-width:380px){.hdr-cta:has(.who-chip) .hdr-bell:not(.hdr-app){display:none}}
 @media (max-width:520px){.hdr-cta:has(.who-chip){gap:8px}}
+/* Compu: menú en dos filas (arriba logo, región y botones; abajo las secciones) para que nunca se corte */
+@media (min-width: 961px) {
+  .hdr-in { flex-wrap: wrap; height: auto; min-height: 64px; row-gap: 0; column-gap: 18px; padding-top: 6px; }
+  .hdr-in .hdr-region { display: inline-flex; }
+  .hdr-cta { margin-left: auto; gap: 12px; }
+  .hdr-in > .nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; gap: 2px; margin: 0 0 0 -12px; padding: 0 0 6px; border-top: 1px solid rgba(255,255,255,.08); }
+  .hdr-in > .nav a { padding: 9px 12px; font-size: 15px; }
+  .who-chip { max-width: 240px; }
+}
+@media (max-width: 960px) { .who-chip .who-name { display: none; } .who-chip { padding: 0 8px; min-width: 32px; justify-content: center; } }
+@media (max-width: 760px) { .hdr-app-pill span { display: none; } .hdr-app-pill { padding: 0 10px; } }
+.svc-soon{cursor:default;opacity:.75}.svc-soon:hover{transform:none;box-shadow:none}
