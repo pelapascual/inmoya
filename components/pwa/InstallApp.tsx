@@ -50,7 +50,7 @@ const DAY = 86400000;
 const TEXT = {
   cliente: {
     title: 'Tené inmoya en tu celu',
-    body: 'Se abre al toque, te avisa cuando aparece algo que te sirve y no ocupa casi nada.',
+    body: 'Te avisa al toque cuando publican algo parecido a lo que buscás, cuando baja un precio o vuelve a estar disponible. No ocupa casi nada.',
   },
   gestion: {
     title: 'Instalá la app de inmoya',
@@ -102,10 +102,10 @@ export function InstallApp({ kind }: { kind: AppKind }) {
       sessionStorage.setItem('iy_views', String(views));
       if (localStorage.getItem('iy_inst')) return;
     } catch {}
-    const snoozed = Date.now() - last < (kind !== 'cliente' ? 3 : 14) * DAY;
+    const snoozed = Date.now() - last < (kind !== 'cliente' ? 3 : 4) * DAY;
     if (snoozed) return;
-    // Clientes: después de mirar un poco (2 páginas o 25 segundos). Negocios: enseguida.
-    const delay = kind !== 'cliente' ? 1500 : views >= 2 ? 3000 : 25000;
+    // Clientes: después de mirar un poco (2 páginas o 9 segundos). Negocios: enseguida.
+    const delay = kind !== 'cliente' ? 1500 : views >= 2 ? 2000 : 9000;
     // En la portada no tapamos el buscador: el aviso espera a que la persona baje un poco.
     const show = () => {
       setBanner(true);

@@ -210,8 +210,9 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             <a href="#" className="btn btn-primary" style={{ marginTop: 8 }} data-track="agendar_visita" data-prop={p.id}>Agendar visita</a>
             <div style={{ display: 'flex', gap: 8 }}>
               <span hidden data-share data-path={`/propiedad/${propSlug(p)}`} data-title={`${p.title || propTitle(p)} · inmoya`} data-text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} data-campaign={p.op} data-prop={p.id} /><ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
-              <a href="#" className="btn btn-line" style={{ flex: 1 }} data-track="alerta_precio" data-prop={p.id}>Avisame si baja</a>
+              <a href="#" className="btn btn-line" style={{ flex: 1 }} data-track="alerta_precio" data-prop={p.id} title="Te avisamos si baja de precio o si vuelve a estar disponible">Avisame si baja</a>
             </div>
+            <a className="btn btn-line" href={`/buscar?${new URLSearchParams({ ...(p.op !== 'venta' ? { op: p.op } : {}), tipo: p.tipo, zonas: p.zona, ...(p.dorms ? { dorm: String(p.dorms) } : {}), cur: nat, pmin: String(Math.round(p.price * 0.8)), pmax: String(Math.round(p.price * 1.2)), alerta: '1' })}`} data-track="alerta_parecidas" data-prop={p.id}>🔔 Avisame cuando publiquen parecidas</a>
           </div>}
           <div className="box">
             <strong>{p.inmos.length > 1 ? `La publican ${p.inmos.length} inmobiliarias` : 'La publica'}</strong>

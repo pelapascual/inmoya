@@ -59,7 +59,9 @@ export function SearchApp({ geo, views }: { geo?: GeoView; views?: Record<number
   const fichaId = Number(sp.get('p')) || null;
   const [shown, setShown] = useState(PER);
   const [drawer, setDrawer] = useState(false);
-  const [alert, setAlert] = useState<'' | 'boton' | 'sin_resultados'>('');
+  const [alert, setAlert] = useState<'' | 'boton' | 'sin_resultados' | 'parecidas'>('');
+  // Desde una ficha: "Avisame de parecidas" llega con ?alerta=1 y abre la suscripción con esos filtros.
+  useEffect(() => { if (sp.get('alerta') === '1') setAlert('parecidas'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openedHere = useRef(false);
 
   const set = useCallback(

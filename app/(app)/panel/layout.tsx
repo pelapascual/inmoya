@@ -38,7 +38,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const initials = biz.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
     <>
-      <TopBar email={user.email} admin={user.role === 'admin'} modos={modosFor(biz.kind)} modo="publicar">
+      <TopBar email={user.email} name={user.name} admin={user.role === 'admin'} modos={modosFor(biz.kind)} modo="publicar">
         {impersonating && (
           <form action={stopImpersonating} className="row" style={{ background: 'var(--gold)', color: 'var(--ink)', borderRadius: 10, padding: '4px 10px', fontSize: 13 }}>
             Viendo como <b>{biz.name}</b> <button className="btn sm btn-dark" style={{ minHeight: 28 }}>Volver al admin</button>

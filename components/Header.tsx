@@ -61,8 +61,9 @@ export function Header() {
   useEffect(() => setInApp(isStandalone()), []);
   // Si la cuenta tiene negocio, en lugar de "Ingresar" va el selector de modo (Buscar / Publicar / Gestión).
   const [modos, setModos] = useState<Modo[]>([]);
+  const [quien, setQuien] = useState<string | null>(null);
   useEffect(() => {
-    fetch('/api/yo').then((r) => (r.ok ? r.json() : null)).then((d) => setModos(Array.isArray(d?.modos) ? d.modos : [])).catch(() => {});
+    fetch('/api/yo').then((r) => (r.ok ? r.json() : null)).then((d) => { setModos(Array.isArray(d?.modos) ? d.modos : []); setQuien(typeof d?.quien === 'string' ? d.quien : null); }).catch(() => {});
   }, []);
   const conModos = modos.length > 1;
   useEffect(() => {
@@ -88,12 +89,13 @@ export function Header() {
           </nav>
           <div className="hdr-cta">
             {!inApp && (
-              <Link href="/app" className="hdr-bell hdr-app" aria-label="Bajá la app" title="Bajá la app" data-track="hdr_app">
-                <IconPhone size={16} />
+              <Link href="/app" className="hdr-app-pill" aria-label="Bajá la app" title="Bajá la app: te avisa de casas nuevas y bajas de precio" data-track="hdr_app">
+                <IconPhone size={16} /><span>Bajá la app</span>
               </Link>
             )}
             <HeaderBell />
-            {conModos ? <ModeSwitch modos={modos} current="buscar" /> : <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>}
+            {conModos ? <ModeSwitch modos={modos} current="buscar" /> : !quien && <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>}
+            {quien && <span className="who-chip" title={`Entraste como ${quien}`}>👤 {quien.length > 18 ? quien.slice(0, 16) + '…' : quien}</span>}
             {!conModos && (
               <Link href="/publica-tu-casa" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_casa">
                 Publicá tu casa

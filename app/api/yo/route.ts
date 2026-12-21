@@ -8,5 +8,5 @@ export async function GET() {
   const u = await currentUser();
   const nombre = u?.name?.trim().split(/\s+/)[0] ?? null;
   const modos = modosFor(u ? businessOf(u.id)?.kind : null);
-  return Response.json({ nombre, admin: u?.role === 'admin', sesion: Boolean(u), modos }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json({ nombre, quien: u ? (u.name?.trim() || u.email) : null, admin: u?.role === 'admin', sesion: Boolean(u), modos }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

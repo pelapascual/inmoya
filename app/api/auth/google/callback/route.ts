@@ -1,10 +1,11 @@
+import { SITE_URL } from '@/lib/seo';
 import { NextRequest, NextResponse } from 'next/server';
 import { db, now } from '@/lib/server/db';
 import { businessOf, isAdminEmail, startSession } from '@/lib/server/auth';
 import { touchContact } from '@/lib/server/crm';
 
 export async function GET(req: NextRequest) {
-  const fail = () => NextResponse.redirect(new URL('/entrar?e=google', req.url));
+  const fail = () => NextResponse.redirect(new URL('/entrar?e=google', SITE_URL));
   const saved = (() => {
     try {
       return JSON.parse(req.cookies.get('iy_g')?.value || '') as { state: string; next: string };
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   })();
   const code = req.nextUrl.searchParams.get('code');
   if (!saved || !code || req.nextUrl.searchParams.get('state') !== saved.state) return fail();
-  const origin = process.env.SITE_URL || req.nextUrl.origin;
+  const origin = SITE_URL;
   const tok = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },

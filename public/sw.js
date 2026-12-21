@@ -1,5 +1,5 @@
 // Service worker de inmoya: app instalable, arranque rápido, modo sin conexión y notificaciones push.
-const V = 'iy-v1';
+const V = 'iy-v2';
 const STATIC = V + '-static';
 const PAGES = V + '-pages';
 const OFFLINE = '/offline.html';

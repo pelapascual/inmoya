@@ -3,7 +3,8 @@ import { logout } from '@/lib/server/actions/auth';
 import { ModeSwitch } from '@/components/ModeSwitch';
 import type { Modo } from '@/lib/modos';
 
-export function TopBar({ email, admin, modos, modo, children }: { email: string; admin?: boolean; modos?: Modo[]; modo?: Modo; children?: React.ReactNode }) {
+export function TopBar({ email, name, admin, modos, modo, children }: { email: string; name?: string | null; admin?: boolean; modos?: Modo[]; modo?: Modo; children?: React.ReactNode }) {
+  const who = name?.trim() || email;
   return (
     <header className="ap-top">
       <div className="ap-top-in">
@@ -11,9 +12,9 @@ export function TopBar({ email, admin, modos, modo, children }: { email: string;
         {children}
         <span className="sp" />
         {modos && modo && <ModeSwitch modos={modos} current={modo} />}
+        <span className="who-chip" title={`Entraste como ${email}`}>👤 {who.length > 22 ? who.slice(0, 20) + '…' : who}</span>
         {admin && <Link href="/admin">Super admin</Link>}
         {!modos && <Link href="/" target="_blank">Ver el sitio ↗</Link>}
-        <span className="small" style={{ color: 'var(--soft)' }} title={email}>{email.length > 26 ? email.slice(0, 24) + '…' : email}</span>
         <form action={logout}><button className="link">Salir</button></form>
       </div>
     </header>

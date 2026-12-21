@@ -3797,3 +3797,10 @@ input[type='range'] {
 @media (max-width:600px){.apps-one .btn{width:100%}}
 /* En el celu, con el selector de modo no entra la región: se cambia desde la página. */
 @media (max-width: 640px) { .hdr.con-modos .hdr-region { display: none; } .hdr.con-modos .logo { margin-right: auto; } }
+/* "Bajá la app" bien a la vista en el header (Pela 21/12) */
+.hdr-app-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:rgba(94,224,181,.16);color:#5EE0B5;border:1px solid rgba(94,224,181,.5);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+.hdr-app-pill:hover{background:rgba(94,224,181,.28)}
+@media (max-width:520px){.hdr-app-pill span{display:none}.hdr-app-pill{padding:0 10px}}
+/* Con qué cuenta entraste, al lado del modo */
+.who-chip{display:inline-flex;align-items:center;gap:4px;max-width:200px;min-height:32px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.1);color:inherit;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+@media (max-width:520px){.who-chip{max-width:110px;font-size:12px}}

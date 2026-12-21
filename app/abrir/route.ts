@@ -10,8 +10,9 @@ export async function GET(req: Request) {
   const modos = modosFor(u ? businessOf(u.id)?.kind : null);
   const last = (await cookies()).get(MODO_COOKIE)?.value;
   const modo = isModo(last) && modos.includes(last) ? last : 'buscar';
-  const url = new URL(MODOS[modo].href, req.url);
+  // Redirección relativa: detrás del hosting, req.url dice "localhost:3000" y la app instalada se iba ahí.
+  const url = new URL(MODOS[modo].href, 'http://x');
   const app = new URL(req.url).searchParams.get('app');
   if (app) url.searchParams.set('app', app);
-  return Response.redirect(url, 302);
+  return new Response(null, { status: 302, headers: { Location: url.pathname + url.search, 'Cache-Control': 'no-store' } });
 }
