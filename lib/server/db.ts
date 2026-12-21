@@ -264,6 +264,10 @@ const MIGRATIONS: string[] = [
        WHEN 'full' THEN json_set(j.value, '$.refresh', 10) WHEN 'inmo' THEN json_set(j.value, '$.refresh', 10)
        ELSE j.value END)) FROM json_each(settings.value) j)
    WHERE key = 'plans' AND json_valid(value) AND json_type(value) = 'array';`,
+  // Avisos borrados: se guarda un resumen (sin fotos ni datos de contacto) para el historial de precios del mercado.
+  `CREATE TABLE listing_archive (id INTEGER PRIMARY KEY, business_id INTEGER, op TEXT, tipo TEXT, zona TEXT, barrio TEXT, lat REAL, lon REAL,
+     price REAL, currency TEXT, m2 REAL, m2t REAL, dorms INTEGER, cochera INTEGER, status TEXT, created_at INTEGER, published_at INTEGER, deleted_at INTEGER NOT NULL, deleted_by TEXT);
+   CREATE INDEX listing_archive_z ON listing_archive(zona, op, deleted_at);`,
 ];
 
 function seedRegions(db: DatabaseSync) {

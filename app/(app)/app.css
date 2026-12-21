@@ -542,3 +542,7 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .mp-zoom button{width:32px;height:32px;border-radius:8px;border:0;background:#fff;color:#13212C;font-size:18px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
 .mp-attr{position:absolute;right:4px;bottom:2px;font-size:10px;background:rgba(255,255,255,.8);padding:0 4px;border-radius:4px;color:#333}
 .ia-row{gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.del-btn{color:#b42318}
+.del-ask{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff4f2;border:1px solid #f4c7c0;border-radius:10px;padding:4px 8px}
+.btn-danger{background:#b42318;color:#fff;border:0}
+.del-zone{margin-top:18px;padding:14px;border:1px dashed #f4c7c0;border-radius:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}

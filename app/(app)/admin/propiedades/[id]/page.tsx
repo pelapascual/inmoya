@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { ConfirmDelete } from '@/components/app/ConfirmDelete';
+import { adminBorrarPropiedad } from '@/lib/server/actions/panel';
 import { notFound } from 'next/navigation';
 import { ListingForm } from '@/components/app/ListingForm';
 import { db } from '@/lib/server/db';
@@ -52,6 +54,11 @@ export default async function AdminEditarPropiedad({ params, searchParams }: { p
           attrs: parseJSON<Record<string, string | number | boolean>>(l.attrs ?? null, {}),
         }}
       />
+      <form action={adminBorrarPropiedad} className="del-zone">
+        <input type="hidden" name="id" value={l.id} />
+        <span className="small muted">¿Ya no la querés en inmoya? Si solo es por un tiempo, mejor pausala.</span>
+        <ConfirmDelete label="Borrar esta propiedad" ask="¿Borrarla para siempre, con fotos? No se puede deshacer." small={false} />
+      </form>
       <section className="card" style={{ marginTop: 16 }}>
         <h2>Cambios del equipo de inmoya</h2>
         {!edits.length && <p className="small muted" style={{ margin: 0 }}>Todavía nadie del equipo la editó.</p>}

@@ -1,4 +1,6 @@
 import { reportPath } from '@/lib/server/report';
+import { ConfirmDelete } from '@/components/app/ConfirmDelete';
+import { borrarPropiedad } from '@/lib/server/actions/panel';
 import { SITE } from '@/lib/server/mail';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -97,6 +99,11 @@ export default async function Editar({ params, searchParams }: { params: Promise
           attrs: parseJSON<Record<string, string | number | boolean>>(l.attrs ?? null, {}),
         }}
       />
+      <form action={borrarPropiedad} className="del-zone">
+        <input type="hidden" name="id" value={l.id} />
+        <span className="small muted">¿Ya no la querés en inmoya? Si solo es por un tiempo, mejor pausala.</span>
+        <ConfirmDelete label="Borrar esta propiedad" ask="¿Borrarla para siempre, con fotos? No se puede deshacer." small={false} />
+      </form>
     </>
   );
 }

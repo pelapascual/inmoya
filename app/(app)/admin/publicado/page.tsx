@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConfirmDelete } from '@/components/app/ConfirmDelete';
 import { db, now } from '@/lib/server/db';
 import { PUBLIC_OFFSET, parseJSON, type ListingRow } from '@/lib/server/listings';
 import { adminBulk, adminBump, adminImport, adminListing, viewAs } from '@/lib/server/actions/admin';
@@ -84,6 +85,7 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
         </form>
       ); })()}
       {sp.ok === 'sello' && <div className="okmsg" role="status">Listo. Las fotos se actualizan solas.</div>}
+      {sp.ok === 'borradas' && <div className="okmsg" role="status">Listo, borramos {sp.n ?? 0}.</div>}
       {sp.ok === 'lote' && <div className="okmsg" role="status">Listo, cambiamos {sp.n ?? 0}.</div>}
       {sp.ok === 'importadas' && <div className="okmsg" role="status">Listo: {sp.n ?? 0} cargadas{Number(sp.pub) ? `, ${sp.pub} ya publicadas` : ' como borrador'}. Las ves abajo, filtradas por ese negocio.</div>}
       {sp.err && <div className="err" role="alert">{sp.err}</div>}
@@ -162,7 +164,7 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
       {!rows.length ? <p className="small muted">No hay propiedades con esos filtros.</p> : (<>
         <form id="lote-props" action={adminBulk} className="row" style={{ gap: 8, margin: '6px 0 10px', flexWrap: 'wrap' }}>
           <input type="hidden" name="que" value="props" /><input type="hidden" name="back" value={back} />
-          <span className="small">Con los tildados:</span><button className="btn sm btn-line" name="to" value="pausada">Pausar</button><button className="btn sm btn-line" name="to" value="activa">Activar</button><button className="btn sm btn-line" name="to" value="rechazada">Bajar</button><button className="btn sm btn-line" name="to" value="destacar">★ Destacar 30 días</button>
+          <span className="small">Con los tildados:</span><button className="btn sm btn-line" name="to" value="pausada">Pausar</button><button className="btn sm btn-line" name="to" value="activa">Activar</button><button className="btn sm btn-line" name="to" value="rechazada">Bajar</button><ConfirmDelete ask="¿Borrar las tildadas para siempre?" /><button className="btn sm btn-line" name="to" value="destacar">★ Destacar 30 días</button>
           <span className="row" style={{ gap: 6 }}><select className="inp" name="biz_to" aria-label="Pasar a otro negocio" style={{ minHeight: 34, fontSize: 14, maxWidth: 220 }}><option value="">Pasar a otro negocio…</option>{bizs.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select><button className="btn sm btn-line" name="to" value="mover">Pasar</button></span>
         </form>
         <div className="tbl-wrap"><table className="tbl pub-tbl">

@@ -1,4 +1,5 @@
 import { freeCap, launch } from '@/lib/server/launch';
+import { ConfirmDelete } from '@/components/app/ConfirmDelete';
 import Link from 'next/link';
 import { requireBusiness } from '@/lib/server/auth';
 import { db, getSetting, now } from '@/lib/server/db';
@@ -27,6 +28,8 @@ const OK: Record<string, string> = {
   guardada: 'Guardada como borrador.',
   pausadas: 'Listo, pausamos las que elegiste. No se ven en el sitio hasta que las vuelvas a publicar.',
   activadas: 'Listo, volvieron a estar publicadas.',
+  borrada: 'Listo, borramos la propiedad.',
+  borradas: 'Listo, borramos las que elegiste.',
   destacada: 'Destacada por 7 días: sale en la franja de Destacados de la portada y con la marca Destacada.',
   'sin-destacados': 'Destacar no está disponible.',
   subida: 'Listo, la subiste: ya aparece primera en "Más nuevas".',
@@ -159,6 +162,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
               <span className="small">Con las que tildes:</span>
               <button className="btn sm btn-line" name="to" value="pausada">Pausar</button>
               <button className="btn sm btn-line" name="to" value="activa">Volver a publicar</button>
+              <ConfirmDelete label="Borrar" ask="¿Borrar las tildadas para siempre? No se puede deshacer." />
               <span className="tiny muted">Pausada no se ve en el sitio y no cuenta para tu plan.</span>
             </form>
             <table className="tbl">
@@ -221,10 +225,10 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                               {l.status === 'activa' && <option value="reservada">Marcar reservada</option>}
                               {['pausada', 'reservada'].includes(l.status) && <option value="activa">Volver a publicar</option>}
                               {['activa', 'reservada', 'pausada'].includes(l.status) && <option value="vendida">Vendida o alquilada</option>}
-                              <option value="borrar">Borrar</option>
                             </select>
                             <button className="btn sm btn-line" aria-label="Aplicar">OK</button>
                           </form>
+                          <form action={setStatus}><input type="hidden" name="id" value={l.id} /><ConfirmDelete label="" ask="¿Borrarla?" /></form>
                         </div>
                       </td>
                     </tr>

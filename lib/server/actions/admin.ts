@@ -1,10 +1,11 @@
 'use server';
+import { deleteListing } from '../listing-delete';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db, getSetting, now, setSetting, slugify } from '../db';
 import { requireAdmin } from '../auth';
-import { PUBLIC_OFFSET } from '../listings';
+import { PUBLIC_OFFSET, type ListingRow } from '../listings';
 import { prices } from '../billing';
 import { logFeatured } from '../featured';
 import { DEFAULT_PLANS, PLAN_IDS, planRefresh, type Plan } from '@/lib/plans';
@@ -181,7 +182,10 @@ export async function adminBulk(fd: FormData) {
   const t = now();
   let n = 0;
   for (const id of ids) {
-    if (que === 'props' && ['activa', 'pausada', 'rechazada'].includes(to)) {
+    if (que === 'props' && to === 'borrar') {
+      const l = db().prepare('SELECT * FROM listings WHERE id = ?').get(id) as ListingRow | undefined;
+      if (l) { await deleteListing(l, 'admin'); n++; }
+    } else if (que === 'props' && ['activa', 'pausada', 'rechazada'].includes(to)) {
       n += Number(db().prepare(`UPDATE listings SET status = ?, reject_reason = ?, published_at = CASE WHEN ? = 'activa' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ? WHERE id = ?`)
         .run(to, to === 'rechazada' ? 'La bajó el equipo de inmoya.' : null, to, t, t, id).changes);
       revalidatePath(`/propiedad/${PUBLIC_OFFSET + id}`);

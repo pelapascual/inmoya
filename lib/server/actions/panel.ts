@@ -7,6 +7,7 @@ import { freeCap, launch } from '../launch';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
 import { geocodeListing, inArgentina } from '../geocode';
+import { deleteListing } from '../listing-delete';
 import { cocheraAutos, type CocheraTipo } from '@/lib/cochera';
 import { checkWatches } from '../watches';
 import { bumpListing } from '../bumps';
@@ -245,8 +246,9 @@ export async function setStatus(fd: FormData) {
   const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as ListingRow | undefined;
   if (!l) return;
   if (to === 'borrar') {
-    db().prepare('DELETE FROM listings WHERE id = ?').run(id);
-    await deletePhotos([...parseJSON<string[]>(l.photos, []), ...parseJSON<{ u: string }[]>(l.photos_held ?? '[]', []).map((h) => h.u)]);
+    await deleteListing(l, 'negocio');
+    revalidatePath('/panel');
+    redirect('/panel?ok=borrada');
   } else if (['pausada', 'reservada', 'vendida'].includes(to) || (to === 'activa' && ['pausada', 'reservada'].includes(l.status))) {
     if (to === 'activa' && l.status === 'pausada' && (l as { paused_by?: string | null }).paused_by === 'impago') redirect('/panel?ok=impago');
     if (to === 'activa' && l.status === 'pausada' && !(l.paid_until && l.paid_until > Date.now()) && liveCount(biz.id, id) >= limits(biz).cap) redirect('/panel?ok=limite');
@@ -263,8 +265,17 @@ export async function setStatus(fd: FormData) {
 export async function bulkStatus(fd: FormData) {
   const { biz } = await requireBusiness();
   const to = String(fd.get('to'));
-  if (!['pausada', 'activa'].includes(to)) redirect('/panel');
+  if (!['pausada', 'activa', 'borrar'].includes(to)) redirect('/panel');
   const ids = fd.getAll('ids').map(Number).filter(Boolean).slice(0, 500);
+  if (to === 'borrar') {
+    let b = 0;
+    for (const id of ids) {
+      const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as ListingRow | undefined;
+      if (l) { await deleteListing(l, 'negocio'); b++; }
+    }
+    revalidatePath('/panel');
+    redirect(`/panel?ok=borradas&n=${b}`);
+  }
   let n = 0, tope = false;
   for (const id of ids) {
     const l = db().prepare('SELECT status, paid_until, paused_by FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { status: string; paid_until: number | null; paused_by: string | null } | undefined;
@@ -340,4 +351,22 @@ export async function stopImpersonating() {
   const { cookies } = await import('next/headers');
   (await cookies()).delete('iy_as');
   redirect('/admin/negocios');
+}
+
+/** Borrar desde la página de edición del aviso. */
+export async function borrarPropiedad(fd: FormData) {
+  const { biz } = await requireBusiness();
+  const l = db().prepare('SELECT * FROM listings WHERE id = ? AND business_id = ?').get(Number(fd.get('id')), biz.id) as ListingRow | undefined;
+  if (l) await deleteListing(l, 'negocio');
+  revalidatePath('/panel');
+  redirect('/panel?ok=borrada');
+}
+
+/** Super admin: borrar cualquier aviso desde su página. */
+export async function adminBorrarPropiedad(fd: FormData) {
+  await requireAdmin();
+  const l = db().prepare('SELECT * FROM listings WHERE id = ?').get(Number(fd.get('id'))) as ListingRow | undefined;
+  if (l) await deleteListing(l, 'admin');
+  revalidatePath('/admin/publicado');
+  redirect('/admin/publicado?ok=borradas&n=1');
 }
