@@ -25,6 +25,9 @@ export function PhotoSorter({ photos, setPhotos, meta, setMeta, onCover, uploadi
   const [sel, setSel] = useState<string[]>([]);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null); // grupo bajo el dedo (modo por espacio)
+  const [room, setRoom] = useState<string | null>(null); // espacio abierto (como el "recorrido de fotos" de los portales de alquiler)
+  const [adding, setAdding] = useState<string[] | null>(null); // fotos elegidas para sumar al espacio abierto
+  const [newRoom, setNewRoom] = useState(false);
   const ghost = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number; id: number; moved: boolean; u: string } | null>(null);
   const covers = photos.filter((u) => meta[u]?.cover);
@@ -125,10 +128,10 @@ export function PhotoSorter({ photos, setPhotos, meta, setMeta, onCover, uploadi
     <div className={'psort' + (sel.length ? ' selecting' : '')}>
       <div className="psort-bar">
         <div className="seg-toggle" role="group" aria-label="Cómo ver las fotos">
-          <button type="button" aria-pressed={!byspace} onClick={() => setBySpace(false)}>Todas</button>
+          <button type="button" aria-pressed={!byspace} onClick={() => { setBySpace(false); setRoom(null); setAdding(null); }}>Todas</button>
           <button type="button" aria-pressed={byspace} onClick={() => setBySpace(true)}>Por espacio</button>
         </div>
-        <span className="small muted">Arrastralas para ordenarlas{byspace ? ' o para pasarlas a otro espacio' : ''}. Pasá el mouse por una foto para ver sus opciones (en el celu, arrastrá desde ⠿).</span>
+        <span className="small muted">{byspace ? 'Como un recorrido: cada espacio con sus fotos. Tocá un espacio para verlo y sumarle fotos.' : 'Arrastralas para ordenarlas. Pasá el mouse por una foto para ver sus opciones (en el celu, arrastrá desde ⠿).'}</span>
       </div>
       {sel.length > 0 && (
         <div className="psort-sel">
@@ -141,22 +144,79 @@ export function PhotoSorter({ photos, setPhotos, meta, setMeta, onCover, uploadi
           <button type="button" className="btn sm btn-line" onClick={() => setSel([])}>Listo</button>
         </div>
       )}
-      {byspace ? (
-        <div className="psort-groups">
-          {keys.map((k) => {
-            const us = photos.filter((u) => keyOf(meta[u]) === k);
-            return (
-              <section key={k || 'none'} data-group={k} className={'psort-group' + (over === k && dragging ? ' over' : '')}>
-                <h3>{label(k)} <span className="muted">· {us.length}</span></h3>
-                <div className="photos">{us.map(tile)}{!us.length && <div className="ph empty">Soltá fotos acá</div>}{k === '' && loading}</div>
-              </section>
-            );
-          })}
-          {dragging && (
-            <div className="psort-new">
-              <span className="small">O soltala en un espacio nuevo:</span>
-              {OPTS.filter((o) => !keys.includes(o.v)).map((o) => <span key={o.v} data-group={o.v} className={'chip' + (over === o.v ? ' on' : '')}>{o.l}</span>)}
+      {byspace && room === null ? (
+        <div className="rooms-wrap">
+          <div className="rooms">
+            {keys.filter((k) => k).map((k) => {
+              const us = photos.filter((u) => keyOf(meta[u]) === k);
+              return (
+                <button type="button" key={k} data-group={k} className={'room' + (over === k && dragging ? ' over' : '')} onClick={() => setRoom(k)}>
+                  <span className="room-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={us[0] + '-800.webp'} alt="" draggable={false} /></span>
+                  <b>{label(k)}</b>
+                  <span className="small muted">{us.length === 1 ? '1 foto' : `${us.length} fotos`}</span>
+                </button>
+              );
+            })}
+            {newRoom ? (
+              <div className="room room-add open">
+                <span className="small"><b>¿Qué espacio?</b></span>
+                <select className="inp" autoFocus defaultValue="" onChange={(e) => { const v = e.target.value; if (v) { setNewRoom(false); setRoom(v); setAdding([]); } }} aria-label="Elegir el espacio nuevo">
+                  <option value="" disabled>Elegí uno…</option>
+                  {OPTS.filter((o) => !keys.includes(o.v)).map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+                </select>
+                <button type="button" className="btn sm btn-line" onClick={() => setNewRoom(false)}>Cancelar</button>
+              </div>
+            ) : (
+              <button type="button" className="room room-add" onClick={() => setNewRoom(true)}>
+                <span className="room-img plus" aria-hidden="true">+</span>
+                <b>Agregar espacio</b>
+                <span className="small muted">Living, cocina, dormitorio…</span>
+              </button>
+            )}
+          </div>
+          <section data-group="" className={'psort-loose' + (over === '' && dragging ? ' over' : '')}>
+            <h3>Fotos sin espacio <span className="muted">· {photos.filter((u) => !keyOf(meta[u])).length}</span></h3>
+            {photos.some((u) => !keyOf(meta[u])) || uploading ? (
+              <>
+                <p className="tiny muted" style={{ margin: '0 0 8px' }}>Arrastralas a un espacio de arriba, o entrá a un espacio y tocá &quot;Agregar fotos&quot;.</p>
+                <div className="photos">{photos.filter((u) => !keyOf(meta[u])).map(tile)}{loading}</div>
+              </>
+            ) : <p className="tiny muted" style={{ margin: 0 }}>¡Todas tienen su espacio! 🎉</p>}
+          </section>
+        </div>
+      ) : byspace && room !== null ? (
+        <div className="room-open">
+          <div className="room-head">
+            <button type="button" className="btn sm btn-line" onClick={() => { setRoom(null); setAdding(null); }}>← Todos los espacios</button>
+            <h3>{label(room)} <span className="muted">· {photos.filter((u) => keyOf(meta[u]) === room).length}</span></h3>
+            {adding === null && <button type="button" className="btn sm btn-mint" onClick={() => setAdding([])}>+ Agregar fotos</button>}
+          </div>
+          {adding !== null ? (
+            <div className="room-pick">
+              <p className="small" style={{ margin: '0 0 8px' }}>Tocá las fotos que son de <b>{label(room)}</b>. Primero van las que no tienen espacio.</p>
+              <div className="photos">
+                {[...photos.filter((u) => !keyOf(meta[u])), ...photos.filter((u) => keyOf(meta[u]) && keyOf(meta[u]) !== room)].map((u) => (
+                  <button type="button" key={u} className={'ph pick' + (adding.includes(u) ? ' picked' : '')} aria-pressed={adding.includes(u)} onClick={() => setAdding((a) => (a!.includes(u) ? a!.filter((x) => x !== u) : [...a!, u]))}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={u + '-800.webp'} alt="" />
+                    <span className="pick-mark" aria-hidden="true">{adding.includes(u) ? '✓' : ''}</span>
+                    {keyOf(meta[u]) && <span className="pick-from">{label(keyOf(meta[u]))}</span>}
+                  </button>
+                ))}
+              </div>
+              <div className="room-pick-bar">
+                <button type="button" className="btn btn-primary" disabled={!adding.length} onClick={() => { setSpace(adding, room); setAdding(null); }}>{adding.length ? `Agregar ${adding.length} ${adding.length === 1 ? 'foto' : 'fotos'}` : 'Elegí fotos'}</button>
+                <button type="button" className="btn btn-line" onClick={() => setAdding(null)}>Cancelar</button>
+              </div>
             </div>
+          ) : (
+            <>
+              <div className="photos room-photos" data-group={room}>
+                {photos.filter((u) => keyOf(meta[u]) === room).map(tile)}
+                {!photos.some((u) => keyOf(meta[u]) === room) && <div className="ph empty">Todavía no tiene fotos</div>}
+              </div>
+              <p className="tiny muted" style={{ margin: '8px 0 0' }}>Arrastralas para ordenarlas. Para sacar una de acá, cambiale el espacio abajo a la izquierda.</p>
+            </>
           )}
         </div>
       ) : (
