@@ -1,3 +1,4 @@
+import { createAlert } from '@/lib/server/alerts';
 import { NextRequest } from 'next/server';
 import { addWatch, contactOf, removeWatch, watchesOf } from '@/lib/server/watches';
 import { touchContact } from '@/lib/server/crm';
@@ -28,6 +29,12 @@ export async function POST(req: NextRequest) {
   recent.set(ip, [...hits, t]);
   const tk = addWatch({ token: known ? token : undefined, listing, name, whatsapp, email });
   if (!known) touchContact({ name, whatsapp, email, source: 'favorito', consent: true, city: req.headers.get('cf-ipcity') });
+  // "También avisame de parecidas": una alerta de búsqueda armada con los datos de esa propiedad.
+  const sim = b.similar as { query?: unknown; summary?: unknown } | undefined;
+  const query = s(sim?.query, 600).replace(/^\?/, ''), summary = s(sim?.summary, 200);
+  if (query && summary && (whatsapp || email)) {
+    createAlert({ query, summary, name, whatsapp, email, source: 'ficha_parecidas', results: 0, sid: '', country: req.headers.get('cf-ipcountry'), city: req.headers.get('cf-ipcity') });
+  }
   return Response.json({ token: tk });
 }
 

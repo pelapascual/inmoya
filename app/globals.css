@@ -3804,3 +3804,5 @@ input[type='range'] {
 /* Con qué cuenta entraste, al lado del modo */
 .who-chip{display:inline-flex;align-items:center;gap:4px;max-width:200px;min-height:32px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.1);color:inherit;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
 @media (max-width:520px){.who-chip{max-width:110px;font-size:12px}}
+.watch-box{display:grid;gap:8px}
+.al-sim{background:#eefbf5;border-radius:10px;padding:8px 10px}
