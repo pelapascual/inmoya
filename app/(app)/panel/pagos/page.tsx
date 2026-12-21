@@ -131,7 +131,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
                     {paid ? (
                       <>
                         <button className="btn btn-line" name="kind" value="renov"><b>{money(pr.renov)}</b><span>Sumar 30 días más</span></button>
-                        <button className="btn btn-line" name="kind" value="destacado"><b>{money(pr.destacado)}</b><span>Destacarlo 30 días</span></button>
+                        {launch().biz_feature && <button className="btn btn-line" name="kind" value="destacado"><b>{money(pr.destacado)}</b><span>Destacarlo 30 días</span></button>}
                       </>
                     ) : (
                       <>
@@ -140,7 +140,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<{ 
                         ) : (
                           <button className="btn btn-line" name="kind" value={l.status === 'vencida' ? 'renov' : 'aviso'}><b>{money(l.status === 'vencida' ? pr.renov : pr.aviso)}</b><span>{l.status === 'vencida' ? 'Renovar 30 días' : 'Aviso simple 30 días'}</span></button>
                         )}
-                        <button className="btn btn-primary" name="kind" value="aviso_dest"><b>{money(pr.aviso_dest)}</b><span>Destacado 30 días</span></button>
+                        {launch().biz_feature && <button className="btn btn-primary" name="kind" value="aviso_dest"><b>{money(pr.aviso_dest)}</b><span>Destacado 30 días</span></button>}
                       </>
                     )}
                   </form>

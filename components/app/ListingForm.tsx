@@ -10,6 +10,7 @@ import { GROUPS, TIPOS, attrsFor, tipoDef, type Attrs } from '@/lib/tipos';
 import { TempCalendar, daysToRanges } from '../TempCalendar';
 import { addDays, busyToStr, parseBusy } from '@/lib/temporario';
 import { MAX_PORTADA, coversFirst, type PhotoMeta } from '@/lib/gallery';
+import { PhotoSorter } from './PhotoSorter';
 import { ORIENTS, normOrient } from '@/lib/orient';
 
 export type ListingInit = {
@@ -189,25 +190,7 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
               <div><b>Arrastrá tus fotos acá o tocá para elegirlas</b><br /><span className="small">Las optimizamos solas: quedan livianas y nítidas en cualquier pantalla.</span></div>
             </div>
             <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
-            {(photos.length > 0 || uploading > 0) && (
-              <div className="photos">
-                {photos.map((p, i) => (
-                  <div className="ph" key={p}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p + '-800.webp'} alt={`Foto ${i + 1}`} />
-                    <button type="button" className={'cover-btn' + (meta[p]?.cover ? ' on' : '')} aria-pressed={!!meta[p]?.cover} aria-label={meta[p]?.cover ? `Sacar la foto ${i + 1} de la portada` : `Poner la foto ${i + 1} en la portada`} title="Portada: va arriba de la ficha" onClick={() => toggleCover(p)}>
-                      {meta[p]?.cover ? `★ ${covers.indexOf(p) + 1}` : '☆'}
-                    </button>
-                    <button type="button" className="x" aria-label={`Quitar foto ${i + 1}`} onClick={() => setPhotos((x) => x.filter((y) => y !== p))}>×</button>
-                    <div className="mv">
-                      <button type="button" aria-label="Mover antes" onClick={() => move(i, -1)}>‹</button>
-                      <button type="button" aria-label="Mover después" onClick={() => move(i, 1)}>›</button>
-                    </div>
-                  </div>
-                ))}
-                {Array.from({ length: uploading }, (_, i) => <div className="ph loading" key={'u' + i}>Subiendo…</div>)}
-              </div>
-            )}
+            <PhotoSorter photos={photos} setPhotos={setPhotos} meta={meta} setMeta={setMeta} onCover={toggleCover} uploading={uploading} />
           </section>
 
           {ax.length > 0 && (

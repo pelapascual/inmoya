@@ -17,6 +17,7 @@ export async function buyForListing(fd: FormData) {
   const id = Number(fd.get('id'));
   const kind = String(fd.get('kind')) as ChargeKind;
   if (!['aviso', 'aviso_dest', 'renov', 'destacado'].includes(kind)) return;
+  if ((kind === 'aviso_dest' || kind === 'destacado') && !launch().biz_feature) return; // destacar lo hace solo el super admin
   const l = db().prepare('SELECT id, title, tipo, barrio, zona, price, photos FROM listings WHERE id = ? AND business_id = ?').get(id, biz.id) as { id: number; title: string | null; tipo: string; barrio: string | null; zona: string; price: number; photos: string } | undefined;
   if (!l) return;
   if (kind !== 'destacado' && (!l.price || l.photos === '[]')) redirect(`/panel/propiedades/${id}?ok=faltan-datos`);

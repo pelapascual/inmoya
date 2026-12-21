@@ -78,7 +78,7 @@ export function InmosSection({ i }: { i: HomeContent['inmos'] }) {
             {DEFAULT_PLANS.filter((p) => ['basico', 'pro', 'full', 'inmo'].includes(p.id)).map((p) => (
               <div key={p.id} className="panel" style={{ padding: 14, border: p.id === 'pro' ? '2px solid var(--malbec)' : 'none' }}>
                 <strong style={{ display: 'block' }}>{p.name}</strong>
-                <span className="small">$ {p.price.toLocaleString('es-AR')}/mes{ivaLabel()} · {p.limit == null ? 'avisos ilimitados' : `hasta ${p.limit} avisos`}{p.featured ? ` · ${p.featured} destacados` : ''}</span>
+                <span className="small">$ {p.price.toLocaleString('es-AR')}/mes{ivaLabel()} · {p.limit == null ? 'avisos ilimitados' : `hasta ${p.limit} avisos`}{p.featured && launch().biz_feature ? ` · ${p.featured} destacados` : ''}</span>
               </div>
             ))}
           </div>

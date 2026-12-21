@@ -18,6 +18,7 @@ export async function saveLaunchForm(fd: FormData) {
   const n = (k: string, d: number, max: number) => Math.max(0, Math.min(max, Number(fd.get(k)) || d));
   const until = String(fd.get('founder_until') || '');
   saveLaunch({
+    biz_feature: fd.get('biz_feature') === 'on',
     founder_on: fd.get('founder_on') === 'on', founder_cap: n('founder_cap', l.founder_cap, 1000),
     founder_until: /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : l.founder_until,
     founder_pct: n('founder_pct', l.founder_pct, 100), founder_months: n('founder_months', l.founder_months, 60), founder_plan: String(fd.get('founder_plan') || l.founder_plan),

@@ -29,6 +29,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
           <label className="fld"><span>Meses con el descuento (precio congelado)</span><input className="inp" name="founder_months" type="number" min={0} max={60} defaultValue={l.founder_months} /></label>
         </div>
         <label className="row"><input type="checkbox" name="free_on" defaultChecked={l.free_on} /> <span><b>Plan gratis</b> para inmobiliarias sin plan, hasta</span> <input className="inp" name="free_limit" type="number" min={0} max={100} defaultValue={l.free_limit} style={{ width: 80 }} /> <span>avisos publicados</span></label>
+        <label className="row"><input type="checkbox" name="biz_feature" defaultChecked={l.biz_feature} /> <span><b>Los negocios pueden destacar</b> sus avisos (con los destacados del plan o pagando). Apagado: solo vos destacás, desde Todo lo publicado.</span></label>
         <label className="row"><input type="checkbox" name="owner_free_on" defaultChecked={l.owner_free_on} /> <span><b>Primer aviso gratis</b> para dueños directos, por</span> <input className="inp" name="owner_free_days" type="number" min={1} max={365} defaultValue={l.owner_free_days} style={{ width: 80 }} /> <span>días</span></label>
         <div><button className="btn btn-primary">Guardar</button></div>
         {founders.length > 0 && (

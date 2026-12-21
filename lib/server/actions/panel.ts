@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, getSetting, now, tx } from '../db';
 import { requireAdmin, requireBusiness, type Business, type User } from '../auth';
-import { freeCap } from '../launch';
+import { freeCap, launch } from '../launch';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
 import { geocodeListing } from '../geocode';
@@ -267,7 +267,8 @@ export async function bulkStatus(fd: FormData) {
 }
 
 export async function featureListing(fd: FormData) {
-  const { biz } = await requireBusiness();
+  const { biz, impersonating } = await requireBusiness();
+  if (!launch().biz_feature && !impersonating) redirect('/panel?ok=sin-destacados');
   const id = Number(fd.get('id'));
   const { plan } = limits(biz);
   const month = new Date().toISOString().slice(0, 7);

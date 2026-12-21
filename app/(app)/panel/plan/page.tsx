@@ -62,7 +62,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
             <div className="row sb"><h2>{p.name}</h2>{p.id === biz.plan && <span className="pill">Tu plan</span>}</div>
             <span className="small muted">{p.blurb}</span>
             <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 700 }}>{p.price ? `$ ${p.price.toLocaleString('es-AR')}` : 'Por aviso'}<span className="small muted" style={{ fontWeight: 400 }}>{p.price ? ` /mes${iva}` : ''}</span></div>
-            <ul className="small" style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
+            <ul className="small" style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>{p.features.filter((f) => launch().biz_feature || !/destacad/i.test(f)).map((f) => <li key={f}>{f}</li>)}</ul>
             {subs && p.price > 0 && !(live?.plan === p.id) ? (
               <form action={subscribePlan} style={{ display: 'grid', gap: 6 }}>
                 <input type="hidden" name="plan" value={p.id} />

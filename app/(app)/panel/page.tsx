@@ -1,4 +1,4 @@
-import { freeCap } from '@/lib/server/launch';
+import { freeCap, launch } from '@/lib/server/launch';
 import Link from 'next/link';
 import { requireBusiness } from '@/lib/server/auth';
 import { db, getSetting, now } from '@/lib/server/db';
@@ -28,7 +28,7 @@ const OK: Record<string, string> = {
   pausadas: 'Listo, pausamos las que elegiste. No se ven en el sitio hasta que las vuelvas a publicar.',
   activadas: 'Listo, volvieron a estar publicadas.',
   destacada: 'Destacada por 7 días: sale en la franja de Destacados de la portada y con la marca Destacada.',
-  'sin-destacados': 'Ya usaste los destacados de tu plan este mes.',
+  'sin-destacados': 'Destacar no está disponible.',
   subida: 'Listo, la subiste: ya aparece primera en "Más nuevas".',
   'sin-refresh': 'Te quedaste sin refresh este mes. Podés comprar un pack en Pagos o esperar al mes que viene.',
   espera: 'Esa propiedad ya la subiste hace poco. Probá más tarde.',
@@ -73,7 +73,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
       <div className="ap-head">
         <div>
           <h1>{sp.bienvenida ? `¡Listo, ${biz.name}! Ya podés publicar.` : 'Tus propiedades'}</h1>
-          <p>Cargá, editá, pausá, destacá y subí al principio. Todo lo que publicás aparece al instante en el buscador.</p>
+          <p>Cargá, editá, pausá y subí al principio. Todo lo que publicás aparece al instante en el buscador.</p>
         </div>
         <Link href="/panel/propiedades/nueva" className="btn btn-primary">+ Cargar propiedad</Link>
       </div>
@@ -130,9 +130,9 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
         <Kpi k="Publicadas" n={active}><span className="small muted">{plan.limit == null ? `Ilimitadas en ${plan.name}` : (() => { const lim = Math.max(plan.limit, plan.price ? 0 : freeCap(biz.kind)); return `de ${biz.verified ? lim : Math.min(lim, 5)} en tu plan${!plan.price && lim ? ' (gratis)' : ''}`; })()}</span></Kpi>
         <Kpi k="Visitas a tus fichas, 7 días" n={k7.views} d={delta(k7.views, k7.prevViews)} />
         <Kpi k="Consultas nuevas" n={newLeads}><Link href="/panel/consultas" className="small">Ver bandeja</Link></Kpi>
-        <Kpi k="Destacados del mes" n={<>{featUsed} <span className="small muted">/ {plan.featured}</span></>}>
+        {launch().biz_feature && <Kpi k="Destacados del mes" n={<>{featUsed} <span className="small muted">/ {plan.featured}</span></>}>
           <div className="bar"><i style={{ width: `${plan.featured ? (featUsed / plan.featured) * 100 : 0}%` }} /></div>
-        </Kpi>
+        </Kpi>}
         <Kpi k="Refresh disponibles" n={bal.total}>
           <span className="small muted">{bal.included ? `${bal.leftPlan} de ${bal.included} del plan este mes` : 'Tu plan no trae refresh'}{bal.extra ? ` + ${bal.extra} comprados` : ''} · <Link href="/panel/pagos#refresh">Comprar más</Link></span>
         </Kpi>
@@ -202,7 +202,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                         <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                           <Link href={`/panel/propiedades/${l.id}`} className="btn sm btn-line">Editar</Link>
                           <Link href={`/panel/propiedades/${l.id}/posteo`} className="btn sm btn-line" title="Crear posteo para Instagram">Posteo</Link>
-                          {l.status === 'activa' && !feat && plan.featured > featUsed && (
+                          {launch().biz_feature && l.status === 'activa' && !feat && plan.featured > featUsed && (
                             <form action={featureListing}><input type="hidden" name="id" value={l.id} /><button className="btn sm btn-mint">Destacar</button></form>
                           )}
                           {['activa', 'reservada'].includes(l.status) && (waits.has(l.id) ? (

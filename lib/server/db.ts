@@ -257,6 +257,13 @@ const MIGRATIONS: string[] = [
      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, added_by INTEGER, created_at INTEGER NOT NULL,
      PRIMARY KEY (business_id, user_id));
    CREATE INDEX business_admins_u ON business_admins(user_id);`,
+  // Pela (21/12): muchos menos refresh. Básico y Pro 5 por mes, Full e Inmo 10 (se siguen editando en Planes y precios).
+  `UPDATE settings SET value = (
+     SELECT json_group_array(json(CASE json_extract(j.value, '$.id')
+       WHEN 'basico' THEN json_set(j.value, '$.refresh', 5) WHEN 'pro' THEN json_set(j.value, '$.refresh', 5)
+       WHEN 'full' THEN json_set(j.value, '$.refresh', 10) WHEN 'inmo' THEN json_set(j.value, '$.refresh', 10)
+       ELSE j.value END)) FROM json_each(settings.value) j)
+   WHERE key = 'plans' AND json_valid(value) AND json_type(value) = 'array';`,
 ];
 
 function seedRegions(db: DatabaseSync) {

@@ -9,10 +9,12 @@ import { db, getSetting, setSetting } from './db';
 export type Launch = {
   founder_on: boolean; founder_cap: number; founder_until: string; founder_pct: number; founder_months: number; founder_plan: string;
   free_on: boolean; free_limit: number; owner_free_on: boolean; owner_free_days: number;
+  /** Si los negocios pueden destacar avisos ellos mismos (Pela, 21/12: no; destaca solo el super admin). */
+  biz_feature: boolean;
 };
 export const DEFAULT_LAUNCH: Launch = {
   founder_on: true, founder_cap: 50, founder_until: '2027-03-31', founder_pct: 50, founder_months: 12, founder_plan: 'full',
-  free_on: true, free_limit: 5, owner_free_on: true, owner_free_days: 60,
+  free_on: true, free_limit: 5, owner_free_on: true, owner_free_days: 60, biz_feature: false,
 };
 export const launch = (): Launch => ({ ...DEFAULT_LAUNCH, ...getSetting<Partial<Launch>>('launch', {}) });
 export const saveLaunch = (l: Launch) => setSetting('launch', l);
