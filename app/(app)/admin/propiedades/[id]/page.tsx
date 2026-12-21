@@ -46,7 +46,7 @@ export default async function AdminEditarPropiedad({ params, searchParams }: { p
         bizName={b.name}
         init={{
           id: l.id, op: l.op, tipo: l.tipo, title: l.title ?? '', zona: l.zona, barrio: l.barrio ?? '', calle: l.calle ?? '', price: l.price, currency: l.currency,
-          exp: l.exp, m2: l.m2, m2t: l.m2t, amb: l.amb, dorms: l.dorms, baths: l.baths, cochera: l.cochera, antig: l.antig, piso: l.piso,
+          exp: l.exp, m2: l.m2, m2t: l.m2t, amb: l.amb, dorms: l.dorms, baths: l.baths, cochera: l.cochera, antig: l.antig, piso: l.piso, lat: l.lat ?? null, lon: l.lon ?? null,
           calef: l.calef ?? '', orient: l.orient ?? '', description: l.description ?? '', feats: parseJSON<Record<string, boolean>>(l.feats, {}),
           photos: parseJSON<string[]>(l.photos, []), media: parseJSON<MediaLink[]>(l.media, []), instagram: l.instagram ?? '', status: l.status, source: l.source,
           attrs: parseJSON<Record<string, string | number | boolean>>(l.attrs ?? null, {}),

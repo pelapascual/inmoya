@@ -12,12 +12,15 @@ import { addDays, busyToStr, parseBusy } from '@/lib/temporario';
 import { MAX_PORTADA, coversFirst, type PhotoMeta } from '@/lib/gallery';
 import { PhotoSorter } from './PhotoSorter';
 import { ORIENTS, normOrient } from '@/lib/orient';
+import { COCHERAS, cocheraTipo } from '@/lib/cochera';
+import { MapPicker } from './MapPicker';
+import { mejorarDescripcion } from '@/lib/server/actions/descripcion';
 
 export type ListingInit = {
   id?: number; op: string; tipo: string; title: string; zona: string; barrio: string; calle: string; price: number; currency: string;
   exp: number; m2: number; m2t: number; amb: number; dorms: number; baths: number; cochera: number; antig: number; piso: number;
   calef: string; orient: string; description: string; feats: Record<string, boolean>; photos: string[]; photoMeta?: Record<string, PhotoMeta>; media: MediaLink[]; instagram: string;
-  status?: string; source?: string; attrs?: Attrs;
+  status?: string; source?: string; attrs?: Attrs; lat?: number | null; lon?: number | null;
 };
 
 const ADMIN_STATUSES = ['activa', 'revision', 'borrador', 'pausada', 'reservada', 'vendida', 'rechazada'];
@@ -70,6 +73,23 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
   const [media, setMedia] = useState<MediaLink[]>(init.media);
   const [mUrl, setMUrl] = useState('');
   const [desc, setDesc] = useState(init.description);
+  const [iaBusy, setIaBusy] = useState(false);
+  const [iaMsg, setIaMsg] = useState('');
+  const [prevDesc, setPrevDesc] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  async function mejorar() {
+    const f = formRef.current;
+    if (!f) return;
+    setIaBusy(true); setIaMsg('');
+    try {
+      const fd = new FormData(f);
+      fd.set('description', desc);
+      const r = await mejorarDescripcion(fd);
+      if (r.error) setIaMsg(r.error);
+      else if (r.text) { setPrevDesc(desc); setDesc(r.text); setIaMsg(r.via === 'ia' ? 'Listo. Revisala y cambiá lo que quieras antes de guardar.' : 'Listo (versión automática sin IA). Revisala antes de guardar.'); }
+    } catch { setIaMsg('No se pudo mejorar ahora. Probá de nuevo en un rato.'); }
+    setIaBusy(false);
+  }
   const [title, setTitle] = useState(init.title);
   const [drag, setDrag] = useState(false);
   const [price, setPrice] = useState(init.price ? String(init.price) : '');
@@ -120,7 +140,7 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
   const caption = `${title || 'Nueva propiedad'} en ${init.barrio || z?.name || ''} · ${cur === 'USD' ? 'USD' : '$'} ${Number(price || 0).toLocaleString('es-AR')}${op === 'alquiler' ? '/mes' : op === 'temporario' ? '/noche' : ''}. Mirá la ficha completa en inmoya (link en bio) #mendoza #${(z?.name || 'mendoza').toLowerCase().replace(/\s/g, '')} #${op === 'venta' ? 'enventa' : 'enalquiler'}`;
 
   return (
-    <form action={action} className="ap-main">
+    <form ref={formRef} action={action} className="ap-main">
       {init.id && <input type="hidden" name="id" value={init.id} />}
       <input type="hidden" name="photos" value={JSON.stringify(photos)} />
       <input type="hidden" name="photo_meta" value={JSON.stringify(Object.fromEntries(photos.filter((u) => meta[u]).map((u) => [u, meta[u]])))} />
@@ -158,9 +178,10 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
                 <datalist id="barrios">{z?.barrios.filter((b) => !offBarrios.includes(`${z.id}|${b}`)).map((b) => <option key={b} value={b} />)}</datalist>
               </label>
               <label className="fld"><span>Calle y altura</span>
-                <input className="inp" name="calle" defaultValue={init.calle} maxLength={90} placeholder="Se muestra sin el número exacto si querés" />
+                <input className="inp" name="calle" defaultValue={init.calle} maxLength={90} placeholder="Opcional · se muestra sin el número exacto si querés" />
               </label>
             </div>
+            <MapPicker zona={zona} lat={init.attrs?.pin ? init.lat ?? null : null} lon={init.attrs?.pin ? init.lon ?? null : null} near={init.lat && init.lon ? [init.lat, init.lon] : null} />
             <div className="f2">
               <label className="fld"><span>{op === 'temporario' ? 'Precio por noche' : op === 'alquiler' ? 'Precio por mes' : 'Precio'}</span>
                 <input className="inp" name="price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder={op === 'venta' ? '185000' : op === 'temporario' ? '60000' : '650000'} />
@@ -217,9 +238,14 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
           <section className="card">
             <h2>{td.rooms ? 'Medidas y ambientes' : 'Medidas'}</h2>
             <div className="f2">
-              {([['m2', td.group === 'terreno' ? 'm² construidos (si hay)' : 'm² cubiertos', init.m2, true], ['m2t', td.group === 'terreno' ? 'm² del terreno' : 'm² totales', init.m2t, true], ['amb', 'Ambientes', init.amb, td.rooms], ['dorms', 'Dormitorios', init.dorms, td.rooms || td.group === 'campo'], ['baths', 'Baños', init.baths, td.group !== 'terreno'], ['cochera', 'Cocheras', init.cochera, td.rooms || td.group === 'comercial'], ['antig', 'Antigüedad (años)', init.antig, td.group !== 'terreno'], ['piso', 'Piso (deptos)', init.piso, tipo === 'Depto' || tipo === 'Oficina']] as const).filter((x) => x[3]).map(([n, l, v]) => (
+              {([['m2', td.group === 'terreno' ? 'm² construidos (si hay)' : 'm² cubiertos', init.m2, true], ['m2t', td.group === 'terreno' ? 'm² del terreno' : 'm² totales', init.m2t, true], ['amb', 'Ambientes', init.amb, td.rooms], ['dorms', 'Dormitorios', init.dorms, td.rooms || td.group === 'campo'], ['baths', 'Baños', init.baths, td.group !== 'terreno'], ['antig', 'Antigüedad (años)', init.antig, td.group !== 'terreno'], ['piso', 'Piso (deptos)', init.piso, tipo === 'Depto' || tipo === 'Oficina']] as const).filter((x) => x[3]).map(([n, l, v]) => (
                 <label className="fld" key={n}><span>{l}</span><input className="inp" name={n} inputMode="numeric" defaultValue={v || ''} /></label>
               ))}
+              {(td.rooms || td.group === 'comercial') && (
+                <label className="fld"><span>Cochera</span>
+                  <select className="inp" name="cochera_tipo" defaultValue={cocheraTipo(init.cochera, init.attrs?.coch)}>{COCHERAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                </label>
+              )}
               <label className="fld"><span>Calefacción</span>
                 <select className="inp" name="calef" defaultValue={init.calef || 'Gas natural'}>{['Gas natural', 'Losa radiante', 'Eléctrica', 'Leña', 'Sin calefacción'].map((x) => <option key={x}>{x}</option>)}</select>
               </label>
@@ -246,6 +272,11 @@ export function ListingForm({ init, bizInstagram, bizName, offZones = [], offBar
               <textarea className="inp" name="description" rows={5} value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={5000} placeholder="Contá lo que no se ve en las fotos: el barrio, la luz, qué tiene cerca…" />
               <small>{desc.length} caracteres{desc.length < 120 ? ' · con más de 120 el aviso aparece antes' : ''}</small>
             </label>
+            <div className="row ia-row">
+              <button type="button" className="btn sm btn-mint" onClick={mejorar} disabled={iaBusy}>{iaBusy ? 'Mejorando…' : '✨ Mejorar descripción'}</button>
+              {prevDesc !== null && <button type="button" className="btn sm btn-line" onClick={() => { setDesc(prevDesc); setPrevDesc(null); setIaMsg(''); }}>Deshacer</button>}
+              {iaMsg && <small className="muted">{iaMsg}</small>}
+            </div>
           </section>
         </div>
 

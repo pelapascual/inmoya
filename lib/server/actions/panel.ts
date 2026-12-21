@@ -6,7 +6,8 @@ import { requireAdmin, requireBusiness, type Business, type User } from '../auth
 import { freeCap, launch } from '../launch';
 import { FEATS, PUBLIC_OFFSET, parseJSON, type ListingRow } from '../listings';
 import { deletePhotos } from '../photos';
-import { geocodeListing } from '../geocode';
+import { geocodeListing, inArgentina } from '../geocode';
+import { cocheraAutos, type CocheraTipo } from '@/lib/cochera';
 import { checkWatches } from '../watches';
 import { bumpListing } from '../bumps';
 import { logFeatured } from '../featured';
@@ -95,6 +96,18 @@ async function writeListing(fd: FormData, ctx: { biz: Business; prev?: ListingRo
     const cmin = c('cap_min'), cmax = c('cap_max');
     if (cmax) { attrs.cap_max = cmax; if (cmin) attrs.cap_min = Math.min(cmin, cmax); }
   }
+  // Cochera: tipo elegido (sin / cochera / doble / pasante). Tipos sin ese campo usan el número de siempre.
+  const cochT = fd.get('cochera_tipo');
+  let cocheraN: number | null = null;
+  if (cochT != null) {
+    const t = String(cochT) as CocheraTipo;
+    cocheraN = cocheraAutos(t);
+    if (cocheraN) attrs.coch = t;
+  }
+  // Ubicación marcada a mano en el mapa (opcional): gana sobre la que se busca por la calle.
+  const pinLat = Number(fd.get('lat')), pinLon = Number(fd.get('lon'));
+  const pin = String(fd.get('lat') || '') !== '' && inArgentina(pinLat, pinLon) ? { lat: +pinLat.toFixed(6), lon: +pinLon.toFixed(6) } : null;
+  if (pin) attrs.pin = true;
   if (op === 'temporario') {
     const prevA = prev ? parseJSON<Attrs>(prev.attrs, {}) : {};
     const n = (k: string, max: number) => { const x = Math.round(Number(String(fd.get(k) || '').replace(/[^\d]/g, ''))); return x > 0 ? Math.min(x, max) : 0; };
@@ -134,7 +147,7 @@ async function writeListing(fd: FormData, ctx: { biz: Business; prev?: ListingRo
   const v = {
     op, tipo, zona, title: txt(fd.get('title'), 90), barrio: txt(fd.get('barrio'), 60), calle: txt(fd.get('calle'), 90), price, currency: native,
     exp: num(fd.get('exp')), m2: num(fd.get('m2'), 1e6), m2t: num(fd.get('m2t'), 1e7), amb: num(fd.get('amb'), 50), dorms: num(fd.get('dorms'), 50),
-    baths: num(fd.get('baths'), 50), cochera: num(fd.get('cochera'), 50), antig: num(fd.get('antig'), 300), piso: num(fd.get('piso'), 200),
+    baths: num(fd.get('baths'), 50), cochera: cocheraN ?? num(fd.get('cochera'), 50), antig: num(fd.get('antig'), 300), piso: num(fd.get('piso'), 200),
     calef: txt(fd.get('calef'), 40), orient: normOrient(fd.get('orient')) || null, description: txt(fd.get('description'), 5000),
     feats: JSON.stringify(feats), photos: JSON.stringify(photos), media: JSON.stringify(media),
     instagram: ig && /^https:\/\/(www\.)?instagram\.com\//.test(ig) ? ig : null,
@@ -188,7 +201,10 @@ async function writeListing(fd: FormData, ctx: { biz: Business; prev?: ListingRo
     ).run(biz.id, status, v.op, v.tipo, v.zona, v.title, v.barrio, v.calle, v.price, v.currency, v.exp, v.m2, v.m2t, v.amb, v.dorms, v.baths, v.cochera, v.antig, v.piso,
       v.calef, v.orient, v.description, v.feats, v.photos, v.media, v.instagram, String(fd.get('source') || 'manual').slice(0, 30), t, t, status === 'activa' ? t : null).lastInsertRowid);
   }
-  if (!prev || prev.calle !== v.calle || prev.zona !== v.zona) void geocodeListing(newId);
+  const hadPin = !!(prev && parseJSON<Attrs>(prev.attrs, {}).pin);
+  if (pin) db().prepare('UPDATE listings SET lat = ?, lon = ? WHERE id = ?').run(pin.lat, pin.lon, newId);
+  else if (!v.calle) { if (hadPin || prev?.calle) db().prepare('UPDATE listings SET lat = NULL, lon = NULL WHERE id = ?').run(newId); }
+  else if (!prev || hadPin || prev.calle !== v.calle || prev.zona !== v.zona) void geocodeListing(newId);
   if (op === 'temporario' && attrs.t_ical && !attrs.t_busy) await syncListingIcal(newId).catch(() => null);
   if (prev) checkWatches(newId);
   revalidatePath(`/propiedad/${PUBLIC_OFFSET + newId}`);

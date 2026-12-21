@@ -1,5 +1,6 @@
 import { db, getSetting, now } from '@/lib/server/db';
 import { saveMoya } from '@/lib/server/actions/moya';
+import { saveIaKey } from '@/lib/server/actions/descripcion';
 import { mergeMoya, moyaFaq, moyaRewrite, type MoyaCfg } from '@/lib/moya';
 import { freshFilters, parseNatural } from '@/lib/search';
 
@@ -17,6 +18,7 @@ export default async function Moya({ searchParams }: { searchParams: Promise<SP>
   const probeGot = probe && !probeFaq ? parseNatural(moyaRewrite(probe, cfg), freshFilters()).got : [];
   const sinRows = [...cfg.sin, ...(sp.de ? [{ de: sp.de, a: '' }] : []), { de: '', a: '' }, { de: '', a: '' }];
   const faqRows = [...cfg.faq, { claves: sp.de && !sinRows.some((r) => r.de === sp.de && !r.a) ? sp.de : '', resp: '', link: '' }];
+  const iaOn = !!(process.env.ANTHROPIC_API_KEY || getSetting<{ key?: string }>('ia_conf', {}).key);
   const d = (ts: number) => new Date(ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
   return (
     <>
@@ -34,6 +36,16 @@ export default async function Moya({ searchParams }: { searchParams: Promise<SP>
             {probeFaq ? <>Responde la pregunta frecuente: <b>{probeFaq.resp}</b></> : probeGot.length ? <>Entiende: <b>{probeGot.join(' · ')}</b></> : <>No lo entiende. <a href={`/admin/moya?de=${encodeURIComponent(probe)}#ensenar`}>Enseñale</a>.</>}
           </p>
         )}
+      </section>
+
+      <section className="card" id="ia">
+        <h2>IA para mejorar descripciones <span className="small muted">({iaOn ? 'activa ✓' : 'apagada: usa la versión automática gratis'})</span></h2>
+        <p className="small muted" style={{ marginTop: 0 }}>El botón “✨ Mejorar descripción” del formulario de avisos funciona siempre. Sin clave, ordena el texto y suma los datos cargados (gratis). Con una clave de la API de Claude (Anthropic) la reescribe la IA; ese uso lo cobra Anthropic aparte, por consumo. La clave no se vuelve a mostrar.</p>
+        <form action={saveIaKey} className="row" style={{ gap: 8 }}>
+          <input className="inp" name="key" type="password" autoComplete="off" placeholder={iaOn ? 'Clave cargada · pegá otra para cambiarla' : 'sk-ant-…'} style={{ flex: 1 }} aria-label="Clave de la API de Claude" />
+          <button className="btn btn-line">Guardar</button>
+          {iaOn && <button className="btn btn-line" name="borrar" value="1">Quitar clave</button>}
+        </form>
       </section>
 
       <div className="two">

@@ -1,4 +1,5 @@
 'use client';
+import { cocheraLabel } from '@/lib/cochera';
 import { useEffect, useState } from 'react';
 import { FotosGaleria, Portada, QrBox } from './Gallery';
 import { MediaCard } from './ExternalMedia';
@@ -41,7 +42,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const loan = conv(p.price, nat, cur) * 0.7;
   const r = 0.05 / 12;
   const quota = (loan * r) / (1 - Math.pow(1 + r, -240));
-  const extrasTxt = [p.pileta && 'pileta', p.parrilla && 'parrilla', p.patio && 'patio', p.cochera && (p.cochera > 1 ? p.cochera + ' cocheras' : 'cochera')].filter(Boolean);
+  const extrasTxt = [p.pileta && 'pileta', p.parrilla && 'parrilla', p.patio && 'patio', p.cochera && cocheraLabel(p.cochera, p.attrs?.coch).toLowerCase()].filter(Boolean);
   const attrRows: [string, string][] = attrsFor(p.tipo).flatMap((d) => {
     const v = p.attrs?.[d.k];
     if (v == null || v === '' || v === false) return [];
@@ -73,7 +74,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     ['Ambientes', String(p.amb)],
     ['Dormitorios', String(p.dorms)],
     ['Baños', String(p.baths)],
-    ['Cocheras', String(p.cochera)],
+    ['Cochera', cocheraLabel(p.cochera, p.attrs?.coch)],
     ['Antigüedad', p.antig === 0 ? 'A estrenar' : p.antig + ' años'],
     ...(p.orient ? ([['Orientación', p.orient]] as [string, string][]) : []),
     ...(p.piso ? ([['Piso', p.piso + 'º']] as [string, string][]) : []),
