@@ -90,7 +90,7 @@ export function PhotoSorter({ photos, setPhotos, meta, setMeta, onCover, uploadi
       <div
         key={u}
         data-ph={u}
-        className={'ph' + (dragging === u ? ' dragging' : '') + (sel.includes(u) ? ' picked' : '')}
+        className={'ph' + (dragging === u ? ' dragging' : '') + (sel.includes(u) ? ' picked' : '') + (m?.cover ? ' is-cover' : '')}
         onPointerDown={(e) => down(e, u)}
         onPointerMove={moveTo}
         onPointerUp={up}
@@ -104,8 +104,8 @@ export function PhotoSorter({ photos, setPhotos, meta, setMeta, onCover, uploadi
         </button>
         <button type="button" className="x" aria-label={`Quitar foto ${i + 1}`} onClick={() => { setPhotos((x) => x.filter((y) => y !== u)); setSel((s) => s.filter((x) => x !== u)); }}>×</button>
         <label className="ph-pick" title="Elegir para asignar espacio"><input type="checkbox" checked={sel.includes(u)} onChange={() => toggleSel(u)} aria-label={`Elegir foto ${i + 1}`} /></label>
-        <select className="ph-space" value={keyOf(m)} onChange={(e) => setSpace([u], e.target.value)} aria-label={`Espacio de la foto ${i + 1}`}>
-          <option value="">Espacio…</option>
+        <select className={'ph-space' + (keyOf(m) ? ' set' : '')} value={keyOf(m)} onChange={(e) => setSpace([u], e.target.value)} aria-label={`Espacio de la foto ${i + 1}`}>
+          <option value="">+ Espacio</option>
           {OPTS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
         </select>
         <div className="mv">
@@ -122,13 +122,13 @@ export function PhotoSorter({ photos, setPhotos, meta, setMeta, onCover, uploadi
 
   if (!photos.length && !uploading) return null;
   return (
-    <div className="psort">
+    <div className={'psort' + (sel.length ? ' selecting' : '')}>
       <div className="psort-bar">
         <div className="seg-toggle" role="group" aria-label="Cómo ver las fotos">
           <button type="button" aria-pressed={!byspace} onClick={() => setBySpace(false)}>Todas</button>
           <button type="button" aria-pressed={byspace} onClick={() => setBySpace(true)}>Por espacio</button>
         </div>
-        <span className="small muted">Arrastralas para ordenarlas{byspace ? ' o para pasarlas a otro espacio' : ''}. En el celu, desde la manija ⠿.</span>
+        <span className="small muted">Arrastralas para ordenarlas{byspace ? ' o para pasarlas a otro espacio' : ''}. Pasá el mouse por una foto para ver sus opciones (en el celu, arrastrá desde ⠿).</span>
       </div>
       {sel.length > 0 && (
         <div className="psort-sel">

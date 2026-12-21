@@ -560,3 +560,23 @@ html, body { max-width: 100%; }
 .tbl-wrap { max-width: 100%; }
 .ap-main .card, .ap-main .two > *, .ap-main > * { min-width: 0; }
 @media (max-width: 700px) { .ap-top-in .who-chip .who-name { display: none; } }
+/* Editor de fotos simple: se ve la foto y su espacio; el resto aparece al pasar el mouse */
+.psort .photos .ph .ph-space{left:6px;right:auto;bottom:6px;max-width:calc(100% - 12px);width:auto;font-size:11.5px;font-weight:600;padding:2px 4px;border-radius:999px;background:rgba(23,21,59,.78);color:#fff;appearance:auto}
+.psort .photos .ph .ph-space option{color:var(--ink);background:#fff}
+.psort .photos .ph .x{width:24px;height:24px;font-size:14px;top:5px;right:5px}
+.psort .photos .ph .cover-btn{height:24px;min-width:24px;padding:0 7px;top:5px;left:5px}
+.psort .photos .ph .ph-pick{top:auto;bottom:6px;left:auto;right:6px;width:24px;height:24px}
+.psort .photos .ph .mv{bottom:auto;top:50%;left:5px;right:5px;transform:translateY(-50%);justify-content:space-between;pointer-events:none}
+.psort .photos .ph .mv button{pointer-events:auto;width:24px;height:24px;border-radius:999px}
+@media (hover:hover) and (pointer:fine){
+  .psort .photos .ph{cursor:grab}
+  .psort .photos .ph .ph-grip{display:none}
+  .psort .photos .ph .x,.psort .photos .ph .ph-pick,.psort .photos .ph .mv,.psort .photos .ph .cover-btn:not(.on),.psort .photos .ph .ph-space:not(.set){opacity:0;transition:opacity .15s}
+  .psort .photos .ph:hover :is(.x,.ph-pick,.mv,.cover-btn,.ph-space),.psort .photos .ph:focus-within :is(.x,.ph-pick,.mv,.cover-btn,.ph-space),.psort.selecting .photos .ph .ph-pick{opacity:1}
+}
+@media (hover:none),(pointer:coarse){
+  .psort .photos .ph .mv,.psort .photos .ph .ph-pick{display:none}
+  .psort .photos .ph .ph-grip{width:28px;height:28px;font-size:15px;right:5px;bottom:5px}
+  .psort .photos .ph .ph-space{max-width:calc(100% - 44px)}
+}
+.psort .photos .ph.picked{outline:3px solid var(--mint);outline-offset:-3px}
