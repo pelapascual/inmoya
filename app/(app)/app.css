@@ -546,3 +546,17 @@ textarea.inp { resize: vertical; min-height: 96px; }
 .del-ask{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff4f2;border:1px solid #f4c7c0;border-radius:10px;padding:4px 8px}
 .btn-danger{background:#b42318;color:#fff;border:0}
 .del-zone{margin-top:18px;padding:14px;border:1px dashed #f4c7c0;border-radius:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+/* Barra de arriba en celu: que nunca se salga de la pantalla */
+@media (max-width: 640px) {
+  .ap-top-in { flex-wrap: wrap; row-gap: 6px; }
+  .ap-top-in .who-chip { max-width: 130px; min-height: 28px; font-size: 12px; }
+}
+html, body { max-width: 100%; }
+.ap-main, .ap-shell { min-width: 0; }
+@media (max-width: 900px) {
+  .ap-main select.inp, .ap-main input.inp { max-width: 100%; }
+  .ap-main table.tbl:not(.tbl-wrap table) { display: block; overflow-x: auto; max-width: 100%; }
+}
+.tbl-wrap { max-width: 100%; }
+.ap-main .card, .ap-main .two > *, .ap-main > * { min-width: 0; }
+@media (max-width: 700px) { .ap-top-in .who-chip .who-name { display: none; } }

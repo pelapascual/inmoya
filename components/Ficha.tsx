@@ -93,6 +93,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   ];
   const waNum = (p.business?.whatsapp || '').replace(/\D/g, '');
   const link = `${SITE_URL}/propiedad/${propSlug(p)}`;
+  const visita = `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${p.inmos[0] ?? ''}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero agendar una visita. ¿Qué días y horarios tienen disponibles?\n${link}`)}`;
   const wa = (name: string) => `https://wa.me/${waNum}?text=${encodeURIComponent(`Hola ${name}, vi en inmoya la propiedad INY-${1000 + p.id} (${p.calle}, ${p.barrio}) y quiero más información.\n${link}`)}`;
 
   const fotos = galleryPhotos(p.photos, p.photoMeta, p.title || propTitle(p));
@@ -213,7 +214,7 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
               </div>
               <div style={{ fontSize: 12, color: '#23463B' }}>{isV ? 'Tasa supuesta del 5 % anual. Solo de referencia.' : 'Alquiler más expensas.'}</div>
             </div>
-            <a href="#" className="btn btn-primary" style={{ marginTop: 8 }} data-track="agendar_visita" data-prop={p.id}>Agendar visita</a>
+            <a href={visita} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ marginTop: 8 }} data-track="agendar_visita" data-prop={p.id}>📅 Agendar visita por WhatsApp</a>
             <div style={{ display: 'flex', gap: 8 }}>
               <span hidden data-share data-path={`/propiedad/${propSlug(p)}`} data-title={`${p.title || propTitle(p)} · inmoya`} data-text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} data-campaign={p.op} data-prop={p.id} /><ShareButton className="share-grow" path={`/propiedad/${propSlug(p)}`} title={`${p.title || propTitle(p)} · inmoya`} text={`Mirá esta propiedad en inmoya: ${p.title || propTitle(p)} en ${p.barrio}, ${priceLines(p, native(p)).main}`} campaign={p.op} prop={p.id} />
 

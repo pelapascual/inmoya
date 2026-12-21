@@ -95,7 +95,7 @@ export function Header() {
             )}
             <HeaderBell />
             {conModos ? <ModeSwitch modos={modos} current="buscar" /> : !quien && <Link href="/entrar" className="ghost" data-track="ingresar">Ingresar</Link>}
-            {quien && <span className="who-chip" title={`Entraste como ${quien}`}>👤 {quien.length > 18 ? quien.slice(0, 16) + '…' : quien}</span>}
+            {quien && <span className="who-chip" title={`Entraste como ${quien}`} aria-label={`Entraste como ${quien}`}>👤<span className="who-name"> {quien.length > 18 ? quien.slice(0, 16) + '…' : quien}</span></span>}
             {!conModos && (
               <Link href="/publica-tu-casa" className="btn btn-mint" style={{ minHeight: 40, fontSize: 14 }} data-track="publica_casa">
                 Publicá tu casa

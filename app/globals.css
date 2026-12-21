@@ -3813,3 +3813,7 @@ input[type='range'] {
 .avb .chips{display:flex;flex-wrap:wrap;gap:8px}
 .avb-reg{display:grid;gap:6px;margin-top:4px}
 .avb-go{border-top:1px solid rgba(19,33,44,.08);padding-top:14px;display:grid;gap:10px}
+@media (max-width:700px){.who-chip .who-name{display:none}.who-chip{padding:0 8px;min-width:32px;justify-content:center}}
+@media (max-width:520px){.hdr-cta:has(.who-chip) .hdr-app-pill{display:none}}
+@media (max-width:380px){.hdr-cta:has(.who-chip) .hdr-bell:not(.hdr-app){display:none}}
+@media (max-width:520px){.hdr-cta:has(.who-chip){gap:8px}}

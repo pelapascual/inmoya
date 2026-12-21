@@ -12,7 +12,7 @@ export function TopBar({ email, name, admin, modos, modo, children }: { email: s
         {children}
         <span className="sp" />
         {modos && modo && <ModeSwitch modos={modos} current={modo} />}
-        <span className="who-chip" title={`Entraste como ${email}`}>👤 {who.length > 22 ? who.slice(0, 20) + '…' : who}</span>
+        <span className="who-chip" title={`Entraste como ${email}`} aria-label={`Entraste como ${who}`}>👤<span className="who-name"> {who.length > 22 ? who.slice(0, 20) + '…' : who}</span></span>
         {admin && <Link href="/admin">Super admin</Link>}
         {!modos && <Link href="/" target="_blank">Ver el sitio ↗</Link>}
         <form action={logout}><button className="link">Salir</button></form>
