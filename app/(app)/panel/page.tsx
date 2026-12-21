@@ -217,6 +217,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
                             <Link href="/panel/pagos#refresh" className="btn sm btn-line" title="No te quedan refresh este mes">↑ Subir</Link>
                           ))}
                           {['activa', 'reservada'].includes(l.status) && <a className="btn sm btn-line" href={`/propiedad/${slug}`} target="_blank" rel="noopener">Ver</a>}
+                          <a className="btn sm btn-line" href={`/acm/${l.id}`} target="_blank" rel="noopener" title="Asistente de tasación (PDF)">📄</a>
                           <form action={setStatus} className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                             <input type="hidden" name="id" value={l.id} />
                             <select name="to" className="inp" aria-label="Cambiar estado" style={{ minHeight: 36, padding: '4px 8px', fontSize: 13, width: 'auto' }} defaultValue="">

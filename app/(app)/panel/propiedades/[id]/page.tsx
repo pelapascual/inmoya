@@ -45,6 +45,7 @@ export default async function Editar({ params, searchParams }: { params: Promise
         <div className="row" style={{ flexWrap: 'wrap' }}>
           <Link href={`/panel/propiedades/${l.id}/posteo`} className="btn btn-mint">Crear posteo para Instagram</Link>
           <Link href={`/panel/estadisticas?p=${l.id}`} className="btn btn-line">Ver sus estadísticas</Link>
+          <a href={`/acm/${l.id}`} target="_blank" rel="noopener" className="btn btn-line" title="Análisis comparativo de mercado, para descargar en PDF">📄 Asistente de tasación</a>
           <a href={reportPath(l.id)} target="_blank" className="btn btn-line" title="Visitas y consultas del aviso, para mandarle al dueño">Informe para el dueño</a>
           <a href={`https://wa.me/?text=${encodeURIComponent(`Te paso cómo viene tu propiedad en inmoya (visitas, consultas y desde dónde la miran): ${SITE()}${reportPath(l.id)}`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-line">Mandarlo por WhatsApp</a>
         </div>

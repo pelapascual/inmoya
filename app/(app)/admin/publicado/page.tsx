@@ -193,6 +193,7 @@ function Props({ sp, q, since, back, qs }: { sp: SP; q: string; since: number; b
                   <td>
                     <div className="pub-acts">
                       {live && <a className="btn sm btn-line" href={`/propiedad/${pid}`} target="_blank" rel="noopener noreferrer">Ver</a>}
+                      <a className="btn sm btn-line" href={`/acm/${l.id}`} target="_blank" rel="noopener" title="Asistente de tasación (PDF)">📄</a>
                       <Link className="btn sm btn-line" href={`/admin/propiedades/${l.id}`} title="Editarla desde el super admin, con fotos y todo">✏️ Editar</Link>
                       {l.status === 'activa' && <Act id={l.id} to="pausada" back={back} label="Pausar" />}
                       {['pausada', 'rechazada'].includes(l.status) && <Act id={l.id} to="activa" back={back} label="Activar" />}

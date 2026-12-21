@@ -268,6 +268,16 @@ const MIGRATIONS: string[] = [
   `CREATE TABLE listing_archive (id INTEGER PRIMARY KEY, business_id INTEGER, op TEXT, tipo TEXT, zona TEXT, barrio TEXT, lat REAL, lon REAL,
      price REAL, currency TEXT, m2 REAL, m2t REAL, dorms INTEGER, cochera INTEGER, status TEXT, created_at INTEGER, published_at INTEGER, deleted_at INTEGER NOT NULL, deleted_by TEXT);
    CREATE INDEX listing_archive_z ON listing_archive(zona, op, deleted_at);`,
+  // Historial de precios de cada aviso (para el asistente de tasación). Lo llenan solos estos disparadores.
+  `CREATE TABLE listing_prices (id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL, price REAL NOT NULL, currency TEXT NOT NULL, ts INTEGER NOT NULL);
+   CREATE INDEX listing_prices_l ON listing_prices(listing_id, ts);
+   INSERT INTO listing_prices (listing_id, price, currency, ts) SELECT id, price, currency, COALESCE(published_at, created_at) FROM listings WHERE price > 0;
+   CREATE TRIGGER listing_prices_ins AFTER INSERT ON listings WHEN NEW.price > 0 BEGIN
+     INSERT INTO listing_prices (listing_id, price, currency, ts) VALUES (NEW.id, NEW.price, NEW.currency, CAST(strftime('%s','now') AS INTEGER) * 1000);
+   END;
+   CREATE TRIGGER listing_prices_upd AFTER UPDATE OF price, currency ON listings WHEN NEW.price > 0 AND (NEW.price != OLD.price OR NEW.currency != OLD.currency) BEGIN
+     INSERT INTO listing_prices (listing_id, price, currency, ts) VALUES (NEW.id, NEW.price, NEW.currency, CAST(strftime('%s','now') AS INTEGER) * 1000);
+   END;`,
 ];
 
 function seedRegions(db: DatabaseSync) {

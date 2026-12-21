@@ -39,6 +39,7 @@ export default async function AdminEditarPropiedad({ params, searchParams }: { p
         </div>
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {live && <a href={`/propiedad/${pid}`} target="_blank" rel="noopener noreferrer" className="btn btn-line">Ver en el sitio</a>}
+          <a href={`/acm/${l.id}`} target="_blank" rel="noopener" className="btn btn-line">📄 Asistente de tasación</a>
           <form action={viewAs}><input type="hidden" name="id" value={b.id} /><button className="btn btn-line" title="Entra a su panel como si fueras el negocio">Entrar a su panel</button></form>
         </div>
       </div>
