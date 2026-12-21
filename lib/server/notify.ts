@@ -131,7 +131,7 @@ export async function dailyMails() {
   for (const e of pendingWatchEvents(500).filter((x) => x.email)) {
     const name = e.title || `${e.tipo}${e.barrio ? ' en ' + e.barrio : ''}`;
     const cur = (v: number | null) => (e.op === 'venta' ? 'USD ' + Math.round(v ?? 0).toLocaleString('es-AR') : money(v ?? 0));
-    const txt = e.kind === 'baja' ? `¡Bajó de precio! Antes ${cur(e.old_price)}, ahora ${cur(e.new_price)}.` : e.kind === 'reservada' ? 'Se reservó. Si se libera te avisamos.' : e.kind === 'vendida' ? 'Ya no está disponible.' : '¡Volvió a estar disponible!';
+    const txt = e.kind === 'baja' ? `¡Bajó de precio! Antes ${cur(e.old_price)}, ahora ${cur(e.new_price)}.` : e.kind === 'reservada' ? 'Se reservó. Si se libera te avisamos.' : e.kind === 'vendida' ? 'Ya no está disponible.' : e.kind === 'pausada' ? 'La sacaron de la vidriera por ahora. Si vuelve, te avisamos.' : e.kind === 'retirada' ? 'La dieron de baja. Mirá las parecidas en inmoya.' : '¡Volvió a estar disponible!';
     const ok = await sendMail(e.email!, e.kind === 'baja' ? `Bajó de precio: ${name}` : `Novedades de tu favorita: ${name}`, {
       title: e.kind === 'baja' ? '¡Bajó de precio una de tus favoritas!' : 'Novedades de una de tus favoritas',
       intro: `${name}\n${txt}`,

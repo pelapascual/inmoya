@@ -3806,3 +3806,10 @@ input[type='range'] {
 @media (max-width:520px){.who-chip{max-width:110px;font-size:12px}}
 .watch-box{display:grid;gap:8px}
 .al-sim{background:#eefbf5;border-radius:10px;padding:8px 10px}
+/* Avisame: armar alerta de a pasos */
+.avb{display:grid;gap:18px;background:#fff;border:1px solid rgba(19,33,44,.08);border-radius:18px;padding:20px}
+.avb-step{display:grid;gap:8px}
+.avb-step>b{font-size:15px}
+.avb .chips{display:flex;flex-wrap:wrap;gap:8px}
+.avb-reg{display:grid;gap:6px;margin-top:4px}
+.avb-go{border-top:1px solid rgba(19,33,44,.08);padding-top:14px;display:grid;gap:10px}

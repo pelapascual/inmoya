@@ -15,7 +15,7 @@ const LINKS = [
   { href: '/buscar', label: 'Comprar' },
   { href: '/buscar?op=alquiler', label: 'Alquilar' },
   { href: '/buscar?op=temporario', label: 'Temporarios' },
-  { href: '/mis-alertas', label: 'Mis alertas' },
+  { href: '/avisame', label: 'Avisame' },
   { href: '/servicios', label: 'Servicios' },
   { href: '/para-inmobiliarias', label: 'Para inmobiliarias' },
 ];

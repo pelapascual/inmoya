@@ -4,9 +4,9 @@ import { db, now, tx } from './db';
 import { PUBLIC_OFFSET } from './listings';
 
 // "Avisame si baja": cada favorito puede quedar vigilado. Si baja de precio, se reserva o vuelve a estar, queda para avisar.
-export type WatchEvent = 'baja' | 'reservada' | 'vendida' | 'vuelve' | 'pausada';
+export type WatchEvent = 'baja' | 'reservada' | 'vendida' | 'vuelve' | 'pausada' | 'retirada';
 export const WATCH_LABEL: Record<WatchEvent, string> = {
-  baja: 'Bajó de precio', reservada: 'Se reservó', vendida: 'Se vendió o alquiló', vuelve: 'Volvió a estar disponible', pausada: 'Se pausó',
+  baja: 'Bajó de precio', reservada: 'Se reservó', vendida: 'Se vendió o alquiló', vuelve: 'Volvió a estar disponible', pausada: 'La sacaron por ahora', retirada: 'La dieron de baja',
 };
 
 type L = { id: number; price: number; status: string };
@@ -50,7 +50,8 @@ export function checkWatches(listingId?: number) {
       else if (w.status !== l.status) {
         if (l.status === 'reservada') kind = 'reservada';
         else if (l.status === 'vendida' || l.status === 'alquilada') kind = 'vendida';
-        else if (l.status === 'activa' && ['reservada', 'pausada', 'vencida'].includes(w.status ?? '')) kind = 'vuelve';
+        else if (l.status === 'activa' && ['reservada', 'pausada', 'vencida', 'rechazada'].includes(w.status ?? '')) kind = 'vuelve';
+        else if (['pausada', 'vencida', 'rechazada'].includes(l.status) && ['activa', 'reservada'].includes(w.status ?? '')) kind = 'pausada';
       }
       if (kind) { ev.run(w.id, kind, w.price, l.price, t); n++; }
       if (kind || w.price !== l.price || w.status !== l.status) up.run(l.price, l.status, w.id);
@@ -61,9 +62,11 @@ export function checkWatches(listingId?: number) {
 
 export function pendingWatchEvents(limit = 200) {
   return db().prepare(
-    `SELECT e.id, e.kind, e.old_price, e.new_price, e.ts, w.listing_id, w.name, w.whatsapp, w.email, w.token, l.title, l.tipo, l.barrio, l.zona, l.op
-     FROM watch_events e JOIN watches w ON w.id = e.watch_id JOIN listings l ON l.id = w.listing_id - ${PUBLIC_OFFSET}
-     WHERE e.sent_at IS NULL AND w.active = 1 ORDER BY e.ts DESC LIMIT ?`,
+    `SELECT e.id, e.kind, e.old_price, e.new_price, e.ts, w.listing_id, w.name, w.whatsapp, w.email, w.token, l.title,
+       COALESCE(l.tipo, a.tipo) tipo, COALESCE(l.barrio, a.barrio) barrio, COALESCE(l.zona, a.zona) zona, COALESCE(l.op, a.op) op
+     FROM watch_events e JOIN watches w ON w.id = e.watch_id
+     LEFT JOIN listings l ON l.id = w.listing_id - ${PUBLIC_OFFSET} LEFT JOIN listing_archive a ON a.id = w.listing_id - ${PUBLIC_OFFSET}
+     WHERE e.sent_at IS NULL AND w.active = 1 AND (l.id IS NOT NULL OR a.id IS NOT NULL) ORDER BY e.ts DESC LIMIT ?`,
   ).all(limit) as {
     id: number; kind: WatchEvent; old_price: number | null; new_price: number | null; ts: number; listing_id: number; name: string | null;
     whatsapp: string | null; email: string | null; token: string; title: string | null; tipo: string; barrio: string | null; zona: string; op: string;
@@ -82,4 +85,11 @@ export function watchesOf(tokens: string[]) {
     events: (db().prepare('SELECT kind, old_price, new_price, ts FROM watch_events WHERE watch_id = ? ORDER BY ts DESC LIMIT 5').all(w.id) as { kind: WatchEvent; old_price: number | null; new_price: number | null; ts: number }[])
       .map((e) => ({ ...e, label: WATCH_LABEL[e.kind] })),
   }));
+}
+
+/** El aviso se borró: los que lo seguían se enteran ("la dieron de baja"). */
+export function watchesRetired(listingId: number, price: number) {
+  const ws = db().prepare('SELECT id FROM watches WHERE active = 1 AND listing_id = ?').all(listingId + PUBLIC_OFFSET) as { id: number }[];
+  const ev = db().prepare("INSERT INTO watch_events (watch_id, kind, old_price, new_price, ts) VALUES (?, 'retirada', ?, ?, ?)");
+  for (const w of ws) ev.run(w.id, price, price, now());
 }

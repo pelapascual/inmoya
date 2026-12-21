@@ -124,14 +124,15 @@ export async function personalPushes() {
     if (!h.email) db().prepare('UPDATE alert_hits SET sent_at = ? WHERE alert_id = ? AND listing_id = ?').run(now(), h.alert_id, h.listing_id);
   }
   const evs = db().prepare(
-    `SELECT e.id, e.kind, w.token, w.listing_id, w.email, l.title, l.tipo, l.barrio FROM watch_events e JOIN watches w ON w.id = e.watch_id JOIN listings l ON l.id = w.listing_id - ${PUBLIC_OFFSET}
-     WHERE e.sent_at IS NULL AND w.active = 1 LIMIT 500`,
+    `SELECT e.id, e.kind, w.token, w.listing_id, w.email, l.title, COALESCE(l.tipo, a.tipo) tipo, COALESCE(l.barrio, a.barrio) barrio FROM watch_events e JOIN watches w ON w.id = e.watch_id
+     LEFT JOIN listings l ON l.id = w.listing_id - ${PUBLIC_OFFSET} LEFT JOIN listing_archive a ON a.id = w.listing_id - ${PUBLIC_OFFSET}
+     WHERE e.sent_at IS NULL AND w.active = 1 AND (l.id IS NOT NULL OR a.id IS NOT NULL) LIMIT 500`,
   ).all() as { id: number; kind: string; token: string; listing_id: number; email: string | null; title: string | null; tipo: string; barrio: string | null }[];
   for (const e of evs) {
     const to = byToken.get(e.token);
     if (!to || !once('w' + e.id)) continue;
     const name = e.title || `${e.tipo}${e.barrio ? ' en ' + e.barrio : ''}`;
-    const title = e.kind === 'baja' ? '¡Bajó de precio una favorita!' : 'Novedades de una favorita';
+    const title = e.kind === 'baja' ? '¡Bajó de precio una favorita!' : e.kind === 'retirada' ? 'Dieron de baja una favorita' : 'Novedades de una favorita';
     for (const s of to) if (await sendTo(s, { title, body: name, url: `/propiedad/${e.listing_id}?utm_source=push&utm_medium=favorito`, tag: 'w' + e.id })) n++;
     if (!e.email) db().prepare('UPDATE watch_events SET sent_at = ? WHERE id = ?').run(now(), e.id);
   }
