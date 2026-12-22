@@ -86,7 +86,7 @@ export default async function Editar({ params, searchParams }: { params: Promise
       )}
       {imp && !held.length && parseJSON<string[]>(l.photos, []).length > 0 && (
         <div className="notice wm-notice" role="status">
-          <b>Revisá las fotos:</b> las que vienen de otros portales a veces traen la marca de agua de ese portal (su logo encima). No la sacamos, porque es de ellos, y lo que publicás es responsabilidad de tu negocio. Si alguna la tiene, cambiala por tu foto original. Y si querés proteger las tuyas, prendé tu propia marca en <Link href="/panel/negocio">Mi negocio</Link>.
+          <b>Revisá las fotos:</b> las que vienen de otros portales a veces traen la marca de agua de ese portal (su logo encima). No la sacamos, porque es de ellos, y lo que publicás es responsabilidad de tu negocio. Si alguna la tiene, cambiala por tu foto original. Las tuyas ya salen protegidas con tu logo abajo a la izquierda (lo cargás en <Link href="/panel/negocio">Mi negocio</Link>).
         </div>
       )}
       <ListingForm key={l.photos} offZones={gv.offZones} offBarrios={gv.offBarrios} regions={gv.regions.map((r) => r.slug)}

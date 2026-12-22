@@ -80,7 +80,7 @@ export default async function Publicado({ searchParams }: { searchParams: Promis
       {(() => { const g = wmGlobal(); return (
         <form action={toggleWmGlobal} className="pub-wm small">
           <input type="hidden" name="on" value={g.on ? '0' : '1'} />
-          Sello de inmoya abajo a la derecha en todas las fotos: <b>{g.on ? 'prendido' : 'apagado'}</b>. Los negocios que prenden su marca llevan los dos logos.
+          Sello de inmoya abajo a la derecha en todas las fotos: <b>{g.on ? 'prendido' : 'apagado'}</b>. Cada negocio lleva además su logo abajo a la izquierda (se cambia entrando como el negocio, en Mi negocio).
           <button className="btn sm btn-line">{g.on ? 'Apagar' : 'Prender'}</button>
         </form>
       ); })()}
