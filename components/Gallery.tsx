@@ -237,7 +237,6 @@ function Viewer({ photos, at, setAt, propId }: { photos: GalleryPhoto[]; at: num
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [at, go]);
-  const p = photos[at];
   return (
     <div className="galx-view">
       <div className="galx-track" ref={track_}>
@@ -245,12 +244,12 @@ function Viewer({ photos, at, setAt, propId }: { photos: GalleryPhoto[]; at: num
           <div className="galx-slide" key={ph.src}>
             {Math.abs(k - at) <= 2 && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={img(ph.src, 1600)} srcSet={srcSet(ph.src)} sizes="100vw" alt={ph.alt} decoding="async" />
+              <img src={img(ph.src, 1600)} srcSet={srcSet(ph.src)} sizes="(max-width: 1600px) 100vw, 1600px" alt={ph.alt} decoding="async" />
             )}
+            {ph.caption && <div className="galx-vcap">{ph.caption}</div>}
           </div>
         ))}
       </div>
-      {p?.caption && <div className="galx-vcap">{p.caption}</div>}
       {at > 0 && <button type="button" className="story-nav prev" onClick={() => go(at - 1)} aria-label="Foto anterior">‹</button>}
       {at < photos.length - 1 && <button type="button" className="story-nav next" onClick={() => go(at + 1)} aria-label="Foto siguiente">›</button>}
     </div>
