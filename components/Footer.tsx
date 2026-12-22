@@ -19,8 +19,9 @@ export function Footer() {
           {ig && <a className="ftr-ig" href={`https://www.instagram.com/${ig}/`} target="_blank" rel="noopener noreferrer" data-track="ftr_instagram"><IconInstagram size={18} /> @{ig}</a>}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-          <a href="#">Quiénes somos</a>
-          <a href="#">Ayuda</a>
+          <Link href="/quienes-somos">Quiénes somos</Link>
+          <Link href="/mudarse-a-mendoza">Mudarse a Mendoza</Link>
+          <Link href="/ayuda">Ayuda</Link>
           <Link href="/terminos">Términos</Link>
           <Link href="/anunciantes">Términos para anunciantes</Link>
           <Link href="/privacidad">Privacidad</Link>

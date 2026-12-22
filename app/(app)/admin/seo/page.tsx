@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/server/auth';
 import { getSetting } from '@/lib/server/db';
 import { publicProps } from '@/lib/server/listings';
-import { saveGoogle, saveZoneTexts } from '@/lib/server/actions/seo';
+import { saveBing, saveGoogle, saveRedes, saveZoneTexts } from '@/lib/server/actions/seo';
+import { REDES } from '@/lib/server/seo-settings';
 import { landingSitemap } from '@/components/seo/LandingPage';
 import { ZONES } from '@/lib/data';
 import { SITE_URL, ZONE_SEO } from '@/lib/seo';
@@ -14,6 +15,8 @@ export default async function Seo({ searchParams }: { searchParams: Promise<{ ok
   const sp = await searchParams;
   await requireAdmin();
   const google = getSetting<string>('seo_google', '');
+  const bing = getSetting<string>('seo_bing', '');
+  const redes = getSetting<Record<string, string>>('seo_redes', {});
   const textos = getSetting<Record<string, string>>('seo_zonas', {});
   const pages = landingSitemap();
   const conAvisos = pages.filter((p) => p.count > 0).length;
@@ -25,6 +28,8 @@ export default async function Seo({ searchParams }: { searchParams: Promise<{ ok
         <div><h1>SEO</h1><p>Para que inmoya aparezca en Google cuando alguien busca &quot;casas en venta en Godoy Cruz&quot; o &quot;alquiler de departamentos en Mendoza&quot;.</p></div>
       </div>
       {sp.ok === 'google' && <div className="okmsg" role="status">¡Listo! Guardamos el código. Esperá 5 minutos y tocá Verificar en Google Search Console.</div>}
+      {sp.ok === 'bing' && <div className="okmsg" role="status">¡Listo! Guardamos el código de Bing. Esperá 5 minutos y tocá Verificar en Bing.</div>}
+      {sp.ok === 'redes' && <div className="okmsg" role="status">Redes guardadas. Google las va a asociar a inmoya.</div>}
       {sp.ok === 'textos' && <div className="okmsg" role="status">Textos de las zonas guardados.</div>}
 
       <div className="card">
@@ -51,6 +56,33 @@ export default async function Seo({ searchParams }: { searchParams: Promise<{ ok
         <form action={saveGoogle} className="upd-zip-row">
           <input className="inp" name="google" defaultValue={google} placeholder='<meta name="google-site-verification" content="...">' aria-label="Código de verificación de Google" style={{ flex: 1, minWidth: 260 }} />
           <button className="btn btn-dark">Guardar</button>
+        </form>
+      </div>
+
+      <div className="card">
+        <h2>{bing ? '✓ Bing conectado' : 'Conectar con Bing (y ChatGPT)'}</h2>
+        <p className="muted" style={{ marginTop: 0 }}>Bing es el buscador que usan ChatGPT y Copilot para buscar en internet. Conviene hacerlo después de Google.</p>
+        <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>
+          <li>Entrá a <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">bing.com/webmasters</a>. Si ya conectaste Google Search Console, elegí <b>Importar desde Google</b> y listo: no hace falta nada más.</li>
+          <li>Si no, agregá <code>{SITE_URL}</code>, elegí <b>Etiqueta meta HTML</b>, copiala y pegala acá abajo.</li>
+        </ol>
+        <form action={saveBing} className="upd-zip-row">
+          <input className="inp" name="bing" defaultValue={bing} placeholder='<meta name="msvalidate.01" content="...">' aria-label="Código de verificación de Bing" style={{ flex: 1, minWidth: 260 }} />
+          <button className="btn btn-dark">Guardar</button>
+        </form>
+      </div>
+
+      <div className="card">
+        <h2>Redes de inmoya</h2>
+        <p className="muted" style={{ marginTop: 0 }}>Pegá el link de cada cuenta de inmoya. Así Google sabe que son tuyas y las puede mostrar al lado del sitio cuando alguien busca &quot;inmoya&quot;. Dejá vacías las que no tengas.</p>
+        <form action={saveRedes} style={{ display: 'grid', gap: 10 }}>
+          {REDES.map((r) => (
+            <label key={r.id} style={{ display: 'grid', gap: 4 }}>
+              <b>{r.label}</b>
+              <input className="inp" name={'r_' + r.id} defaultValue={redes[r.id] || ''} placeholder={r.ph} />
+            </label>
+          ))}
+          <div><button className="btn btn-dark">Guardar redes</button></div>
         </form>
       </div>
 
