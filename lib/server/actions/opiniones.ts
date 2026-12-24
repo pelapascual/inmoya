@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { db, now } from '../db';
 import { currentUser, requireAdmin, tooManyTries } from '../auth';
-import { adminInbox, sendLater, SITE } from '../mail';
+import { avisar } from '../avisos';
 import { DID, didOf } from '@/lib/opiniones';
 
 const t = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max);
@@ -30,12 +30,13 @@ export async function addSiteReview(_: St, fd: FormData): Promise<St> {
   if (recent.n) return { error: 'Ya recibimos tu opinión este mes. ¡Gracias!' };
   const r = db().prepare('INSERT INTO site_reviews (stars, name, contact, did, place, text, user_id, ts) VALUES (?,?,?,?,?,?,?,?)')
     .run(stars, name, contact, did, place || null, text, u?.id ?? null, now());
-  sendLater(adminInbox(), `Nueva opinión de inmoya para revisar (${stars}★)`, {
+  avisar({
+    kind: 'opinion', ref: String(r.lastInsertRowid),
+    subject: `Nueva opinión de inmoya para revisar (${stars}★)`,
     title: 'Hay una opinión de inmoya para revisar',
     intro: `${name} (${didOf(did).label.toLowerCase()}) le puso ${stars} ${stars === 1 ? 'estrella' : 'estrellas'} a inmoya:\n\n${text}`,
-    button: { label: 'Revisarla', url: `${SITE()}/admin/opiniones` },
-    audience: 'negocio',
-  }, 'opinion', String(r.lastInsertRowid));
+    button: 'Revisarla', path: '/admin/opiniones',
+  });
   return { ok: true };
 }
 

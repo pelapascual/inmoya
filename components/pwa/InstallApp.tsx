@@ -91,6 +91,11 @@ export function InstallApp({ kind }: { kind: AppKind }) {
           sessionStorage.setItem('iy_appopen', '1');
           track('app_abierta', { app: kind });
         }
+        // Una sola vez por dispositivo: en iPhone es la única forma de saber que la instalaron.
+        if (!localStorage.getItem('iy_app1')) {
+          localStorage.setItem('iy_app1', '1');
+          track('app_primera', { name: platform() });
+        }
       } catch {}
       return;
     }

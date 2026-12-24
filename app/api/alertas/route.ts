@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
 import { now } from '@/lib/server/db';
-import { createAlert } from '@/lib/server/alerts';
+import { alertId, createAlert } from '@/lib/server/alerts';
 import { touchContact } from '@/lib/server/crm';
+import { avisar } from '@/lib/server/avisos';
 
 // Alta de una alerta de búsqueda desde el buscador. Pide consentimiento explícito (Ley 25.326).
 const recent = new Map<string, number[]>();
@@ -28,5 +29,12 @@ export async function POST(req: NextRequest) {
     country: req.headers.get('cf-ipcountry'), city: req.headers.get('cf-ipcity'),
   });
   touchContact({ name, whatsapp, email, source: 'alerta', consent: true, city: req.headers.get('cf-ipcity') });
+  avisar({
+    kind: 'aviso_alerta', ref: String(alertId(token)),
+    subject: `${name || 'Alguien'} tocó Avisame`,
+    title: 'Alguien quiere que le avisen',
+    intro: `${name || 'Sin nombre'}\nBusca: ${summary}${whatsapp ? `\nWhatsApp: ${whatsapp}` : ''}${email ? `\nMail: ${email}` : ''}`,
+    button: 'Ver las alertas', path: '/admin/alertas?tab=todas',
+  });
   return Response.json({ token });
 }

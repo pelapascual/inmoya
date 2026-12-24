@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { db, now } from '../db';
 import { requireAdmin, requireBusiness } from '../auth';
 import { PUBLIC_OFFSET } from '../listings';
-import { adminInbox, sendLater, SITE } from '../mail';
+import { avisar } from '../avisos';
 
 const t = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max);
 
@@ -24,12 +24,13 @@ export async function addReview(_: { ok?: boolean; error?: string } | undefined,
   const recent = db().prepare('SELECT COUNT(*) n FROM reviews WHERE listing_id = ? AND contact = ? AND ts > ?').get(l.id, contact, now() - 864e5) as { n: number };
   if (recent.n) return { error: 'Ya recibimos tu opinión de esta propiedad. ¡Gracias!' };
   const r = db().prepare('INSERT INTO reviews (listing_id, business_id, stars, name, contact, text, ts) VALUES (?,?,?,?,?,?,?)').run(l.id, l.business_id, stars, name, contact, text, now());
-  sendLater(adminInbox(), `Nueva opinión para revisar (${stars}★)`, {
+  avisar({
+    kind: 'resena', ref: String(r.lastInsertRowid),
+    subject: `Nueva opinión para revisar (${stars}★)`,
     title: 'Hay una opinión nueva para revisar',
     intro: `${name} le puso ${stars} ${stars === 1 ? 'estrella' : 'estrellas'} a "${l.title ?? 'una propiedad'}":\n\n${text}`,
-    button: { label: 'Revisarla', url: `${SITE()}/admin/resenas` },
-    audience: 'negocio',
-  }, 'resena', String(r.lastInsertRowid));
+    button: 'Revisarla', path: '/admin/resenas',
+  });
   return { ok: true };
 }
 
