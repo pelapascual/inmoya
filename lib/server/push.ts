@@ -94,6 +94,18 @@ export async function pushBusiness(businessId: number, p: Payload) {
   return ok;
 }
 
+// Dispositivos donde un super admin activó las notificaciones.
+const ADMIN_SUBS = "SELECT s.* FROM push_subs s JOIN users u ON u.id = s.user_id WHERE u.role = 'admin' AND s.fails < 5";
+export const adminDevices = () => db().prepare(ADMIN_SUBS).all().length;
+
+/** Aviso al equipo de inmoya. Con la misma ref no se manda dos veces. */
+export async function pushAdmins(ref: string, p: Payload) {
+  const subs = db().prepare(ADMIN_SUBS).all() as unknown as PushSub[];
+  if (!subs.length || !once(ref)) return 0;
+  setup();
+  return (await Promise.all(subs.map((s) => sendTo(s, p)))).filter(Boolean).length;
+}
+
 export function trackEvent(id: string, t: string) {
   const m = /^c(\d+)$/.exec(id);
   if (!m) return;

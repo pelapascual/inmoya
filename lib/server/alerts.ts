@@ -30,6 +30,8 @@ export function createAlert(a: { query: string; summary: string; name: string; w
   return token;
 }
 
+export const alertId = (token: string) => (db().prepare('SELECT id FROM alerts WHERE token = ?').get(token) as { id: number } | undefined)?.id ?? 0;
+
 const SELECT = `SELECT l.*, b.name b_name, b.slug b_slug, b.whatsapp b_whatsapp, b.instagram b_instagram, b.verified b_verified
   FROM listings l JOIN businesses b ON b.id = l.business_id`;
 

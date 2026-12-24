@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db, now } from '@/lib/server/db';
 import { businessOf, isAdminEmail, startSession } from '@/lib/server/auth';
 import { touchContact } from '@/lib/server/crm';
+import { avisar } from '@/lib/server/avisos';
 
 export async function GET(req: NextRequest) {
   const fail = () => NextResponse.redirect(new URL('/entrar?e=google', SITE_URL));
@@ -34,7 +35,16 @@ export async function GET(req: NextRequest) {
   else {
     u = { id: Number(db().prepare('INSERT INTO users (email, name, google_sub, role, created_at) VALUES (?,?,?,?,?)')
       .run(email, info.name ?? null, info.sub, isAdminEmail(email) ? 'admin' : 'user', now()).lastInsertRowid) };
-    if (!isAdminEmail(email)) touchContact({ name: info.name ?? null, email, source: 'registro' });
+    if (!isAdminEmail(email)) {
+      touchContact({ name: info.name ?? null, email, source: 'registro' });
+      avisar({
+        kind: 'aviso_cuenta', ref: String(u.id),
+        subject: `Cuenta nueva: ${info.name || email}`,
+        title: 'Alguien creó una cuenta con Google',
+        intro: `${info.name ? `${info.name}\n` : ''}Mail: ${email}\nTodavía no completó el alta de un negocio.`,
+        button: 'Verlo en el CRM', path: '/admin/crm',
+      });
+    }
   }
   await startSession(u.id);
   const next = /^\/(panel|admin|sumate)/.test(saved.next) ? saved.next : businessOf(u.id) ? '/panel' : isAdminEmail(email) ? '/admin' : '/sumate';

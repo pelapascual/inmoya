@@ -8,7 +8,8 @@ export const metadata: Metadata = { title: 'Mails' };
 export const dynamic = 'force-dynamic';
 
 const KIND: Record<string, string> = {
-  bienvenida: 'Bienvenida', aviso_registro: 'Aviso de registro', pago_recibido: 'Comprobante recibido', aviso_pago: 'Pago para revisar',
+  bienvenida: 'Bienvenida', aviso_registro: 'Aviso de registro', aviso_cuenta: 'Aviso de cuenta nueva', aviso_alerta: 'Aviso de Avisame', aviso_favorito: 'Aviso de Avisame',
+  aviso_tasacion: 'Aviso de tasación', aviso_cobrado: 'Aviso de pago recibido', resena: 'Opinión para revisar', opinion: 'Opinión de inmoya para revisar', franquicia: 'Interesado en franquicia', pago_recibido: 'Comprobante recibido', aviso_pago: 'Pago para revisar',
   pago_aprobado: 'Pago aprobado', pago_rechazado: 'Pago rechazado', vencimiento: 'Vencimiento de pago', aviso_vence: 'Aviso por vencer',
   alerta: 'Alerta de búsqueda', favorito: 'Novedad de favorito', prueba: 'Prueba',
   campana: 'Mail a usuarios', campana_prueba: 'Prueba de mail a usuarios', semanal: 'Resumen semanal', semanal_biz: 'Resumen semanal de negocio',
@@ -30,7 +31,7 @@ export default async function Mails({ searchParams }: { searchParams: Promise<{ 
       {sp.err && <div className="err" role="status">{sp.err}</div>}
       <div className="card">
         <h2>{ready ? '✓ Mails activados' : 'Falta un paso para activar los mails'}</h2>
-        <p style={{ margin: 0 }}>Sale desde <b>inmoya &lt;{mailUser()}&gt;</b> por {mailHost()}. Los avisos de registros y pagos llegan a <b>{adminInbox().join(', ')}</b>.</p>
+        <p style={{ margin: 0 }}>Sale desde <b>inmoya &lt;{mailUser()}&gt;</b> por {mailHost()}. Los avisos para vos (registros, pagos, tasaciones, Avisame, opiniones) llegan a <b>{adminInbox().join(', ')}</b>.</p>
         {!ready && (
           <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>
             <li>En cPanel abrí <b>Setup Node.js App</b> (o Node.js) y tocá el lápiz de la app de inmoya.</li>

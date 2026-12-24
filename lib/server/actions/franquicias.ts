@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { db, now } from '../db';
 import { touchContact } from '../crm';
-import { adminInbox, sendLater, SITE } from '../mail';
+import { avisar } from '../avisos';
 
 const t = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
 
@@ -23,11 +23,12 @@ export async function franquiciaInteres(fd: FormData) {
     db().prepare("UPDATE contacts SET tags = ?, stage = CASE WHEN stage = 'perdido' THEN 'nuevo' ELSE stage END WHERE id = ?").run(JSON.stringify(tags), id);
     db().prepare('INSERT INTO contact_notes (contact_id, text, author, ts) VALUES (?,?,?,?)').run(id, `Quiere la franquicia de InmoYa en: ${zona}${msg ? `\n${msg}` : ''}`, 'Formulario de franquicias', now());
   }
-  sendLater(adminInbox(), `Interesado en la franquicia: ${name} (${zona})`, {
+  avisar({
+    kind: 'franquicia', ref: `${id || 0}-${now()}`,
+    subject: `Interesado en la franquicia: ${name} (${zona})`,
     title: 'Alguien quiere llevar InmoYa a su zona',
     intro: `${name}\nZona: ${zona}${wa ? `\nWhatsApp: ${wa}` : ''}${email ? `\nMail: ${email}` : ''}${msg ? `\n\n${msg}` : ''}`,
-    button: { label: 'Verlo en el CRM', url: `${SITE()}/admin/crm?t=franquicia` },
-    audience: 'negocio',
-  }, 'franquicia', String(id || ''));
+    button: 'Verlo en el CRM', path: '/admin/crm?t=franquicia',
+  });
   redirect('/franquicias?ok=1#quiero');
 }

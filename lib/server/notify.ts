@@ -1,6 +1,7 @@
 import 'server-only';
 import { db, now } from './db';
-import { adminInbox, SITE, sendLater, sendMail } from './mail';
+import { SITE, sendLater, sendMail } from './mail';
+import { avisar } from './avisos';
 import { money, payPath, type Charge } from './billing';
 import { pendingHits, markSent } from './alerts';
 import { pendingWatchEvents, markWatchSent } from './watches';
@@ -28,12 +29,13 @@ export function mailSignup(bizId: number) {
     extra: 'Si tenés dudas, respondé este mail y te ayudamos.',
     audience: 'negocio',
   }, 'bienvenida', String(bizId));
-  sendLater(adminInbox(), `Nuevo registro: ${b.name} (${kindLabel(b.kind)})`, {
+  avisar({
+    kind: 'aviso_registro', ref: String(bizId),
+    subject: `Nuevo registro: ${b.name} (${kindLabel(b.kind)})`,
     title: 'Se sumó un negocio nuevo',
     intro: `${b.name}\n${kindLabel(b.kind)}\nMail: ${bizMail(b)}${b.whatsapp ? `\nWhatsApp: ${b.whatsapp}` : ''}`,
-    button: { label: 'Verlo en el admin', url: `${site}/admin/negocios` },
-    audience: 'negocio',
-  }, 'aviso_registro', String(bizId));
+    button: 'Verlo en el admin', path: '/admin/negocios',
+  });
 }
 
 const chargeOf = (id: number) => db().prepare('SELECT * FROM charges WHERE id = ?').get(id) as Charge | undefined;
@@ -49,12 +51,27 @@ export function mailReceipt(chargeId: number) {
     button: { label: 'Ver mis pagos', url: `${SITE()}${payPath(c.kind)}` },
     audience: 'negocio',
   }, 'pago_recibido', `${chargeId}-${c.informed_at ?? ''}`);
-  sendLater(adminInbox(), `Pago para revisar: ${b.name} · ${money(c.amount)}`, {
+  avisar({
+    kind: 'aviso_pago', ref: `${chargeId}-${c.informed_at ?? ''}`,
+    subject: `Pago para revisar: ${b.name} · ${money(c.amount)}`,
     title: 'Hay un comprobante para revisar',
     intro: `${b.name}\n${c.concept}\nMonto: ${money(c.amount)}`,
-    button: { label: 'Revisar en Cobros', url: `${SITE()}/admin/cobros` },
-    audience: 'negocio',
-  }, 'aviso_pago', `${chargeId}-${c.informed_at ?? ''}`);
+    button: 'Revisar en Cobros', path: '/admin/cobros',
+  });
+}
+
+/** Entró un pago solo, por Mercado Pago (los que se aprueban a mano ya los vio el equipo). */
+export function avisarPagoMP(chargeId: number) {
+  const c = chargeOf(chargeId);
+  const b = c && bizOf(c.business_id);
+  if (!c || !b || !/^(mercadopago|mp_)/.test(c.method ?? '')) return;
+  avisar({
+    kind: 'aviso_cobrado', ref: String(chargeId),
+    subject: `Pago recibido: ${b.name} · ${money(c.amount)}`,
+    title: 'Entró un pago por Mercado Pago',
+    intro: `${b.name}\n${c.concept}\nMonto: ${money(c.amount)}`,
+    button: 'Verlo en Cobros', path: '/admin/cobros?tab=todos',
+  });
 }
 
 export function mailApproved(chargeId: number) {
