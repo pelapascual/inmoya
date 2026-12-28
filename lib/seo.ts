@@ -96,8 +96,29 @@ export function landingPath(l: Landing) {
   return '/' + parts.join('/');
 }
 
+/** Dirección de la guía de una zona: /barrios/godoy-cruz. */
+export const guiaPath = (id: ZoneId) => `/barrios/${ZONE_SEO[id].slug}`;
+
+/** "Bº Bombal, Godoy Cruz", sin repetir cuando el barrio y la zona se llaman igual (Chacras de Coria). */
+export const lugar = (barrio: string | undefined, zona: ZoneId) => {
+  const z = zoneSeoName(zona);
+  return barrio && slug(barrio) !== slug(z) ? `${barrio}, ${z}` : z;
+};
+/** Suma "Mendoza" al final si todavía no está: es como lo busca la gente de otras provincias. */
+export const conMendoza = (s: string) => (/mendoza$/i.test(s) ? s : `${s}, Mendoza`);
+
+/** Título de una propiedad para Google: siempre qué es, operación y lugar, sin las mayúsculas ni el nombre de la inmobiliaria del aviso. */
+export function propSeoTitle(p: Prop) {
+  const sinM2 = tipoDef(p.tipo).group === 'vivienda' && !p.dorms && p.m2 < 12;
+  const que = sinM2 ? tipoDef(p.tipo).name : propTitle(p);
+  // En temporarios la gente busca la casa por su nombre ("Casa Aranda").
+  const nombre = p.op === 'temporario' ? (p.title ?? '').split(/\s*[|—,]\s*/)[0].trim() : '';
+  const base = `${que} ${opDef(p.op).label} en ${lugar(p.barrio, p.zona)}`;
+  return nombre && nombre.length <= 40 ? `${nombre}: ${base.charAt(0).toLowerCase() + base.slice(1)}` : base;
+}
+
 /** Interpreta /venta/casas/godoy-cruz/palmares (cada parte es opcional salvo la operación). */
-export function parseLanding(op: Op, segs: string[]): Landing | null {
+export function parseLanding(op: Op, segs: string[], barriosDe: (z: ZoneId) => string[] = () => []): Landing | null {
   const l: Landing = { op };
   let i = 0;
   const t = segs[i] && tipoBySlug(segs[i]);
@@ -115,7 +136,8 @@ export function parseLanding(op: Op, segs: string[]): Landing | null {
     const d = /^([1-5])-dormitorios?$/.exec(last);
     if (d && l.tipo && tipoDef(l.tipo).rooms) l.dorms = Number(d[1]);
     else if (l.zona) {
-      const b = ZONES.find((x) => x.id === l.zona)!.barrios.find((x) => slug(x) === last);
+      // Además de los barrios de la lista, valen los que cargaron las inmobiliarias (por ejemplo Rincón de Chacras).
+      const b = [...ZONES.find((x) => x.id === l.zona)!.barrios, ...barriosDe(l.zona)].find((x) => slug(x) === last);
       if (!b) return null;
       l.barrio = b;
     } else return null;
@@ -132,7 +154,7 @@ export function landingTitle(l: Landing) {
   const que = l.tipo ? cap(tipoDef(l.tipo).plural) : 'Propiedades';
   const dorm = l.dorms ? ` de ${l.dorms}${l.dorms >= 4 ? ' o más' : ''} dormitorio${l.dorms > 1 ? 's' : ''}` : '';
   // Sin zona decimos "Mendoza" a secas: es lo que escribe la gente, sobre todo la que busca desde otra provincia o del exterior.
-  const donde = l.barrio ? `${l.barrio}, ${zoneSeoName(l.zona!)}` : l.zona ? zoneSeoName(l.zona) : 'Mendoza';
+  const donde = l.zona ? lugar(l.barrio, l.zona) : 'Mendoza';
   return `${que}${dorm} ${opDef(l.op).label} en ${donde}`;
 }
 
@@ -148,7 +170,7 @@ export function landingSearchHref(l: Landing) {
   return '/buscar' + (s ? '?' + s : '');
 }
 
-/** Tipos que valen una página propia aunque todavía no tengan avisos. */
+/** Tipos principales: van siempre en los links de búsquedas relacionadas. */
 export const MAIN_TIPOS: Tipo[] = ['Casa', 'Depto', 'PH', 'Terreno'];
 
 // ---------- Datos estructurados (schema.org) ----------

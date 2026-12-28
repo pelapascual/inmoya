@@ -12,7 +12,7 @@ import { PROPS, demosFor, fmtC, native, propById, propSlug, propTitle, zoneName 
 import { PUBLIC_OFFSET, publicPropById, publicProps } from '@/lib/server/listings';
 import { geoShows } from '@/lib/geo-state';
 import { geoNow } from '@/lib/server/geo-state';
-import { breadcrumbLd, isRealProp, landingPath, ldJson, opDef, propLd, zoneSeoName } from '@/lib/seo';
+import { breadcrumbLd, isRealProp, landingPath, ldJson, opDef, propLd, propSeoTitle, zoneSeoName } from '@/lib/seo';
 
 export const dynamicParams = true;
 // Las propiedades reales se generan al pedirlas y se refrescan cada minuto.
@@ -38,7 +38,7 @@ const get = (slug: string) => {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = get((await params).slug);
   if (!p) return {};
-  const title = `${p.title || propTitle(p)} ${p.op === 'venta' ? 'en venta' : 'en alquiler'} en ${p.barrio}, ${zoneSeoName(p.zona)}`;
+  const title = propSeoTitle(p);
   const desc = `${fmtC(p.price, native(p))}${p.op === 'alquiler' ? '/mes' : p.op === 'temporario' ? '/noche' : ''} · ${propTitle(p)}${p.m2 > 1 ? `, ${p.m2} m²` : ''}${p.baths ? `, ${p.baths} baño${p.baths > 1 ? 's' : ''}` : ''}${p.cochera ? ', cochera' : ''}${p.pileta ? ', pileta' : ''}. ${p.calle ? p.calle + ', ' : ''}${p.barrio}, ${zoneSeoName(p.zona)}, Mendoza.${p.description ? ' ' + p.description.slice(0, 80) : ''}`;
   // La foto principal (en JPG liviano, que WhatsApp sí muestra). El ?v= cambia si cambia la foto, así no queda vieja en caché.
   const foto = p.photos?.[0];

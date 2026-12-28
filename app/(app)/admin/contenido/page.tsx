@@ -7,7 +7,7 @@ import { getHomeContent } from '@/lib/server/home-content';
 import { postCaption } from '@/lib/posteo';
 import { ZONES } from '@/lib/data';
 import { regionName } from '@/lib/geo';
-import { ZONE_SEO } from '@/lib/seo';
+import { ZONE_SEO, guiaPath } from '@/lib/seo';
 import { saveGuia } from '@/lib/server/actions/contenido';
 import { Thumb } from '@/components/app/Thumb';
 import type { Guias } from '@/lib/guias';
@@ -81,7 +81,7 @@ function GuiasAdmin({ ok }: { ok?: string }) {
       {ZONES.map((z) => (
         <form key={z.id} id={`g-${z.id}`} action={saveGuia} className="pt-item" style={{ marginBottom: 14 }}>
           <input type="hidden" name="zona" value={z.id} />
-          <div className="row sb"><b>{z.name} <span className="small muted">· {regionName(z.region)}</span></b><a className="small" href={`/barrios/${z.id}`} target="_blank" rel="noopener noreferrer">Ver guía →</a></div>
+          <div className="row sb"><b>{z.name} <span className="small muted">· {regionName(z.region)}</span></b><a className="small" href={guiaPath(z.id)} target="_blank" rel="noopener noreferrer">Ver guía →</a></div>
           {ok === z.id && <div className="okmsg" role="status">Guardado.</div>}
           <label className="fld"><span>Cómo es vivir ahí</span><textarea className="inp" name="intro" rows={3} maxLength={1500} defaultValue={g[z.id]?.intro ?? ''} placeholder={ZONE_SEO[z.id]?.text} /></label>
           <label className="fld"><span>Lo mejor del barrio (uno por renglón)</span><textarea className="inp" name="puntos" rows={3} maxLength={1500} defaultValue={g[z.id]?.puntos ?? ''} placeholder={'Plazas y arbolado\nColegios cerca\nSalida rápida al centro'} /></label>

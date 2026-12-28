@@ -3,17 +3,17 @@
 // "mudarse a Mendoza", "vivir en Mendoza" o "comprar casa en Mendoza desde Buenos Aires".
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ZONES, fmtC } from '@/lib/data';
-import { tipoDef } from '@/lib/tipos';
+import { fmtC, zonesOf } from '@/lib/data';
+import { precioM2 } from '@/lib/mercado';
 import type { Prop } from '@/lib/types';
-import { OG_LOGO, ZONE_SEO, breadcrumbLd, faqLd, landingPath, ldJson } from '@/lib/seo';
+import { OG_LOGO, ZONE_SEO, breadcrumbLd, faqLd, guiaPath, landingPath, ldJson } from '@/lib/seo';
 import { publicProps } from '@/lib/server/listings';
 import { zoneText } from '@/components/seo/LandingPage';
 
 export const revalidate = 3600;
 
 const TITLE = 'Mudarse a Mendoza: guía para elegir zona, comprar o alquilar desde lejos';
-const DESC = 'Zonas de Gran Mendoza con precios del m² actualizados, cómo comprar o alquilar desde otra provincia o desde el exterior, y qué tener en cuenta antes de firmar.';
+const DESC = 'Cómo es cada zona de Gran Mendoza, cómo comprar o alquilar desde otra provincia o desde el exterior, y qué tener en cuenta antes de firmar.';
 
 export const metadata: Metadata = {
   title: { absolute: `${TITLE} · inmoya` },
@@ -34,8 +34,7 @@ const FAQ = [
 type Stat = { n: number; m2: number; desde: number };
 const stats = (all: Prop[], zona: string): Stat => {
   const list = all.filter((p) => p.zona === zona && p.op === 'venta');
-  const m2s = list.filter((p) => p.m2 > 1 && tipoDef(p.tipo).group === 'vivienda').map((p) => p.price / p.m2);
-  return { n: list.length, m2: m2s.length ? m2s.reduce((a, b) => a + b, 0) / m2s.length : 0, desde: list.length ? Math.min(...list.map((p) => p.price)) : 0 };
+  return { n: list.length, m2: precioM2(list)?.valor ?? 0, desde: list.length ? Math.min(...list.map((p) => p.price)) : 0 };
 };
 
 export default function MudarseAMendoza() {
@@ -55,7 +54,7 @@ export default function MudarseAMendoza() {
         <p className="eyebrow" style={{ margin: 0 }}>Guía · Gran Mendoza</p>
         <h1 className="display" style={{ margin: '6px 0 10px', fontSize: 'clamp(26px, 4vw, 42px)', lineHeight: 1.1 }}>Mudarse a Mendoza</h1>
         <p style={{ margin: 0, maxWidth: 760 }}>
-          Si estás pensando en venirte a Mendoza desde otra provincia o desde el exterior, acá tenés lo básico: cómo es cada zona, cuánto sale el m² hoy según los avisos de inmoya, y los pasos para comprar o alquilar sin vivir acá todavía.
+          Si estás pensando en venirte a Mendoza desde otra provincia o desde el exterior, acá tenés lo básico: cómo es cada zona, qué hay publicado hoy en inmoya, y los pasos para comprar o alquilar sin vivir acá todavía.
         </p>
       </header>
 
@@ -63,7 +62,7 @@ export default function MudarseAMendoza() {
         <h2 id="zonas" className="h2">Las zonas de Gran Mendoza</h2>
         <p className="muted" style={{ maxWidth: 760, marginTop: 0 }}>Gran Mendoza es la ciudad y los departamentos pegados a ella. Los precios salen de los avisos publicados hoy en inmoya y se actualizan solos.</p>
         <div style={{ display: 'grid', gap: 14 }}>
-          {ZONES.map((z) => {
+          {zonesOf().map((z) => {
             const s = stats(all, z.id);
             return (
               <article key={z.id} className="panel" style={{ padding: 18, borderRadius: 18 }}>
@@ -72,10 +71,11 @@ export default function MudarseAMendoza() {
                 {s.n > 0 && (
                   <p className="small" style={{ margin: '0 0 8px' }}>
                     {s.n} {s.n === 1 ? 'propiedad' : 'propiedades'} en venta, desde {fmtC(s.desde, 'USD')}
-                    {s.m2 > 0 && <> · m² promedio {fmtC(s.m2, 'USD')}</>}
+                    {s.m2 > 0 && <> · m² {fmtC(s.m2, 'USD')}</>}
                   </p>
                 )}
                 <div className="chips" style={{ flexWrap: 'wrap' }}>
+                  <Link className="chip" href={guiaPath(z.id)}>Guía de la zona</Link>
                   <Link className="chip" href={landingPath({ op: 'venta', tipo: 'Casa', zona: z.id })}>Casas en venta</Link>
                   <Link className="chip" href={landingPath({ op: 'venta', tipo: 'Depto', zona: z.id })}>Departamentos en venta</Link>
                   <Link className="chip" href={landingPath({ op: 'alquiler', zona: z.id })}>Alquileres</Link>

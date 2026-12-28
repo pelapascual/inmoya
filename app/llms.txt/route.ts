@@ -1,10 +1,11 @@
-import { ZONES } from '@/lib/data';
-import { OPS, ZONE_SEO, abs, landingPath, landingTitle } from '@/lib/seo';
+import { zonesOf } from '@/lib/data';
+import { OPS, ZONE_SEO, abs, guiaPath, landingPath, landingTitle } from '@/lib/seo';
 
 // Resumen del sitio para asistentes con IA (ChatGPT, Gemini, Perplexity...): https://llmstxt.org
 export const revalidate = 86400;
 
 export function GET() {
+  const ZONES = zonesOf();
   const lines = [
     '# inmoya',
     '',
@@ -20,6 +21,9 @@ export function GET() {
       `- [${landingTitle({ op: o.id })}](${abs(landingPath({ op: o.id }))})`,
       ...ZONES.map((z) => `- [${landingTitle({ op: o.id, zona: z.id })}](${abs(landingPath({ op: o.id, zona: z.id }))})`),
     ]),
+    '',
+    '## Guías de zona',
+    ...ZONES.map((z) => `- [Vivir en ${ZONE_SEO[z.id].name}](${abs(guiaPath(z.id))}): barrios, cómo moverse y propiedades.`),
     '',
     '## Para inmobiliarias',
     `- [Publicar propiedades](${abs('/sumate')}): registro de inmobiliarias, corredores y dueños.`,

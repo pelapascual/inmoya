@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ZONES } from '@/lib/data';
+import { zonesOf } from '@/lib/data';
 import { landingPath, zoneSeoName } from '@/lib/seo';
 import type { Op, Tipo } from '@/lib/types';
 
@@ -20,7 +20,7 @@ export function PopularLinks() {
         <div key={c.title}>
           <Link href={landingPath({ op: c.op, tipo: c.tipo })} style={{ fontWeight: 700, display: 'block', marginBottom: 6, textDecoration: 'none' }}>{c.title} en Mendoza</Link>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, lineHeight: 1.8 }}>
-            {ZONES.map((z) => (
+            {zonesOf().map((z) => (
               <li key={z.id}>
                 <Link href={landingPath({ op: c.op, tipo: c.tipo, zona: z.id })} style={{ opacity: 0.8, textDecoration: 'none' }}>{zoneSeoName(z.id)}</Link>
               </li>

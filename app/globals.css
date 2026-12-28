@@ -3535,6 +3535,16 @@ input[type='range'] {
 .guia-nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .guia-nums .card { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
 .guia-nums b { font: 700 22px var(--display); }
+.guia-barrios { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.guia-barrios .card { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line, rgba(127,127,127,.25)); display: flex; flex-direction: column; gap: 6px; }
+.guia-barrios h3 { margin: 0; font-size: 17px; }
+.guia-barrios p { margin: 0; line-height: 1.5; }
+.guia-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 28px; line-height: 1.6; }
+.guia-faq { padding: 12px 0; border-bottom: 1px solid var(--line, rgba(127,127,127,.25)); }
+.guia-faq summary { font-weight: 700; cursor: pointer; }
+.guia-faq p { margin: 8px 0 0; line-height: 1.6; }
+.precios { width: 100%; border-collapse: collapse; min-width: 560px; }
+.precios th, .precios td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line, rgba(127,127,127,.25)); }
 .guia-cta { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 760px) { .guia-hero, .guia-cols { grid-template-columns: 1fr; } .guia-art { max-height: 140px; } }
 /* Banner "Sumá lo tuyo" en la Home */
