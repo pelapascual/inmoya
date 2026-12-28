@@ -1,5 +1,5 @@
 import { fitsPeople } from './capacity';
-import { ZONES, allProps, conv, freshDays, native, avgM2 } from './data';
+import { ZONES, allProps, conv, freshDays, native, m2Ratio } from './data';
 import { km, spotsOf } from './btc-config';
 import { PLACE_CATS } from './places-cats';
 import { fromMap, meters } from './geo-map';
@@ -217,7 +217,7 @@ export const surface = (p: Prop) => Math.max(p.m2 || 0, p.m2t || 0, Number(p.att
 export function search(f: Filters, ctx: SortCtx = {}): Prop[] {
   const list = allProps().filter((p) => passes(p, f));
   const dp = (p: Prop) => displayPrice(p, f.cur);
-  const m2r = (p: Prop) => (p.m2 ? p.price / p.m2 / (avgM2(p.op, p.zona) || 1) : 9);
+  const m2r = (p: Prop) => m2Ratio(p) ?? 9;
   const sorters: Record<Sort, (a: Prop, b: Prop) => number> = {
     rel: (a, b) => relevance(b) - relevance(a),
     asc: (a, b) => dp(a) - dp(b),

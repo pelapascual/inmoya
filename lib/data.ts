@@ -64,6 +64,8 @@ const base = [...RAW_PROPS, ...EXTRA_PROPS, ...OTRAS_PROPS].map((p) => {
 });
 
 const home = (p: { tipo: Prop['tipo']; op?: Op }) => tipoDef(p.tipo).group === 'vivienda' && p.op !== 'temporario';
+/** Menos que esto en una vivienda es un dato sin cargar o mal cargado. */
+export const MIN_M2 = 12;
 export const avgM2 = (op: Op, zona: ZoneId) => {
   const xs = base.filter((p) => p.op === op && p.zona === zona && home(p) && p.m2 > 0);
   return xs.length ? xs.reduce((s, p) => s + p.price / p.m2, 0) / xs.length : 0;
@@ -88,8 +90,13 @@ export const PROPS: Prop[] = base.map((p) => {
 
 /** Propiedades reales cargadas por negocios. En el navegador las llena lib/live.ts al pedirlas al server. */
 export const LIVE: Prop[] = [];
+/** Las de ejemplo solo rellenan: si una zona ya tiene un aviso real en esa operación, ahí no se muestran más. */
+export const demosFor = (real: Pick<Prop, 'zona' | 'op'>[]): Prop[] => {
+  const has = new Set(real.map((p) => p.zona + p.op));
+  return PROPS.filter((p) => !has.has(p.zona + p.op));
+};
 export const allProps = (): Prop[] => {
-  const all = LIVE.length ? [...LIVE, ...PROPS] : PROPS;
+  const all = LIVE.length ? [...LIVE, ...demosFor(LIVE)] : PROPS;
   return HIDE.z.length || HIDE.b.length ? all.filter((p) => !geoHidden(p)) : all;
 };
 
@@ -135,9 +142,17 @@ export const freshLabel = (p: { days: number; fresh?: number }) =>
   p.fresh != null && p.fresh < p.days ? (p.fresh === 0 ? 'Actualizada hoy' : p.fresh === 1 ? 'Actualizada ayer' : `Actualizada hace ${p.fresh} días`) : daysLabel(p.days);
 export const daysLabel = (d: number) => (d === 1 ? 'Publicada ayer' : d === 0 ? 'Publicada hoy' : `Hace ${d} días`);
 
+/** Precio por m² contra el promedio de la zona. Da null si falta un dato o si el resultado es absurdo (superficie o precio mal cargados). */
+export const m2Ratio = (p: Pick<Prop, 'tipo' | 'op' | 'zona' | 'price' | 'm2'>) => {
+  const avg = avgM2(p.op, p.zona);
+  if (!home(p) || !(p.m2 >= MIN_M2) || !(p.price > 0) || !avg) return null;
+  const ratio = p.price / p.m2 / avg;
+  return ratio >= 0.25 && ratio <= 4 ? ratio : null;
+};
+
 export const m2Compare = (p: Prop) => {
-  if (!home(p) || !p.m2 || !avgM2(p.op, p.zona)) return null;
-  const ratio = p.price / p.m2 / avgM2(p.op, p.zona);
+  const ratio = m2Ratio(p);
+  if (ratio == null) return null;
   const pct = Math.round(Math.abs(1 - ratio) * 100);
   const zn = zoneName(p.zona);
   if (ratio <= 0.97) return { tone: 'good' as const, pct, text: `${pct} % debajo del promedio de ${zn}` };
@@ -145,5 +160,5 @@ export const m2Compare = (p: Prop) => {
   return { tone: 'even' as const, pct, text: `en el promedio de ${zn}` };
 };
 
-export const countByZone = (op: Op) =>
-  Object.fromEntries(ZONES.map((z) => [z.id, PROPS.filter((p) => p.op === op && p.zona === z.id).length])) as Record<ZoneId, number>;
+export const countByZone = (op: Op, list: Prop[] = PROPS) =>
+  Object.fromEntries(ZONES.map((z) => [z.id, list.filter((p) => p.op === op && p.zona === z.id).length])) as Record<ZoneId, number>;

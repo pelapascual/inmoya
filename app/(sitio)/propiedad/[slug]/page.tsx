@@ -8,7 +8,7 @@ import { OP_TXT } from '@/lib/temporario';
 import { BannerSlot } from '@/components/ads/Banner';
 import { NearPlaces } from '@/components/NearPlaces';
 import { AdminEdit } from '@/components/AdminEdit';
-import { PROPS, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
+import { PROPS, demosFor, fmtC, native, propById, propSlug, propTitle, zoneName } from '@/lib/data';
 import { PUBLIC_OFFSET, publicPropById, publicProps } from '@/lib/server/listings';
 import { geoShows } from '@/lib/geo-state';
 import { geoNow } from '@/lib/server/geo-state';
@@ -59,7 +59,8 @@ export default async function PropPage({ params }: { params: Promise<{ slug: str
   const p = get(slug);
   if (!p) notFound();
   if (slug !== propSlug(p)) permanentRedirect(`/propiedad/${propSlug(p)}`);
-  const pool = p.business ? [...publicProps(), ...PROPS] : PROPS;
+  const real = p.business ? publicProps() : [];
+  const pool = p.business ? [...real, ...demosFor(real)] : PROPS;
   const similar = pool.filter((x) => x.id !== p.id && x.op === p.op && x.zona === p.zona && tipoDef(x.tipo).group === tipoDef(p.tipo).group).slice(0, 4);
   const op = opDef(p.op);
   const tipoPl = tipoDef(p.tipo).plural.replace(/^./, (c) => c.toUpperCase());

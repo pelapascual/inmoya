@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { Seg } from '../Seg';
 import { ZoneShapes } from '../ZoneArt';
 import { FavButton } from '../PropertyCard';
-import { PROPS, ZONES, fmtC, propSlug, zoneById } from '@/lib/data';
+import { allProps, m2Compare, ZONES, fmtC, propSlug, zoneById } from '@/lib/data';
+import { useLive } from '@/lib/live';
 import { ZONE_ART } from '@/lib/zone-art';
 import { track } from '@/lib/track';
 import { BannerSlot } from '../ads/Banner';
@@ -143,6 +144,7 @@ export function BuscaTuCasa() {
   const [s, setS] = useState<S>({ op: 'venta', budget: 200000, people: 4, kids: true, pets: false, work: 'centro', mode: 'auto', days: 5, sport: 'padel', sportFreq: 3, moves: ['lujan'], likes: ['gc', 'ciudad'], loved: [], near: ['super', 'farmacia'] });
   const [selId, setSel] = useState<number | null>(null);
   const real = useRealSpots();
+  const live = useLive();
   const set = (patch: Partial<S>) => {
     setS((x) => ({ ...x, ...patch }));
     track('btc_input', { patch });
@@ -154,12 +156,12 @@ export function BuscaTuCasa() {
 
   const zoneEval = useMemo(() => ZONES.map((z) => ({ z, e: evalPoint({ x: z.x, y: z.y, zone: z.id, sch: 0.7, park: 0.7, pi: 0.6 }, s) })), [s]);
   const best = [...zoneEval].sort((a, b) => b.e.match - a.e.match)[0];
-  const pool = PROPS.filter((p) => p.op === s.op && tipoDef(p.tipo).group === 'vivienda');
+  const pool = allProps().filter((p) => p.op === s.op && p.price > 0 && (p.region || 'gran-mendoza') === 'gran-mendoza' && tipoDef(p.tipo).group === 'vivienda');
   const fit = pool.filter((p) => p.price <= s.budget && fitsPeople(p, s.people) && (!s.pets || p.pets));
   const ranked = useMemo(
-    () => fit.map((p) => ({ p, e: evalPoint({ ...p, zone: p.zona }, s) })).sort((a, b) => b.e.match - a.e.match),
+    () => fit.map((p) => ({ p, e: evalPoint({ ...p, zone: p.zona, ...(p.business ? { sch: 0.7, park: 0.7 } : {}) }, s) })).sort((a, b) => b.e.match - a.e.match),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s, real],
+    [s, real, live],
   );
   const fitIds = new Set(fit.map((p) => p.id));
   const pick = (id: number, match: number) => {
@@ -180,9 +182,11 @@ export function BuscaTuCasa() {
     if (close && close.m <= 600) w.push(`${close.name} a ${close.m} m`);
     const near = [...e.loved].sort((a, b) => a.t - b.t)[0];
     if (near) w.unshift(`${fmtMin(near.t)} a ${near.who.replace(/^Mis? /, 'tus ').replace(/^Mi /, 'tu ').toLowerCase()}`);
-    if (s.kids && p.sch >= 0.75) w.push('Escuela a pocas cuadras');
+    // Escuelas y plazas son números de muestra: en avisos reales no se dicen.
+    if (p.business) { /* sin dato */ } else if (s.kids && p.sch >= 0.75) w.push('Escuela a pocas cuadras');
     else if (p.park >= 0.75) w.push('Plaza o parque cerca');
-    if (p.pi >= 0.6) w.push(`m² ${Math.round((p.pi - 0.5) * 40)} % debajo del barrio`);
+    const c = m2Compare(p);
+    if (c?.tone === 'good' && c.pct >= 8) w.push(`m² ${c.text}`);
     return w.slice(0, 3);
   };
 
@@ -350,7 +354,7 @@ export function BuscaTuCasa() {
                 </div>
               ))}
             </div>
-            <p className="tiny" style={{ margin: 0 }}>Datos de ejemplo. Mapa esquemático, no a escala.</p>
+            <p className="tiny" style={{ margin: 0 }}>Mapa esquemático, no a escala.</p>
           </div>
         </section>
 
@@ -370,15 +374,19 @@ export function BuscaTuCasa() {
               return (
                 <div key={p.id} role="button" tabIndex={0} className={'pcard' + (on ? ' sel' : '')} style={{ animationDelay: `${i * 40}ms`, cursor: 'pointer' }} onClick={() => pick(p.id, e.match)} onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), pick(p.id, e.match))} aria-pressed={on}>
                   <div className="cover" style={{ background: ZONE_ART[p.zona].bg, height: 140 }}>
-                    <svg viewBox="-50 -48 100 72" className="art" aria-hidden="true"><ZoneShapes id={p.zona} /></svg>
+                    {p.photos?.[0]
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={p.photos[0] + '-800.webp'} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                      : <svg viewBox="-50 -48 100 72" className="art" aria-hidden="true"><ZoneShapes id={p.zona} /></svg>}
                     <span className="badge" style={{ position: 'absolute', top: 10, left: 10 }}>#{i + 1}</span>
                     <span className="match-badge" style={{ position: 'absolute', bottom: 10, right: 10 }}>{e.match}% match</span>
                     <FavButton id={p.id} />
                   </div>
+                  {!p.business && <div className="demo-band">DEMO · propiedad de ejemplo</div>}
                   <div className="pbody">
                     <span className="price">{fmt(p.price)}</span>
                     <span className="small">{p.tipo} · {p.barrio}, {zoneById(p.zona).name}</span>
-                    <span className="small">{p.m2} m² · {p.dorms} dorm. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}{p.pets ? ' · acepta mascotas' : ''}</span>
+                    <span className="small">{p.m2 ? `${p.m2} m² · ` : ''}{p.dorms} dorm. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}{p.pets ? ' · acepta mascotas' : ''}</span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 6, borderTop: '1px solid var(--line-2)' }}>
                       {why(p, e).map((x) => (
                         <div key={x} style={{ fontSize: 13, color: 'var(--green-dd)', display: 'flex', gap: 6 }}>
@@ -396,7 +404,7 @@ export function BuscaTuCasa() {
         {sel && (
           <section key={sel.p.id} id="ficha-barrio" className="panel" aria-label="Ficha de barrio" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, animation: 'cardin .45s var(--ease)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
-              <h2 className="h2" style={{ fontSize: 22 }}>Tu semana desde {sel.p.calle}, {sel.p.barrio}</h2>
+              <h2 className="h2" style={{ fontSize: 22 }}>Tu semana desde {sel.p.calle ? sel.p.calle + ', ' : ''}{sel.p.barrio}</h2>
               <span style={{ fontSize: 14, color: 'var(--green-d)', fontWeight: 700 }}>{sel.e.match}% match · {sel.e.weekly} min de viaje por semana{sel.e.cost ? ` · ~$ ${sel.e.cost.toLocaleString('es-AR')} por semana en ${modeShort(sel.e.mode).toLowerCase()}` : ''}</span>
             </div>
             <div style={{ overflowX: 'auto' }}>
@@ -427,13 +435,13 @@ export function BuscaTuCasa() {
             <div className="near-row">
               <div><b>Colectivos cerca</b>{sel.e.lines.length ? sel.e.lines.map((l) => <span key={l.name} className="line-pill" style={{ borderColor: l.color }}><i style={{ background: l.color }} />{l.name} · {l.m} m</span>) : <span className="small">Ninguna línea a menos de 900 m</span>}{sel.e.workLine && <span className="small" style={{ color: 'var(--green-d)', fontWeight: 600 }}> · directo a tu trabajo</span>}</div>
               {sel.e.near.length > 0 && <div><b>Cerca</b>{sel.e.near.map((n) => <span key={n.id} className="line-pill" title={n.place}>{n.name}{n.place ? `: ${n.place}` : ''} · {n.m < 1000 ? `${n.m} m` : `${(n.m / 1000).toFixed(1)} km`}</span>)}</div>}
-              <p className="tiny" style={{ margin: 0, color: 'var(--muted)' }}>{real || hasReal() ? 'Lugares: © OpenStreetMap. Recorridos de colectivo de ejemplo hasta cargar los reales.' : 'Lugares y recorridos de ejemplo hasta cargar los datos reales de mapas y colectivos.'} Costos aproximados.</p>
+              <p className="tiny" style={{ margin: 0, color: 'var(--muted)' }}>{real || hasReal() ? 'Lugares: © OpenStreetMap. Recorridos de colectivo de ejemplo hasta cargar los reales.' : 'Lugares y recorridos de ejemplo hasta cargar los datos reales de mapas y colectivos.'} Tiempos y costos aproximados, calculados por zona.</p>
             </div>
             <div className="stats">
-              <div className="stat"><div className="k">Precio m² vs. barrio</div><div className="v" style={{ fontSize: 17 }}>{sel.p.pi >= 0.5 ? Math.round((sel.p.pi - 0.5) * 40) + ' % más barato' : Math.round((0.5 - sel.p.pi) * 40) + ' % más caro'}</div></div>
-              <div className="stat"><div className="k">Escuelas a menos de 800 m</div><div className="v">{Math.max(1, Math.round(sel.p.sch * 5))}</div></div>
-              <div className="stat"><div className="k">Plaza o parque más cercano</div><div className="v">{Math.round((1 - sel.p.park) * 900 + 100)} m</div></div>
-              <div className="stat"><div className="k">Publicada por</div><div className="v" style={{ fontSize: 17 }}>{sel.p.src} {sel.p.src > 1 ? 'inmobiliarias' : 'inmobiliaria'}</div></div>
+              <div className="stat"><div className="k">Precio m² vs. zona</div><div className="v" style={{ fontSize: 17 }}>{((c) => (!c ? 'Sin datos' : c.tone === 'even' ? 'En el promedio' : `${c.pct} % más ${c.tone === 'good' ? 'barato' : 'caro'}`))(m2Compare(sel.p))}</div></div>
+              {!sel.p.business && <><div className="stat"><div className="k">Escuelas a menos de 800 m</div><div className="v">{Math.max(1, Math.round(sel.p.sch * 5))}</div></div>
+              <div className="stat"><div className="k">Plaza o parque más cercano</div><div className="v">{Math.round((1 - sel.p.park) * 900 + 100)} m</div></div></>}
+              <div className="stat"><div className="k">Publicada por</div><div className="v" style={{ fontSize: 17 }}>{sel.p.business ? sel.p.business.name : <>{sel.p.src} {sel.p.src > 1 ? 'inmobiliarias' : 'inmobiliaria'}</>}</div></div>
             </div>
             <div className="row" style={{ gap: 10 }}>
               <Link href={`/propiedad/${propSlug(sel.p)}`} className="btn btn-primary" data-track="btc_ver_ficha" data-prop={sel.p.id}>Ver la ficha completa</Link>

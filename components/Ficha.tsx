@@ -15,7 +15,7 @@ import { ShareButton } from './ShareButton';
 import { ZONE_ART } from '@/lib/zone-art';
 import { regionName } from '@/lib/geo';
 import { SITE_URL } from '@/lib/seo';
-import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
+import { DOLAR, ZONES, avgM2, avgM2Barrio, conv, fmtC, m2Ratio, native, propSlug, propTitle, tipoLargo, zoneName } from '@/lib/data';
 import { fichaView, track } from '@/lib/track';
 import type { Currency, Prop } from '@/lib/types';
 import { attrsFor, tipoDef } from '@/lib/tipos';
@@ -34,11 +34,11 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   const bAvg = avgM2Barrio(p.op, p.barrio);
   const zAvg = avgM2(p.op, p.zona);
   const td = tipoDef(p.tipo);
-  const forHome = td.group === 'vivienda' && p.m2 > 0 && zAvg > 0 && !isT;
+  const m2r = m2Ratio(p);
   const mine = p.m2 ? p.price / p.m2 : 0;
   const mx = Math.max(bAvg, zAvg, mine);
   const c2 = (v: number) => fmtC(conv(v, nat, cur, DOLAR), cur) + '/m²';
-  const ratio = mine / zAvg;
+  const ratio = m2r ?? 1;
   const pct = Math.round(Math.abs(1 - ratio) * 100);
   const loan = conv(p.price, nat, cur) * 0.7;
   const r = 0.05 / 12;
@@ -56,13 +56,13 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
   };
   const desc = p.description || (!td.rooms ? [
     `${td.name} en ${p.barrio}, ${zn}.`,
-    td.group === 'campo' ? '' : `${(td.group === 'terreno' ? p.m2t : p.m2).toLocaleString('es-AR')} m²${td.group !== 'terreno' && p.m2t > p.m2 ? ` sobre un terreno de ${p.m2t.toLocaleString('es-AR')} m²` : ''}.`,
+    td.group === 'campo' || !(td.group === 'terreno' ? p.m2t : p.m2) ? '' : `${(td.group === 'terreno' ? p.m2t : p.m2).toLocaleString('es-AR')} m²${td.group !== 'terreno' && p.m2t > p.m2 ? ` sobre un terreno de ${p.m2t.toLocaleString('es-AR')} m²` : ''}.`,
     attrRows.length ? attrRows.map(([k, v]) => `${k}: ${v.toLowerCase()}`).join('. ') + '.' : '',
     extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
   ].filter(Boolean).join(' ') : [
 
     `${tipoLargo(p.tipo)} de ${p.amb} ambientes en ${p.barrio}, ${zn}.`,
-    `${p.m2} m² cubiertos${p.m2t > p.m2 ? ` sobre ${p.m2t} m² totales` : ''}, con ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'} y ${p.baths} ${p.baths > 1 ? 'baños' : 'baño'}.`,
+    `${p.m2 ? `${p.m2} m² cubiertos${p.m2t > p.m2 ? ` sobre ${p.m2t} m² totales` : ''}, con` : 'Tiene'} ${p.dorms} ${p.dorms > 1 ? 'dormitorios' : 'dormitorio'} y ${p.baths} ${p.baths > 1 ? 'baños' : 'baño'}.`,
     extrasTxt.length ? `Tiene ${extrasTxt.join(', ')}.` : '',
     `${p.antig === 0 ? 'A estrenar' : `Construcción de ${p.antig} años`}, ${p.orient ? `orientación ${p.orient.toLowerCase()}, ` : ''}calefacción por ${p.calef.toLowerCase()}.`,
     p.priv ? 'Dentro de barrio privado con seguridad las 24 horas.' : '',
@@ -75,8 +75,8 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
     ...(p.m2t && !(td.group === 'campo' && p.attrs?.ha) ? ([[td.group === 'campo' ? 'Superficie' : 'Terreno', p.m2t >= 10000 ? (p.m2t / 10000).toLocaleString('es-AR') + ' ha' : p.m2t.toLocaleString('es-AR') + ' m²']] as [string, string][]) : []),
     ...attrRows,
   ] : [
-    ['Superficie cubierta', p.m2 + ' m²'],
-    ['Superficie total', p.m2t + ' m²'],
+    ...(p.m2 ? ([['Superficie cubierta', p.m2 + ' m²']] as [string, string][]) : []),
+    ...(p.m2t ? ([['Superficie total', p.m2t + ' m²']] as [string, string][]) : []),
     ['Ambientes', String(p.amb)],
     ['Dormitorios', String(p.dorms)],
     ['Baños', String(p.baths)],
@@ -177,13 +177,13 @@ export function Ficha({ p, onClose, initialCur }: { p: Prop; onClose?: () => voi
             </div>
           )}
           {p.business && <Resenas propId={p.id} />}
-          {forHome && <div className="bars">
+          {m2r != null && !isT && <div className="bars">
             <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>Precio del m² comparado</h3>
             {[
               { k: 'Esta propiedad', v: mine, c: 'var(--ink)' },
               { k: 'Promedio ' + p.barrio, v: bAvg, c: 'var(--malbec)' },
               { k: 'Promedio ' + zn, v: zAvg, c: '#D9A3BC' },
-            ].map((b) => (
+            ].filter((b) => b.v > 0).map((b) => (
               <div className="r" key={b.k}>
                 <span style={{ width: 150, flexShrink: 0 }}>{b.k}</span>
                 <div className="track" style={{ height: 14 }}>

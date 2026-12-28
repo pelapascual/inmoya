@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PROPS, ZONES, fmtC, freshDays, zoneById } from '@/lib/data';
+import { ZONES, demosFor, fmtC, freshDays, zoneById } from '@/lib/data';
 import { regionBySlug } from '@/lib/geo';
 import { ZONE_SEO, breadcrumbLd, faqLd, guiaPath, landingPath, ldJson, slug, zoneSeoName } from '@/lib/seo';
 import { GUIA_ZONA } from '@/lib/guias-zonas';
@@ -22,7 +22,7 @@ export function BarrioGuia({ id }: { id: ZoneId }) {
   const intro = g?.intro || ZONE_SEO[id]?.text || z.blurb;
   const puntos = (g?.puntos ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
   const live = publicProps().filter((p) => p.zona === id);
-  const all: Prop[] = [...live.sort((a, b) => freshDays(a) - freshDays(b)), ...PROPS.filter((p) => p.zona === id).sort((a, b) => freshDays(a) - freshDays(b))];
+  const all: Prop[] = [...live.sort((a, b) => freshDays(a) - freshDays(b)), ...demosFor(live).filter((p) => p.zona === id).sort((a, b) => freshDays(a) - freshDays(b))];
   // Los números salen solo de avisos reales; las de ejemplo pueden verse en las tarjetas, pero no cuentan.
   const n = (op: string) => live.filter((p) => p.op === op).length;
   const m2v = precioM2(live.filter((p) => p.op === 'venta'));
