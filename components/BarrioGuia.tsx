@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PROPS, ZONES, avgM2, fmtC, freshDays, zoneById } from '@/lib/data';
+import { ZONES, demosFor, avgM2, fmtC, freshDays, zoneById } from '@/lib/data';
 import { regionBySlug } from '@/lib/geo';
 import { ZONE_SEO } from '@/lib/seo';
 import { ZoneArt } from '@/components/ZoneArt';
@@ -19,7 +19,7 @@ export function BarrioGuia({ id }: { id: ZoneId }) {
   const intro = g?.intro || ZONE_SEO[id]?.text || z.blurb;
   const puntos = (g?.puntos ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
   const live = publicProps().filter((p) => p.zona === id);
-  const all: Prop[] = [...live.sort((a, b) => freshDays(a) - freshDays(b)), ...PROPS.filter((p) => p.zona === id).sort((a, b) => freshDays(a) - freshDays(b))];
+  const all: Prop[] = [...live.sort((a, b) => freshDays(a) - freshDays(b)), ...demosFor(live).filter((p) => p.zona === id).sort((a, b) => freshDays(a) - freshDays(b))];
   const n = (op: string) => all.filter((p) => p.op === op).length;
   const m2v = avgM2('venta', id);
   const m2a = avgM2('alquiler', id);

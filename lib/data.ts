@@ -90,8 +90,13 @@ export const PROPS: Prop[] = base.map((p) => {
 
 /** Propiedades reales cargadas por negocios. En el navegador las llena lib/live.ts al pedirlas al server. */
 export const LIVE: Prop[] = [];
+/** Las de ejemplo solo rellenan: si una zona ya tiene un aviso real en esa operación, ahí no se muestran más. */
+export const demosFor = (real: Pick<Prop, 'zona' | 'op'>[]): Prop[] => {
+  const has = new Set(real.map((p) => p.zona + p.op));
+  return PROPS.filter((p) => !has.has(p.zona + p.op));
+};
 export const allProps = (): Prop[] => {
-  const all = LIVE.length ? [...LIVE, ...PROPS] : PROPS;
+  const all = LIVE.length ? [...LIVE, ...demosFor(LIVE)] : PROPS;
   return HIDE.z.length || HIDE.b.length ? all.filter((p) => !geoHidden(p)) : all;
 };
 
@@ -155,5 +160,5 @@ export const m2Compare = (p: Prop) => {
   return { tone: 'even' as const, pct, text: `en el promedio de ${zn}` };
 };
 
-export const countByZone = (op: Op) =>
-  Object.fromEntries(ZONES.map((z) => [z.id, PROPS.filter((p) => p.op === op && p.zona === z.id).length])) as Record<ZoneId, number>;
+export const countByZone = (op: Op, list: Prop[] = PROPS) =>
+  Object.fromEntries(ZONES.map((z) => [z.id, list.filter((p) => p.op === op && p.zona === z.id).length])) as Record<ZoneId, number>;

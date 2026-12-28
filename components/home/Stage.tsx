@@ -6,15 +6,12 @@ import { ZoneShapes } from '../ZoneArt';
 import { Seg } from '../Seg';
 import { AhoraStrip } from './AhoraStrip';
 import { Saludo } from './Saludo';
-import { avgM2, countByZone, zonesOf } from '@/lib/data';
+import { avgM2, zonesOf } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import type { Op, ZoneId } from '@/lib/types';
 import { track } from '@/lib/track';
 import type { HomeContent } from '@/lib/home-content';
 import { Mic } from '@/components/ya/Mic';
-
-const counts = countByZone('venta');
-const countsA = countByZone('alquiler');
 
 // En la portada separamos las zonas para que el dibujo respire. Cada región dibuja solo sus zonas.
 const C0 = { x: 320, y: 230 };
@@ -40,7 +37,7 @@ const COPY: Record<Op, { hello?: string; ph: string; btn: string; word: string }
   temporario: { hello: 'Por noche o por semana. ¿Cuántos son y cuándo venís?', ph: 'Ej: depto para 4, 5 noches', btn: 'Buscar temporario', word: 'temporario' },
 };
 
-export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', offZones = [] }: { regionName: string; countryName: string; hero: HomeContent['hero']; region?: string; offZones?: string[] }) {
+export function Stage({ regionName, countryName, hero, region = 'gran-mendoza', offZones = [], counts, countsA }: { counts: Record<ZoneId, number>; countsA: Record<ZoneId, number>; regionName: string; countryName: string; hero: HomeContent['hero']; region?: string; offZones?: string[] }) {
   const router = useRouter();
   const { HZ, hz, ROADS } = layout(region, offZones);
   const [hover, setHover] = useState<ZoneId | null>(null);
