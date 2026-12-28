@@ -78,9 +78,16 @@ export function fromText(text: string): Draft {
     amob: /amoblad|amueblad/.test(t), aire: /aire acondicionado|split/.test(t), priv: /barrio (privado|cerrado)|country|seguridad 24/.test(t),
   };
   const dorms = dorm ? Number(dorm[1]) : amb ? Math.max(0, Number(amb[1]) - 1) : 0;
+  // La menor superficie del texto suele ser la cubierta, pero puede ser la de un quincho o una cochera: descartamos las que no alcanzan para los dormitorios.
+  const cub = m2s.filter((n) => n >= dorms * 15);
+  // Si el aviso lo dice con todas las letras ("Superficie cubierta: 286 m²", "114 m² cubiertos", "Terreno: 1.500 m²"), eso manda.
+  const said = (re: RegExp) => { const m = t.match(re); const v = m ? toNum(m[1]) : 0; return v > 10 && v < 100000 ? v : 0; };
+  const U = '(?:m2|m²|mts2?|metros(?: cuadrados)?)';
+  const cubSaid = said(new RegExp(`(?:superficie|sup\\.?) cubierta\\s*:?\\s*(?:de\\s*)?(\\d[\\d.,]*)\\s*${U}`)) || said(new RegExp(`(\\d[\\d.,]*)\\s*${U}\\s*(?:de superficie )?cubiert[oa]s?`));
+  const totSaid = said(new RegExp(`(?:terreno|lote|(?:superficie|sup\\.?) (?:total|del terreno))\\s*:?\\s*(?:de\\s*)?(\\d[\\d.,]*)\\s*${U}`));
   const d: Draft = {
     op, tipo, zona: z.zona, barrio: z.barrio, price, exp: expM ? toNum(expM[1]) * (expM[2] ? 1000 : 1) : 0,
-    m2: m2s.length ? Math.min(...m2s) : 0, m2t: m2s.length ? Math.max(...m2s) : 0, amb: amb ? Number(amb[1]) : dorms + 1, dorms,
+    m2: tipo === 'Terreno' ? cubSaid : cubSaid || (cub.length ? Math.min(...cub) : 0), m2t: Math.max(totSaid || (m2s.length ? Math.max(...m2s) : 0), cubSaid), amb: amb ? Number(amb[1]) : dorms + 1, dorms,
     baths: bano ? Number(bano[1]) : 1, cochera: coch ? Number(coch[1]) : /cochera|garage|garaje/.test(t) ? 1 : 0, antig: /a estrenar|estrenar/.test(t) ? 0 : 0,
     orient: orientFromText(text) || undefined,
     description: text.trim().slice(0, 5000), feats, photoUrls: [], media: [], missing: [],

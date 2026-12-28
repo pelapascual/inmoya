@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Seg } from '../Seg';
 import { ZoneShapes } from '../ZoneArt';
 import { FavButton } from '../PropertyCard';
-import { PROPS, ZONES, fmtC, propSlug, zoneById } from '@/lib/data';
+import { m2Compare, PROPS, ZONES, fmtC, propSlug, zoneById } from '@/lib/data';
 import { ZONE_ART } from '@/lib/zone-art';
 import { track } from '@/lib/track';
 import { BannerSlot } from '../ads/Banner';
@@ -182,7 +182,8 @@ export function BuscaTuCasa() {
     if (near) w.unshift(`${fmtMin(near.t)} a ${near.who.replace(/^Mis? /, 'tus ').replace(/^Mi /, 'tu ').toLowerCase()}`);
     if (s.kids && p.sch >= 0.75) w.push('Escuela a pocas cuadras');
     else if (p.park >= 0.75) w.push('Plaza o parque cerca');
-    if (p.pi >= 0.6) w.push(`m² ${Math.round((p.pi - 0.5) * 40)} % debajo del barrio`);
+    const c = m2Compare(p);
+    if (c?.tone === 'good' && c.pct >= 8) w.push(`m² ${c.text}`);
     return w.slice(0, 3);
   };
 
@@ -378,7 +379,7 @@ export function BuscaTuCasa() {
                   <div className="pbody">
                     <span className="price">{fmt(p.price)}</span>
                     <span className="small">{p.tipo} · {p.barrio}, {zoneById(p.zona).name}</span>
-                    <span className="small">{p.m2} m² · {p.dorms} dorm. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}{p.pets ? ' · acepta mascotas' : ''}</span>
+                    <span className="small">{p.m2 ? `${p.m2} m² · ` : ''}{p.dorms} dorm. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}{p.pets ? ' · acepta mascotas' : ''}</span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 6, borderTop: '1px solid var(--line-2)' }}>
                       {why(p, e).map((x) => (
                         <div key={x} style={{ fontSize: 13, color: 'var(--green-dd)', display: 'flex', gap: 6 }}>
@@ -430,7 +431,7 @@ export function BuscaTuCasa() {
               <p className="tiny" style={{ margin: 0, color: 'var(--muted)' }}>{real || hasReal() ? 'Lugares: © OpenStreetMap. Recorridos de colectivo de ejemplo hasta cargar los reales.' : 'Lugares y recorridos de ejemplo hasta cargar los datos reales de mapas y colectivos.'} Costos aproximados.</p>
             </div>
             <div className="stats">
-              <div className="stat"><div className="k">Precio m² vs. barrio</div><div className="v" style={{ fontSize: 17 }}>{sel.p.pi >= 0.5 ? Math.round((sel.p.pi - 0.5) * 40) + ' % más barato' : Math.round((0.5 - sel.p.pi) * 40) + ' % más caro'}</div></div>
+              <div className="stat"><div className="k">Precio m² vs. zona</div><div className="v" style={{ fontSize: 17 }}>{((c) => (!c ? 'Sin datos' : c.tone === 'even' ? 'En el promedio' : `${c.pct} % más ${c.tone === 'good' ? 'barato' : 'caro'}`))(m2Compare(sel.p))}</div></div>
               <div className="stat"><div className="k">Escuelas a menos de 800 m</div><div className="v">{Math.max(1, Math.round(sel.p.sch * 5))}</div></div>
               <div className="stat"><div className="k">Plaza o parque más cercano</div><div className="v">{Math.round((1 - sel.p.park) * 900 + 100)} m</div></div>
               <div className="stat"><div className="k">Publicada por</div><div className="v" style={{ fontSize: 17 }}>{sel.p.src} {sel.p.src > 1 ? 'inmobiliarias' : 'inmobiliaria'}</div></div>

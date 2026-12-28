@@ -3,8 +3,9 @@ import { db } from '@/lib/server/db';
 import { parseJSON, quality, type ListingRow } from '@/lib/server/listings';
 import { moderate, updateBusiness } from '@/lib/server/actions/admin';
 import { Thumb } from '@/components/app/Thumb';
-import { fmtC, zoneName } from '@/lib/data';
-import type { ZoneId } from '@/lib/types';
+import { MIN_M2, fmtC, zoneName } from '@/lib/data';
+import { tipoDef } from '@/lib/tipos';
+import type { Tipo, ZoneId } from '@/lib/types';
 
 type Row = ListingRow & { b_name: string; b_verified: number };
 
@@ -13,6 +14,10 @@ function flags(l: Row, avg: number) {
   const photos = parseJSON<string[]>(l.photos, []).length;
   if (photos < 3) f.push('Pocas fotos');
   if (l.m2 && avg && l.price / l.m2 < avg * 0.45) f.push('Precio muy bajo para la zona');
+  if (tipoDef(l.tipo as Tipo).group === 'vivienda') {
+    if (l.m2 < MIN_M2) f.push('Falta la superficie cubierta');
+    else if (l.dorms > 1 && l.m2 / l.dorms < 15) f.push(`Revisar superficie: ${l.m2} m² con ${l.dorms} dormitorios`);
+  }
   if (/\b(\d{2,4}[\s-]?\d{6,8}|whats?app|wsp)\b/i.test(l.description ?? '')) f.push('Teléfono en la descripción');
   if (!l.calle) f.push('Sin dirección');
   return f;
