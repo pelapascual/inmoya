@@ -4,9 +4,9 @@ import { geoShows } from '@/lib/geo-state';
 import { publicPhoto, wmEffective } from './watermark';
 import { geoNow } from './geo-state';
 import { db, now } from './db';
-import { ZONES, avgM2 } from '@/lib/data';
+import { MIN_M2, ZONES, m2Ratio } from '@/lib/data';
 import type { MediaLink, Prop, ZoneId } from '@/lib/types';
-import { isTipo, type Attrs } from '@/lib/tipos';
+import { isTipo, tipoDef, type Attrs } from '@/lib/tipos';
 import { opFrom } from '@/lib/temporario';
 import { metaInOrder, type PhotoMeta } from '@/lib/gallery';
 import { normOrient } from '@/lib/orient';
@@ -78,10 +78,13 @@ export function toProp(r: Row): Prop {
   const f = parseJSON<Feats>(r.feats, {});
   const op = opFrom(r.op);
   // El sitio muestra venta en USD y alquiler en ARS; si cargaron en la otra moneda, se convierte al guardar.
-  const ratio = r.m2 > 0 ? r.price / r.m2 / (avgM2(op, z.id) || r.price / r.m2) : 1;
+  const tipo = isTipo(r.tipo) ? r.tipo : 'Casa';
+  // Sin superficie (o con 1 m² en una vivienda) queda en 0: el sitio no la muestra ni calcula el precio por m².
+  const m2 = tipoDef(tipo).group === 'vivienda' && r.m2 < MIN_M2 ? 0 : r.m2 || 0;
+  const ratio = m2Ratio({ tipo, op, zona: z.id as ZoneId, price: r.price, m2 }) ?? 1;
   return {
-    id, op, tipo: isTipo(r.tipo) ? r.tipo : 'Casa', zona: z.id as ZoneId,
-    barrio: r.barrio || z.barrios[0], calle: r.calle || '', price: r.price, exp: r.exp, m2: r.m2 || 1, m2t: r.m2t || r.m2 || 1,
+    id, op, tipo, zona: z.id as ZoneId,
+    barrio: r.barrio || z.barrios[0], calle: r.calle || '', price: r.price, exp: r.exp, m2, m2t: r.m2t > 1 ? r.m2t : m2,
     amb: r.amb, dorms: r.dorms, baths: r.baths, cochera: r.cochera, patio: !!f.patio, pileta: !!f.pileta, parrilla: !!f.parrilla,
     pets: !!f.pets, credito: !!f.credito, amob: !!f.amob, aire: !!f.aire, calef: r.calef || 'Gas natural', antig: r.antig,
     orient: normOrient(r.orient), piso: r.piso, priv: !!f.priv, inmos: [r.b_name],

@@ -133,14 +133,14 @@ export function PropertyCard({
         {dist && <span className="small card-dist"><IconPin /> {dist}</span>}
         {tipoDef(p.tipo).rooms ? (
           <span className="small">
-            {p.m2} m² cub. · {p.amb} amb. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}
+            {p.m2 ? `${p.m2} m² cub. · ` : ''}{p.amb} amb. · {p.baths} {p.baths > 1 ? 'baños' : 'baño'}
             {p.cochera ? ' · cochera' : ''}
             {p.pileta ? ' · pileta' : ''}
             {p.patio ? ' · patio' : ''}
           </span>
         ) : (
           <span className="small">
-            {[tipoDef(p.tipo).short, tipoDef(p.tipo).group === 'campo' ? '' : `${(tipoDef(p.tipo).group === 'terreno' ? p.m2t : p.m2).toLocaleString('es-AR')} m²`, ...attrsLine(p.tipo, p.attrs).slice(0, 3)].filter(Boolean).join(' · ')}
+            {[tipoDef(p.tipo).short, tipoDef(p.tipo).group === 'campo' ? '' : ((v) => (v ? `${v.toLocaleString('es-AR')} m²` : ''))(tipoDef(p.tipo).group === 'terreno' ? p.m2t : p.m2), ...attrsLine(p.tipo, p.attrs).slice(0, 3)].filter(Boolean).join(' · ')}
           </span>
         )}
         {cmp && (

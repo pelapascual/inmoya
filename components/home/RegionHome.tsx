@@ -13,7 +13,7 @@ import { getHomeContent } from '@/lib/server/home-content';
 import { homeFeatured } from '@/lib/server/featured';
 import { publicProps } from '@/lib/server/listings';
 import { db, now } from '@/lib/server/db';
-import { PROPS, freshDays, zonesOf } from '@/lib/data';
+import { countByZone, demosFor, freshDays, zonesOf } from '@/lib/data';
 import { shelfPick } from '@/lib/home-shelf';
 import { geoShows } from '@/lib/geo-state';
 import { geoNow } from '@/lib/server/geo-state';
@@ -29,13 +29,15 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
   // Las propiedades destacadas de verdad van primero, en el orden del super admin; las cargadas a mano completan.
   const gv = geoNow();
   const regZones = new Set(zonesOf(region).map((z) => z.id as string).filter((id) => !gv.offZones.includes(id)));
-  const dest = homeFeatured(h.destacados.items).filter((f) => regZones.has(f.zone));
   // Cada región muestra solo lo suyo.
   const inReg = (p: Prop) => (p.region || 'gran-mendoza') === region && geoShows(gv, p);
   // Los temporarios van aparte, en su propia fila; las demás filas muestran solo venta y alquiler.
   const isTemp = (p: Prop) => p.op === 'temporario';
   const liveAll = publicProps().filter(inReg);
-  const demoAll = PROPS.filter(inReg);
+  const demoAll = demosFor(liveAll).filter(inReg);
+  // Los destacados de ejemplo también se van cuando la zona ya tiene una venta real.
+  const sells = new Set(liveAll.filter((p) => p.op === 'venta').map((p) => p.zona));
+  const dest = homeFeatured(h.destacados.items).filter((f) => regZones.has(f.zone) && !(/ejemplo/i.test(f.by) && sells.has(f.zone)));
   const live = liveAll.filter((p) => !isTemp(p));
   const demo = demoAll.filter((p) => !isTemp(p));
   const all: Prop[] = [...live, ...demo];
@@ -178,7 +180,7 @@ export async function RegionHome({ regionName, countryName, region = 'gran-mendo
 
   return (
     <>
-      <Stage regionName={regionName} countryName={countryName} hero={h.hero} region={region} offZones={gv.offZones} />
+      <Stage regionName={regionName} countryName={countryName} hero={h.hero} region={region} offZones={gv.offZones} counts={countByZone('venta', all)} countsA={countByZone('alquiler', all)} />
 
       <main className="wrap">
         {order.map((id, i) => (
